@@ -143,7 +143,8 @@ function renderStudyArea(articleId,title,data,annotations){
  '<button class="highlight-swatch" type="button" data-color="blue" aria-label="Açık mavi fosfor" aria-pressed="false" title="Açık mavi"></button>'+
  '<button class="highlight-swatch" type="button" data-color="pink" aria-label="Pembe fosfor" aria-pressed="false" title="Pembe"></button>'+
  '<button class="highlight-apply" id="highlightSelection" type="button">Fosforla</button>'+
- '<button class="highlight-clear" id="clearTextSelection" type="button">Seçimi temizle</button></div>'+
+ '<button class="highlight-clear" id="clearTextSelection" type="button">Seçimi temizle</button>'+
+ '<button class="highlight-clip" id="createClip" type="button">Kesme oluştur</button></div>'+
  (chunks.length?chunks.map(c=>{
   const original=annotations.filter(a=>a.page_number===c.page_number&&a.chunk_index===c.chunk_index&&a.text_variant==="original");
   const translated=annotations.filter(a=>a.page_number===c.page_number&&a.chunk_index===c.chunk_index&&a.text_variant==="translated");
@@ -156,6 +157,38 @@ function renderStudyArea(articleId,title,data,annotations){
   activeHighlightColor=swatch.dataset.color;
   panel.querySelectorAll(".highlight-swatch").forEach(item=>{const active=item===swatch;item.classList.toggle("active",active);item.setAttribute("aria-pressed",String(active));});
  }));
+
+ $("#createClip").addEventListener("pointerdown",e=>e.preventDefault());
+ $("#createClip").addEventListener("click",async()=>{
+  const selection=window.getSelection();
+  if(!selection||selection.isCollapsed){message("Önce kesmeye dönüştürmek istediğin metni seç.",true);return;}
+  const range=selection.getRangeAt(0),node=range.commonAncestorContainer,el=node.nodeType===1?node:node.parentElement,target=el?.closest(".study-text");
+  const endNode=range.endContainer.nodeType===1?range.endContainer:range.endContainer.parentElement;
+  if(!target||!panel.contains(target)||!target.contains(endNode)){message("Kesme yalnızca tek bir kaynak veya çeviri metin alanından seçilebilir.",true);return;}
+  const sourceText=range.toString().trim();
+  if(!sourceText){message("Seçilen metin boş.",true);return;}
+  const article=articles.find(a=>a.id===articleId);
+  if(!article){message("Makale bilgisi bulunamadı.",true);return;}
+  const dialog=document.createElement("dialog");dialog.className="clip-dialog";
+  dialog.innerHTML='<form method="dialog" class="clip-dialog-card"><div class="section-title"><div><p class="eyebrow">AKADEMİK NOT</p><h2>Yeni kesme</h2></div><button class="button secondary" value="cancel">Kapat</button></div><p class="clip-article-title">'+esc(article.title||title)+'</p><label>Orijinal seçimin</label><div class="clip-source">'+esc(sourceText)+'</div><label>Türkçe çevirisi</label><div class="clip-translation" id="clipTranslation">Seçilen bölüm çevriliyor…</div><p class="clip-status" id="clipStatus" role="status"></p><div class="dialog-actions"><button class="button secondary" value="cancel">Vazgeç</button><button class="button primary" id="saveClip" type="button" disabled>Kesmelere kaydet</button></div></form>';
+  document.body.append(dialog);dialog.showModal();
+  const save=dialog.querySelector("#saveClip"),translationBox=dialog.querySelector("#clipTranslation"),status=dialog.querySelector("#clipStatus");
+  try{
+   const result=await get("/api/articles/"+encodeURIComponent(articleId)+"/clips/translate",{method:"POST",body:JSON.stringify({sourceText})});
+   translationBox.textContent=result.translation;save.disabled=false;
+   save.addEventListener("click",async()=>{
+    save.disabled=true;save.textContent="Kaydediliyor…";
+    try{
+     await get("/api/clips",{method:"POST",body:JSON.stringify({articleId,sourceText,translatedText:result.translation,sourceVariant:target.dataset.variant,pageNumber:Number(target.dataset.page),chunkIndex:Number(target.dataset.chunk)})});
+     status.textContent="Kesme Kesmeler sayfasına kaydedildi.";save.textContent="Kaydedildi";
+     setTimeout(()=>dialog.close(),650);
+     message("Seçilen bölüm ve Türkçe çevirisi Kesmeler'e kaydedildi.");
+    }catch(err){status.textContent=err.message;save.disabled=false;save.textContent="Yeniden dene";}
+   });
+  }catch(err){translationBox.textContent="Çeviri yapılamadı.";status.textContent=err.message;}
+  dialog.addEventListener("close",()=>dialog.remove(),{once:true});
+ });
+
  $("#clearTextSelection").addEventListener("pointerdown",e=>e.preventDefault());
  $("#clearTextSelection").addEventListener("click",async()=>{
   const selection=window.getSelection();
