@@ -77,7 +77,7 @@ async function api(request,env) {
     const count=await env.DB.prepare("SELECT COUNT(*) AS n FROM users").first();
     if(count.n>0) return json({error:"Bu kişisel kurulumda ilk hesap zaten oluşturulmuş. Giriş yapın."},403);
     const userId=id(), token=b64(crypto.getRandomValues(new Uint8Array(32))), now=new Date(Date.now()+7*86400000).toISOString();
-    await env.DB.prepare("INSERT INTO users(id,email,password_hash) VALUES(?,?,?)").bind(userId,data.email.trim().toLowerCase(),await passwordHash(data.password)).run();
+    await env.DB.prepare("INSERT INTO users(id,email,password_hash,full_name) VALUES(?,?,?,?)").bind(userId,data.email.trim().toLowerCase(),await passwordHash(data.password),String(data.fullName||'').trim()||null).run();
     await env.DB.prepare("INSERT INTO sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,?)").bind(id(),userId,await digest(token),now).run();
     return new Response(JSON.stringify({ok:true,user:{email:data.email.trim().toLowerCase()}}),{headers:{...JSON_HEADERS,"Set-Cookie":setCookie(token)}});
   }
@@ -130,7 +130,7 @@ async function api(request,env) {
     if(!filename.toLowerCase().endsWith(".pdf") || !Number.isSafeInteger(size) || size<1 || size>MAX_FILE_SIZE) return json({error:"Yalnızca 1 bayt-25 MB arası PDF kabul edilir. D1 ücretsiz depolama kapasitesini aşmayın."},400);
     const fileId=id(),articleId=id();
     await env.DB.batch([
-      env.DB.prepare("INSERT INTO file_objects(id,user_id,filename,mime_type,file_role,byte_size,chunk_count) VALUES(?,?,?,'application/pdf','original_pdf',0,0)").bind(fileId,user.user_id,filename),
+      env.DB.prepare("INSERT INTO file_objects(id,user_id,filename,mime_type,file_role,byte_size,sha256,chunk_count) VALUES(?,?,?,'application/pdf','original_pdf',0,'pending',0)").bind(fileId,user.user_id,filename),
       env.DB.prepare("INSERT INTO articles(id,user_id,title,original_file_id,processing_status) VALUES(?,?,?,?,'uploaded')").bind(articleId,user.user_id,filename.replace(/\.pdf$/i,""),fileId)
     ]);
     return json({fileId,articleId,chunkSize:CHUNK_SIZE,chunks:Math.ceil(size/CHUNK_SIZE)},201);
@@ -142,7 +142,7 @@ async function api(request,env) {
     if(!file) return json({error:"Dosya bulunamadı."},404);
     const bytes=await request.arrayBuffer();
     if(bytes.byteLength<1 || bytes.byteLength>CHUNK_SIZE) return json({error:"Parça boyutu geçersiz."},400);
-    await env.DB.prepare("INSERT INTO file_chunks(file_id,chunk_index,chunk_data,chunk_size) VALUES(?,?,?,?) ON CONFLICT(file_id,chunk_index) DO UPDATE SET chunk_data=excluded.chunk_data,chunk_size=excluded.chunk_size").bind(fileId,chunkIndex,bytes,bytes.byteLength).run();
+    await env.DB.prepare("INSERT INTO file_chunks(id,file_id,chunk_index,chunk_data,chunk_size) VALUES(?,?,?,?,?) ON CONFLICT(file_id,chunk_index) DO UPDATE SET chunk_data=excluded.chunk_data,chunk_size=excluded.chunk_size").bind(id(),fileId,chunkIndex,bytes,bytes.byteLength).run();
     return json({ok:true,chunkIndex,bytes:bytes.byteLength});
   }
 
