@@ -190,10 +190,7 @@ function renderStudyArea(articleId,title,data,annotations){
    const savedY=window.scrollY;selection.removeAllRanges();await openStudyArea(articleId,title,{preserveViewport:true});window.scrollTo({top:savedY,left:0,behavior:"instant"});message("Fosforlu kalem işaretlemesi kaydedildi.");
   }catch(e){message(e.message,true);}
  });
- panel.querySelectorAll("mark[data-annotation]").forEach(mark=>{mark.title="İşaretlemeyi kaldırmak için tıkla";mark.addEventListener("click",async()=>{
-  if(!confirm("Bu işaretlemeyi kaldırmak istiyor musun?"))return;
-  try{await get("/api/articles/"+encodeURIComponent(articleId)+"/text/annotations",{method:"DELETE",body:JSON.stringify({id:mark.dataset.annotation})});const savedY=window.scrollY;await openStudyArea(articleId,title,{preserveViewport:true});window.scrollTo({top:savedY,left:0,behavior:"instant"});}catch(e){message(e.message,true);}
- });});
+ panel.querySelectorAll("mark[data-annotation]").forEach(mark=>{mark.title="Kaldırmak için metni seçip sağdaki 'Seçimi temizle' düğmesine bas.";});
  const extract=$("#extractAndSave");if(extract)extract.addEventListener("click",async()=>{
   extract.disabled=true;const article=articles.find(a=>a.id===articleId);
   try{await extractPdf(articleId,article.original_file_id,{set textContent(v){message(v);}});await openStudyArea(articleId,title);message("Çıkarılan metin veri tabanına kaydedildi.");}
