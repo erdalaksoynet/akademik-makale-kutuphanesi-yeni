@@ -138,6 +138,53 @@ async function api(request,env) {
     return json({ok:true,id:articleId,message:"Makale bilgileri kaydedildi. PDF henüz eklenmedi."},201);
   }
 
+
+  if(p==="/api/articles/upload" && method==="POST") {
+    const form=await request.formData();
+    const file=form.get("pdf");
+    if(!(file instanceof File)) return json({error:"Önce bir PDF dosyası seçin."},400);
+    if(file.size<8 || file.size>25*1024*1024) return json({error:"PDF boyutu 1 bayt ile 25 MB arasında olmalı."},413);
+    if(file.type!=="application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) return json({error:"Yalnızca PDF dosyaları kabul edilir."},415);
+    const bytes=new Uint8Array(await file.arrayBuffer());
+    const signature=new TextDecoder().decode(bytes.slice(0,5));
+    if(signature!=="%PDF-") return json({error:"Seçilen dosyanın PDF içeriği doğrulanamadı."},415);
+    const title=String(form.get("title")||"").trim().slice(0,500);
+    const authors=String(form.get("authors")||"").trim().slice(0,1000);
+    const journal=String(form.get("journal")||"").trim().slice(0,300);
+    const doi=String(form.get("doi")||"").trim().slice(0,200);
+    const keywords=String(form.get("keywords")||"").trim().slice(0,1000);
+    const abstract=String(form.get("abstract")||"").trim().slice(0,12000);
+    const yearRaw=String(form.get("publicationYear")||"").trim();
+    const year=yearRaw?Number(yearRaw):null;
+    if(!title) return json({error:"Makale adı zorunludur."},400);
+    if(year!==null&&(!Number.isInteger(year)||year<1800||year>2200)) return json({error:"Yayın yılı 1800-2200 arasında olmalı."},400);
+    const fileId=id(), articleId=id(), sha=await digest(bytes), chunkSize=900*1024;
+    const safeName=String(file.name||"makale.pdf").replace(/[\\/\\0-\\x1f]/g,"_").slice(0,240);
+    const chunkCount=Math.ceil(bytes.length/chunkSize);
+    const statements=[
+      env.DB.prepare("INSERT INTO file_objects(id,user_id,filename,mime_type,file_role,byte_size,sha256,chunk_count) VALUES(?,?,?,?,?,?,?,?)").bind(fileId,user.user_id,safeName,"application/pdf","original_pdf",bytes.length,sha,chunkCount),
+      env.DB.prepare("INSERT INTO articles(id,user_id,title,authors,journal,publication_year,doi,abstract,keywords,original_file_id,processing_status) VALUES(?,?,?,?,?,?,?,?,?,?,'uploaded')").bind(articleId,user.user_id,title,authors||null,journal||null,year,doi||null,abstract||null,keywords||null,fileId)
+    ];
+    for(let i=0;i<chunkCount;i++){
+      const chunk=bytes.slice(i*chunkSize,Math.min((i+1)*chunkSize,bytes.length));
+      statements.push(env.DB.prepare("INSERT INTO file_chunks(id,file_id,chunk_index,chunk_data,chunk_size) VALUES(?,?,?,?,?)").bind(id(),fileId,i,chunk,chunk.length));
+    }
+    await env.DB.batch(statements);
+    return json({ok:true,articleId,fileId,filename:safeName,byteSize:bytes.length,chunkCount,message:"Makale bilgileri ve PDF dosyası D1 veritabanına kaydedildi."},201);
+  }
+
+  if(p.startsWith("/api/files/") && method==="GET") {
+    const fileId=p.slice("/api/files/".length);
+    const file=await env.DB.prepare("SELECT id,filename,mime_type,byte_size,chunk_count FROM file_objects WHERE id=? AND user_id=?").bind(fileId,user.user_id).first();
+    if(!file) return json({error:"PDF dosyası bulunamadı."},404);
+    const {results}=await env.DB.prepare("SELECT chunk_data FROM file_chunks WHERE file_id=? ORDER BY chunk_index").bind(fileId).all();
+    if(results.length!==file.chunk_count) return json({error:"PDF parçalarının tamamı bulunamadı; dosya bütünlüğü doğrulanamadı."},500);
+    const output=new Uint8Array(file.byte_size); let offset=0;
+    for(const row of results){const part=row.chunk_data instanceof ArrayBuffer?new Uint8Array(row.chunk_data):new Uint8Array(row.chunk_data.buffer||row.chunk_data,row.chunk_data.byteOffset||0,row.chunk_data.byteLength);output.set(part,offset);offset+=part.length;}
+    if(offset!==file.byte_size) return json({error:"PDF dosya boyutu doğrulanamadı."},500);
+    return new Response(output,{headers:{"content-type":"application/pdf","content-length":String(file.byte_size),"content-disposition":'attachment; filename="'+file.filename.replace(/["\\\\]/g,"_")+'"',"cache-control":"private, no-store"}});
+  }
+
   if(p.startsWith("/api/articles/") && method==="DELETE") {
     const articleId=p.slice("/api/articles/".length);
     const article=await env.DB.prepare("SELECT original_file_id,translated_file_id FROM articles WHERE id=? AND user_id=?").bind(articleId,user.user_id).first();
