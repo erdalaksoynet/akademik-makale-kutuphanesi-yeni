@@ -130,13 +130,13 @@ function markedText(value,items){
 function renderStudyArea(articleId,title,data,annotations){
  let panel=$("#translationPanel");if(!panel){panel=document.createElement("section");panel.id="translationPanel";panel.className="translation-panel study-panel";$("#libraryRecords").before(panel);}
  const chunks=data.chunks||[];
- panel.innerHTML='<div class="section-title"><div><h2>'+esc(title)+' · Akademik çalışma alanı</h2><p class="translation-count">Kaydedilmiş metin: '+data.extractedCount+' bölüm · Çeviri: '+data.translatedCount+' bölüm</p></div><button class="button secondary" id="closeTranslation">Kapat</button></div><div class="study-toolbar" role="group" aria-label="Fosfor kalemleri">
- <button class="highlight-swatch active" type="button" data-color="yellow" aria-label="Sarı fosfor" aria-pressed="true" title="Sarı"></button>
- <button class="highlight-swatch" type="button" data-color="blue" aria-label="Açık mavi fosfor" aria-pressed="false" title="Açık mavi"></button>
- <button class="highlight-swatch" type="button" data-color="pink" aria-label="Pembe fosfor" aria-pressed="false" title="Pembe"></button>
- <button class="highlight-apply" id="highlightSelection" type="button">Fosforla</button>
- <button class="highlight-clear" id="clearTextSelection" type="button">Seçimi temizle</button>
-</div>'+
+ panel.innerHTML='<div class="section-title"><div><h2>'+esc(title)+' · Akademik çalışma alanı</h2><p class="translation-count">Kaydedilmiş metin: '+data.extractedCount+' bölüm · Çeviri: '+data.translatedCount+' bölüm</p></div><button class="button secondary" id="closeTranslation">Kapat</button></div>'+
+ '<div class="study-toolbar" role="group" aria-label="Fosfor kalemleri">'+
+ '<button class="highlight-swatch active" type="button" data-color="yellow" aria-label="Sarı fosfor" aria-pressed="true" title="Sarı"></button>'+
+ '<button class="highlight-swatch" type="button" data-color="blue" aria-label="Açık mavi fosfor" aria-pressed="false" title="Açık mavi"></button>'+
+ '<button class="highlight-swatch" type="button" data-color="pink" aria-label="Pembe fosfor" aria-pressed="false" title="Pembe"></button>'+
+ '<button class="highlight-apply" id="highlightSelection" type="button">Fosforla</button>'+
+ '<button class="highlight-clear" id="clearTextSelection" type="button">Seçimi temizle</button></div>'+
  (chunks.length?chunks.map(c=>{
   const original=annotations.filter(a=>a.page_number===c.page_number&&a.chunk_index===c.chunk_index&&a.text_variant==="original");
   const translated=annotations.filter(a=>a.page_number===c.page_number&&a.chunk_index===c.chunk_index&&a.text_variant==="translated");
