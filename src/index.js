@@ -135,7 +135,7 @@ async function api(request,env) {
     const fileId=id(),articleId=id();
     const statements=[
       env.DB.prepare("INSERT INTO file_objects(id,user_id,filename,mime_type,file_role,byte_size,sha256,chunk_count) VALUES(?,?,?,'application/pdf','original_pdf',0,'pending',0)").bind(fileId,user.user_id,filename),
-      env.DB.prepare("INSERT INTO articles(id,user_id,title,authors,journal,publication_year,doi,abstract,keywords,original_file_id,processing_status) VALUES(?,?,?,?,?,?,?,?,?,?, 'uploading')").bind(articleId,user.user_id,title,authors||null,journal||null,year,doi||null,abstract||null,keywords||null,fileId)
+      env.DB.prepare("INSERT INTO articles(id,user_id,title,authors,journal,publication_year,doi,abstract,keywords,original_file_id,processing_status) VALUES(?,?,?,?,?,?,?,?,?,?, 'extracting')").bind(articleId,user.user_id,title,authors||null,journal||null,year,doi||null,abstract||null,keywords||null,fileId)
     ];
     if(folderId) statements.push(env.DB.prepare("INSERT INTO article_folders(article_id,folder_id,user_id) VALUES(?,?,?)").bind(articleId,folderId,user.user_id));
     await env.DB.batch(statements);
