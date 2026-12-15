@@ -135,7 +135,7 @@ async function api(request,env) {
     const fileId=id(),articleId=id();
     const statements=[
       env.DB.prepare("INSERT INTO file_objects(id,user_id,filename,mime_type,file_role,byte_size,sha256,chunk_count) VALUES(?,?,?,'application/pdf','original_pdf',0,'pending',0)").bind(fileId,user.user_id,filename),
-      env.DB.prepare("INSERT INTO articles(id,user_id,title,authors,journal,publication_year,doi,abstract,keywords,original_file_id,processing_status) VALUES(?,?,?,?,?,?,?,?,?,?, 'uploaded')").bind(articleId,user.user_id,title,authors||null,journal||null,year,doi||null,abstract||null,keywords||null,fileId)
+      env.DB.prepare("INSERT INTO articles(id,user_id,title,authors,journal,publication_year,doi,abstract,keywords,original_file_id,processing_status) VALUES(?,?,?,?,?,?,?,?,?,?, 'uploading')").bind(articleId,user.user_id,title,authors||null,journal||null,year,doi||null,abstract||null,keywords||null,fileId)
     ];
     if(folderId) statements.push(env.DB.prepare("INSERT INTO article_folders(article_id,folder_id,user_id) VALUES(?,?,?)").bind(articleId,folderId,user.user_id));
     await env.DB.batch(statements);
@@ -159,7 +159,21 @@ async function api(request,env) {
     if(!file || !Number.isInteger(count) || count<1 || !Number.isInteger(size) || size<1 || size>MAX_FILE_SIZE) return json({error:"Yükleme doğrulanamadı."},400);
     const row=await env.DB.prepare("SELECT COUNT(*) AS n,COALESCE(SUM(chunk_size),0) AS total FROM file_chunks WHERE file_id=?").bind(fileId).first();
     if(row.n!==count || row.total!==size) return json({error:"Dosya parçaları eksik veya boyutları uyuşmuyor.",receivedChunks:row.n,receivedBytes:row.total},409);
-    await env.DB.prepare("UPDATE file_objects SET byte_size=?,chunk_count=? WHERE id=? AND user_id=?").bind(size,count,fileId,user.user_id).run();
+    await env.DB.batch([
+      env.DB.prepare("UPDATE file_objects SET byte_size=?,chunk_count=? WHERE id=? AND user_id=?").bind(size,count,fileId,user.user_id),
+      env.DB.prepare("UPDATE articles SET processing_status='uploaded',updated_at=CURRENT_TIMESTAMP WHERE original_file_id=? AND user_id=?").bind(fileId,user.user_id)
+    ]);
+    return json({ok:true});
+  }
+
+  const abortMatch=p.match(/^\/api\/uploads\/([\w-]+)\/abort$/);
+  if(abortMatch && method==="POST") {
+    const fileId=abortMatch[1];
+    const file=await env.DB.prepare("SELECT id FROM file_objects WHERE id=? AND user_id=?").bind(fileId,user.user_id).first();
+    if(file) {
+      await env.DB.prepare("DELETE FROM articles WHERE original_file_id=? AND user_id=? AND processing_status='uploading'").bind(fileId,user.user_id).run();
+      await env.DB.prepare("DELETE FROM file_objects WHERE id=? AND user_id=?").bind(fileId,user.user_id).run();
+    }
     return json({ok:true});
   }
 
