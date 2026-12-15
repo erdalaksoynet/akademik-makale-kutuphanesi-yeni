@@ -60,3 +60,14 @@ button,input,select{font:inherit}.topbar{height:68px;background:#fff;border-bott
  .study-toolbar .button{width:auto;min-height:42px;padding:9px 10px;font-size:.82rem}
  .study-panel{padding-right:15px}
 }
+
+/* Akademik metin yüzeyleri ve seçilebilir fosfor renkleri */
+.translation-columns section:first-child{background:#fff!important}
+.translation-columns section:first-child .study-text{background:#fff!important}
+.study-toolbar{flex-direction:column;align-items:stretch;gap:7px}
+.study-toolbar label{font-size:.78rem;font-weight:700;color:#405761}
+.study-toolbar select{min-width:112px;padding:7px 9px;border:1px solid #bdcbd1;border-radius:7px;background:#fff;color:#263f4b;font:inherit}
+.study-highlight[data-color="yellow"]{background:#fff18a}
+.study-highlight[data-color="pink"]{background:#ffc4d6}
+.study-highlight[data-color="blue"]{background:#bfe8ff}
+@media(max-width:560px){.study-toolbar{width:116px}.study-toolbar .button{width:100%;white-space:normal}}
