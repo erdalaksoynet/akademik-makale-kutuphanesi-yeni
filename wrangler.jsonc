@@ -7,5 +7,15 @@
     "directory": "./public",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "akademik-makale-kutuphanesi-db",
+      "database_id": "0fa44030-0329-48be-912e-695d645f77b4"
+    }
+  ],
+  "ai": {
+    "binding": "AI"
   }
 }
