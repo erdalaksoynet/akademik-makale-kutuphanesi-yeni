@@ -47,11 +47,19 @@ async function api(request,env) {
         catch(e) { schema[name]=String(e.message||e); }
       }
       const counts={};
-      for(const name of ["users","sessions","articles","file_objects","file_chunks"]) {
+      for(const name of ["users","sessions","articles","file_objects","file_chunks","folders","article_text_chunks","article_text_annotations"]) {
         try { counts[name]=(await env.DB.prepare("SELECT COUNT(*) AS n FROM "+name).first()).n; }
         catch(e) { counts[name]="ERROR: "+String(e.message||e); }
       }
-      return json({ok:true,databaseConnected:true,tables:tables.results.map(t=>t.name),schema,counts});
+      let articleListCheck;
+      try {
+        await env.DB.prepare("SELECT a.id,a.title,a.authors,a.journal,a.publication_year,a.doi,a.processing_status,a.page_count,a.created_at,a.original_file_id,fo.filename,fo.byte_size FROM articles a LEFT JOIN file_objects fo ON fo.id=a.original_file_id WHERE a.user_id=? ORDER BY a.created_at DESC LIMIT 1").bind("__schema_probe__").all();
+        articleListCheck={ok:true};
+      } catch(e) { articleListCheck={ok:false,error:String(e.message||e)}; }
+      let folderListCheck;
+      try { await env.DB.prepare("SELECT id,name,parent_id,created_at FROM folders WHERE user_id=? ORDER BY name COLLATE NOCASE LIMIT 1").bind("__schema_probe__").all(); folderListCheck={ok:true}; }
+      catch(e) { folderListCheck={ok:false,error:String(e.message||e)}; }
+      return json({ok:true,databaseConnected:true,tables:tables.results.map(t=>t.name),schema,counts,articleListCheck,folderListCheck});
     } catch(e) { return json({ok:false,error:String(e.message||e)},500); }
   }
 
