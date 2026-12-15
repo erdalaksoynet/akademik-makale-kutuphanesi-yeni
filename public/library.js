@@ -52,7 +52,7 @@ function normalizeLineBreaks(lines){
   let line=lines[i].text.replace(/\s+/g," ").trim();if(!line)continue;
   if(result.length){
    const prev=result[result.length-1];
-   const isHyphenBreak=/[\p{Ll}]‑?-$/.test(prev)&&/^\p{Ll}/u.test(line);
+   const isHyphenBreak=/\p{Ll}[-‑]$/u.test(prev)&&/^\p{Ll}/u.test(line);
    if(isHyphenBreak){prev=prev.replace(/[-‑]$/,"")+line;result[result.length-1]=prev;continue;}
   }
   result.push(line);
