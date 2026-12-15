@@ -8,43 +8,24 @@ function hideAuth(){const el=$("#authPanel");if(el)el.hidden=true;$("#libraryVie
 async function login(e){e.preventDefault();try{await api("/api/auth/login",{method:"POST",body:JSON.stringify({email:$("#authEmail").value,password:$("#authPassword").value})});await start();}catch(err){$("#authMessage").textContent=err.message;}}
 async function register(){const name=$("#authName");name.parentElement.hidden=false;try{await api("/api/auth/register",{method:"POST",body:JSON.stringify({email:$("#authEmail").value,password:$("#authPassword").value,fullName:name.value})});await start();}catch(err){$("#authMessage").textContent=err.message;}}
 async function load(){const [a,f]=await Promise.all([api("/api/articles"),api("/api/folders")]);state.articles=a.articles;state.folders=f.folders;render();}
-function render(){const term=$("#searchInput").value.trim().toLocaleLowerCase("tr"),folder=$("#folderFilter").value;const visible=state.articles.filter(a=>(!term||String(a.title||a.filename).toLocaleLowerCase("tr").includes(term))&&(!folder||a.folder_id===folder));$("#articleCount").textContent=state.articles.length;$("#folderCount").textContent=state.folders.length;$("#resultLabel").textContent=visible.length+" kayıt";$("#folderFilter").innerHTML='<option value="">Tüm klasörler</option>'+state.folders.map(f=>`<option value="${esc(f.id)}">${esc(f.name)}</option>`).join("");$("#articleList").innerHTML=visible.length?visible.map(a=>`<article class="article-row"><div class="pdf-mark">PDF</div><div class="article-info"><h3>${esc(a.title||a.filename)}</h3><p>${(Number(a.byte_size||0)/1048576).toFixed(2)} MB · ${esc(a.processing_status)}</p></div><a class="button secondary" href="/api/files/${encodeURIComponent(a.original_file_id||"")}" target="_blank" rel="noopener">PDF indir</a><button class="remove-button" data-delete="${esc(a.id)}">Sil</button></article>`).join(""):'<div class="empty-state"><h3>Kütüphanen henüz boş</h3><p>Başlamak için PDF yükleyebilirsin.</p></div>';$("#folderList").innerHTML=state.folders.length?state.folders.map(f=>`<article class="folder-card"><h3>${esc(f.name)}</h3><p>Çalışma klasörü</p><button class="remove-button" data-folder-delete="${esc(f.id)}">Sil</button></article>`).join(""):'<div class="empty-state"><h3>Henüz klasör yok</h3></div>';}
-let selectedPdf=null;
-function clearUploadSelection(){selectedPdf=null;$("#pdfInput").value="";$("#uploadDetails").hidden=true;}
-function showUploadDetails(file){
-  if(file.size>25*1024*1024){notice(file.name+" 25 MB sınırını aşıyor.",true);clearUploadSelection();return;}
-  selectedPdf=file;
-  $("#selectedFileName").textContent=file.name;
-  $("#selectedFileSize").textContent=(file.size/1048576).toFixed(2)+" MB · "+file.type;
-  $("#uploadDetails").hidden=false;
-  notice("PDF yalnızca seçildi; henüz sunucuya veya D1 veritabanına gönderilmedi.");
-  $("#uploadDetails").scrollIntoView({behavior:"smooth",block:"start"});
-}
-async function uploadSelected(){
-  const file=selectedPdf;if(!file)throw new Error("Önce bir PDF seç.");
-  if(file.size>25*1024*1024)throw new Error("PDF 25 MB sınırını aşıyor.");
-  const metadata={filename:file.name,size:file.size,title:file.name.replace(/\.pdf$/i,"").slice(0,500)};
-  const btn=$("#confirmUpload");btn.disabled=true;btn.textContent="Yükleniyor…";
-  let init=null,completed=false;
-  try{
-    init=await api("/api/uploads/init",{method:"POST",body:JSON.stringify(metadata)});
-    for(let i=0;i<init.chunks;i++){
-      const start=i*init.chunkSize,end=Math.min(file.size,start+init.chunkSize);
-      await api(`/api/uploads/${init.fileId}/${i}`,{method:"PUT",body:await file.slice(start,end).arrayBuffer()});
-      notice(file.name+" yükleniyor: "+Math.round((i+1)/init.chunks*100)+"%");
-    }
-    await api(`/api/uploads/${init.fileId}/complete`,{method:"POST",body:JSON.stringify({chunks:init.chunks,size:file.size})});
-    completed=true;
-    clearUploadSelection();await load();notice("PDF ve makale bilgileri D1'e kaydedildi.");
-  }catch(err){
-    if(init?.fileId&&!completed){try{await api(`/api/uploads/${init.fileId}/abort`,{method:"POST",body:"{}"});}catch(cleanupError){console.error("Yarım yükleme temizlenemedi:",cleanupError);}}
-    throw err;
-  }finally{btn.disabled=false;btn.textContent="Bilgileri kaydet ve PDF'yi yükle";}
+function render(){
+  const term=$("#searchInput").value.trim().toLocaleLowerCase("tr"),folder=$("#folderFilter").value;
+  const visible=state.articles.filter(a=>(!term||String(a.title||"").toLocaleLowerCase("tr").includes(term))&&(!folder||a.folder_id===folder));
+  $("#articleCount").textContent=state.articles.length;$("#folderCount").textContent=state.folders.length;
+  $("#resultLabel").textContent=visible.length+" kayıt";
+  $("#folderFilter").innerHTML='<option value="">Tüm klasörler</option>'+state.folders.map(f=>`<option value="${esc(f.id)}">${esc(f.name)}</option>`).join("");
+  $("#articleList").innerHTML=visible.length?visible.map(a=>`<article class="article-row"><div class="article-info"><h3>${esc(a.title||"Başlıksız kayıt")}</h3><p>${esc([a.authors,a.journal,a.publication_year,a.doi].filter(Boolean).join(" · ")||"Ek bibliyografik bilgi yok")}</p><p class="record-status">PDF: ${a.original_file_id?"Ekli":"Henüz eklenmedi"}</p></div><button class="remove-button" data-delete="${esc(a.id)}">Sil</button></article>`).join(""):'<div class="empty-state"><h3>Henüz makale bilgisi yok</h3><p>İlk makale kaydını yukarıdaki formdan oluşturabilirsin.</p></div>';
+  $("#folderList").innerHTML=state.folders.length?state.folders.map(f=>`<article class="folder-card"><h3>${esc(f.name)}</h3><p>Çalışma klasörü</p><button class="remove-button" data-folder-delete="${esc(f.id)}">Sil</button></article>`).join(""):'<div class="empty-state"><h3>Henüz klasör yok</h3></div>';
 }
 async function start(){const check=await api("/api/health");if(!check.databaseConnected||!check.writeVerified)throw new Error(check.error||"D1 bağlantısı veya yazma testi başarısız.");notice("D1 bağlantısı doğrulandı. connection_test tablosuna “Selam dostum!” yazıldı ve geri okunarak doğrulandı.");const me=await api("/api/auth/me");state.user=me.user;hideAuth();await load();}
-$("#pdfInput").addEventListener("change",e=>{const file=e.target.files?.[0];if(!file)return;if(file.type!=="application/pdf"&&!file.name.toLowerCase().endsWith(".pdf")){notice("Yalnızca PDF dosyası seçebilirsin.",true);e.target.value="";return;}showUploadDetails(file);});
-$("#confirmUpload").addEventListener("click",async()=>{try{await uploadSelected();}catch(err){notice(err.message,true);}});
-$("#cancelUpload").addEventListener("click",()=>{clearUploadSelection();notice("PDF seçimi iptal edildi. Herhangi bir kayıt yapılmadı.");});
+$("#articleMetadataForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const button=$("#saveArticleMetadata");button.disabled=true;button.textContent="Kaydediliyor…";
+  const payload={title:$("#metaTitle").value.trim(),authors:$("#metaAuthors").value.trim(),journal:$("#metaJournal").value.trim(),publicationYear:$("#metaYear").value?Number($("#metaYear").value):null,doi:$("#metaDoi").value.trim(),keywords:$("#metaKeywords").value.trim(),abstract:$("#metaAbstract").value.trim()};
+  try{await api("/api/articles",{method:"POST",body:JSON.stringify(payload)});e.target.reset();await load();notice("Makale bilgileri veritabanına kaydedildi ve listeye eklendi.");}
+  catch(err){notice(err.message,true);}
+  finally{button.disabled=false;button.textContent="Makale bilgilerini kaydet";}
+});
 $("#searchInput").addEventListener("input",render);$("#folderFilter").addEventListener("change",render);
 function openFolder(){const d=$("#folderDialog");d.showModal();$("#folderName").focus();}
 $("#newFolder").addEventListener("click",openFolder);$("#newFolderTop").addEventListener("click",openFolder);
