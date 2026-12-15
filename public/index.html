@@ -17,7 +17,7 @@
 <main class="layout">
   <aside class="sidebar">
     <p class="side-label">ÇALIŞMA ALANI</p>
-    <button class="nav-item active" data-view="library">Kütüphanem</button>
+    <a class="nav-item" href="/library.html">Kütüphanem</a>
     <button class="nav-item" data-view="folders">Klasörler</button>
     <button class="nav-item" data-view="processing">İşlem kuyruğu</button>
     <div class="sidebar-bottom"><strong>İlk sürüm</strong><p>Kişisel hesabınla giriş yap. Dosyaların hesabına özel D1 arşivinde saklanır.</p></div>
@@ -67,11 +67,10 @@
       <div class="search-wrap"><label class="sr-only" for="searchInput">Kütüphanede ara</label><input id="searchInput" type="search" placeholder="Makale adı veya dosya adı ara..."></div>
       <label class="sr-only" for="folderFilter">Klasöre göre filtrele</label><select id="folderFilter"><option value="">Tüm klasörler</option></select>
     </section>
-    <section id="libraryView">
-      <div class="section-title"><h2>Makaleler</h2><span id="resultLabel">Henüz kayıt yok</span></div>
-      <div id="articleList" class="article-list">
-        <div class="empty-state"><h3>Kütüphanen henüz boş</h3><p>Başlamak için yukarıdaki formdan makale bilgilerini kaydedebilirsin.</p></div>
-      </div>
+    <section class="library-shortcut">
+      <h2>Kayıtlı makaleler</h2>
+      <p>Makale kayıtlarını ve arşivdeki PDF dosyalarını ayrı kütüphane sayfasında görüntüle.</p>
+      <a class="button primary" href="/library.html">Kütüphanemi aç</a>
     </section>
     <section id="folderView" hidden><div class="section-title"><h2>Çalışma klasörleri</h2><button id="newFolder" class="button secondary">Klasör oluştur</button></div><div id="folderList" class="folder-grid"></div></section>
     <section id="processingView" hidden><div class="section-title"><h2>İşlem kuyruğu</h2></div><div class="empty-state"><h3>Bekleyen işlem yok</h3><p>PDF ayrıştırma ve çeviri servisi henüz bağlanmadı. Entegrasyon tamamlandığında işlemler burada izlenecek.</p></div></section>
