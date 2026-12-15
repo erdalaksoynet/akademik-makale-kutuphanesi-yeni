@@ -167,7 +167,7 @@ async function api(request,env) {
     ];
     for(let i=0;i<chunkCount;i++){
       const chunk=bytes.slice(i*chunkSize,Math.min((i+1)*chunkSize,bytes.length));
-      statements.push(env.DB.prepare("INSERT INTO file_chunks(id,file_id,chunk_index,chunk_data,chunk_size) VALUES(?,?,?,?,?)").bind(id(),fileId,i,chunk,chunk.length));
+      statements.push(env.DB.prepare("INSERT INTO file_chunks(file_id,chunk_index,chunk_data,chunk_size) VALUES(?,?,?,?)").bind(fileId,i,chunk,chunk.length));
     }
     await env.DB.batch(statements);
     return json({ok:true,articleId,fileId,filename:safeName,byteSize:bytes.length,chunkCount,message:"Makale bilgileri ve PDF dosyası D1 veritabanına kaydedildi."},201);
