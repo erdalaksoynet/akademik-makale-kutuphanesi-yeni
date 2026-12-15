@@ -29,15 +29,20 @@ async function uploadSelected(){
   const metadata={filename:file.name,size:file.size,title:$("#metaTitle").value.trim(),authors:$("#metaAuthors").value.trim(),journal:$("#metaJournal").value.trim(),publicationYear:$("#metaYear").value?Number($("#metaYear").value):null,doi:$("#metaDoi").value.trim(),keywords:$("#metaKeywords").value.trim(),abstract:$("#metaAbstract").value.trim(),folderId:$("#metaFolder").value||null};
   if(!metadata.title)throw new Error("Makale başlığını gir.");
   const btn=$("#confirmUpload");btn.disabled=true;btn.textContent="Yükleniyor…";
+  let init=null,completed=false;
   try{
-    const init=await api("/api/uploads/init",{method:"POST",body:JSON.stringify(metadata)});
+    init=await api("/api/uploads/init",{method:"POST",body:JSON.stringify(metadata)});
     for(let i=0;i<init.chunks;i++){
       const start=i*init.chunkSize,end=Math.min(file.size,start+init.chunkSize);
       await api(`/api/uploads/${init.fileId}/${i}`,{method:"PUT",body:await file.slice(start,end).arrayBuffer()});
       notice(file.name+" yükleniyor: "+Math.round((i+1)/init.chunks*100)+"%");
     }
     await api(`/api/uploads/${init.fileId}/complete`,{method:"POST",body:JSON.stringify({chunks:init.chunks,size:file.size})});
+    completed=true;
     clearUploadSelection();await load();notice("PDF ve makale bilgileri D1'e kaydedildi.");
+  }catch(err){
+    if(init?.fileId&&!completed){try{await api(`/api/uploads/${init.fileId}/abort`,{method:"POST",body:"{}"});}catch(cleanupError){console.error("Yarım yükleme temizlenemedi:",cleanupError);}}
+    throw err;
   }finally{btn.disabled=false;btn.textContent="Bilgileri kaydet ve PDF'yi yükle";}
 }
 async function start(){const check=await api("/api/health");if(!check.databaseConnected||!check.writeVerified)throw new Error(check.error||"D1 bağlantısı veya yazma testi başarısız.");notice("D1 bağlantısı doğrulandı. connection_test tablosuna “Selam dostum!” yazıldı ve geri okunarak doğrulandı.");const me=await api("/api/auth/me");state.user=me.user;hideAuth();await load();}
