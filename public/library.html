@@ -1,6 +1,18 @@
 <!doctype html>
 <html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#ffffff"><meta name="description" content="Kişisel akademik makale kayıtları."><link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/styles.css?v=20261215-9"><title>Makalelerim · Akademik Makale Kütüphanesi</title></head>
-<body><header class="topbar"><a class="brand" href="/">Akademik Makale Kütüphanesi</a><nav class="library-nav main-navigation" aria-label="Ana menü"><a class="button secondary" href="/">Ana Sayfa</a><a class="button secondary" href="/library.html" aria-current="page">Makalelerim</a><a class="button secondary" href="/clips.html">Kesmeler</a></nav></header>
+<body>
+<div class="site-menu-backdrop" id="siteMenuBackdrop" hidden></div>
+<button class="site-menu-toggle" id="siteMenuToggle" type="button" aria-expanded="false" aria-controls="siteSideMenu">Ana Menü</button>
+<aside class="site-side-menu" id="siteSideMenu" aria-label="Ana navigasyon" aria-hidden="true" inert>
+  <div class="site-menu-heading"><strong>Akademik Makale Kütüphanesi</strong><button type="button" class="site-menu-close" id="siteMenuClose">Kapat</button></div>
+  <nav class="site-menu-links">
+    <a href="/" data-menu-page="home">Ana Sayfa</a>
+    <a href="/library.html" data-menu-page="library">Makalelerim</a>
+    <a href="/clips.html" data-menu-page="clips">Kesmeler</a>
+  </nav>
+</aside>
+<script src="/navigation.js?v=20261215-1" defer></script>
+<header class="topbar"><a class="brand" href="/">Akademik Makale Kütüphanesi</a><nav class="library-nav main-navigation" aria-label="Ana menü"><a class="button secondary" href="/">Ana Sayfa</a><a class="button secondary" href="/library.html" aria-current="page">Makalelerim</a><a class="button secondary" href="/clips.html">Kesmeler</a></nav></header>
 <main class="library-page"><div class="page-heading"><div><p class="eyebrow">KİŞİSEL ARŞİV</p><h1>Makalelerim</h1><p class="lead">D1 arşivindeki makale kayıtları ve PDF dosyaları.</p></div></div>
 <div id="libraryNotice" class="notice" role="status">Kayıtlar yükleniyor…</div>
 <section class="toolbar"><div class="search-wrap"><label class="sr-only" for="librarySearch">Makalelerde ara</label><input id="librarySearch" type="search" placeholder="Makale adı, yazar veya dosya adı ara…"></div><select id="libraryFolder"><option value="">Tüm klasörler</option></select></section>
