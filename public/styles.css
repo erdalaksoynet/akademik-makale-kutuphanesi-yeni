@@ -137,3 +137,20 @@ button,input,select{font:inherit}.topbar{height:68px;background:#fff;border-bott
  .main-navigation .button{font-size:.76rem;padding:8px 9px}
 }
 @media(max-width:390px){.brand{font-size:.82rem;max-width:36%}.main-navigation .button{font-size:.7rem;padding:7px 7px}}
+
+
+/* Sayfanin her noktasindan acilabilen sol ana navigasyon */
+.site-menu-toggle{position:fixed;left:0;top:42%;z-index:1400;border:1px solid #bdcbd1;border-left:0;border-radius:0 10px 10px 0;background:#fff;color:#193342;padding:13px 10px;font-weight:750;writing-mode:vertical-rl;transform:rotate(180deg);cursor:pointer;box-shadow:0 3px 14px rgba(20,45,55,.16)}
+.site-menu-toggle:hover{background:#edf3f4}
+.site-menu-backdrop{position:fixed;inset:0;z-index:1490;background:rgba(16,35,45,.38)}
+.site-side-menu{position:fixed;left:0;top:0;bottom:0;z-index:1500;width:min(310px,84vw);padding:22px 18px;background:#fff;border-right:1px solid #cbd7dc;box-shadow:12px 0 34px rgba(20,45,55,.18);transform:translateX(-105%);transition:transform .22s ease;visibility:hidden;display:flex;flex-direction:column;gap:22px}
+.site-side-menu.is-open{transform:translateX(0);visibility:visible}
+.site-menu-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-bottom:16px;border-bottom:1px solid #d5dfe3;color:#193342}
+.site-menu-heading strong{font-size:1.05rem;line-height:1.35}
+.site-menu-close{border:1px solid #bdcbd1;border-radius:8px;background:#fff;color:#244451;padding:8px 10px;font:inherit;font-size:.85rem;cursor:pointer}
+.site-menu-links{display:grid;gap:8px}
+.site-menu-links a{display:block;padding:13px 14px;border:1px solid #d5dfe3;border-radius:9px;background:#f8fafb;color:#193342;text-decoration:none;font-weight:700}
+.site-menu-links a:hover,.site-menu-links a[aria-current="page"]{background:#eaf1f2;border-color:#aebfc4;color:#124e55}
+body.site-menu-open{overflow:hidden}
+@media(max-width:560px){.site-menu-toggle{top:45%;padding:12px 8px;font-size:.82rem}.site-side-menu{padding:18px 15px}}
+@media(prefers-reduced-motion:reduce){.site-side-menu{transition:none}}
