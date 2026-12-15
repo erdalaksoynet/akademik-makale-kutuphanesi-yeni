@@ -20,7 +20,7 @@
     <button class="nav-item active" data-view="library">Kütüphanem</button>
     <button class="nav-item" data-view="folders">Klasörler</button>
     <button class="nav-item" data-view="processing">İşlem kuyruğu</button>
-    <div class="sidebar-bottom"><strong>İlk sürüm</strong><p>Bu sürümde dosyalar yalnızca bu tarayıcı oturumunda listelenir. Hesap ve bulut eşitlemesi henüz bağlı değildir.</p></div>
+    <div class="sidebar-bottom"><strong>İlk sürüm</strong><p>Kişisel hesabınla giriş yap. Dosyaların hesabına özel D1 arşivinde saklanır.</p></div>
   </aside>
   <section class="workspace">
     <div class="page-heading">
@@ -33,11 +33,11 @@
       <article class="stat-card"><span>Çeviri durumu</span><strong>Bağlı değil</strong></article>
     </section>
     <section class="upload-panel">
-      <div><h2>Makale ekle</h2><p>Bir veya birden fazla PDF seç. Dosyalar bu prototipte sunucuya gönderilmez.</p></div>
+      <div><h2>Makale ekle</h2><p>Bir veya birden fazla PDF seç. Dosyalar kişisel D1 arşivine parça parça kaydedilir.</p></div>
       <label class="button primary file-button" for="pdfInput">PDF seç</label>
       <input id="pdfInput" type="file" accept="application/pdf,.pdf" multiple hidden>
     </section>
-    <div id="notice" class="notice" role="status">PDF işleme, OCR ve yapay zekâ çevirisi henüz etkinleştirilmedi.</div>
+    <div id="notice" class="notice" role="status">PDF arşivi ve hesap bağlantısı etkin. OCR ve tam makale çeviri iş akışı sonraki entegrasyon aşamasındadır.</div>
     <section class="toolbar">
       <div class="search-wrap"><label class="sr-only" for="searchInput">Kütüphanede ara</label><input id="searchInput" type="search" placeholder="Makale adı veya dosya adı ara..."></div>
       <label class="sr-only" for="folderFilter">Klasöre göre filtrele</label><select id="folderFilter"><option value="">Tüm klasörler</option></select>
@@ -50,7 +50,7 @@
     </section>
     <section id="folderView" hidden><div class="section-title"><h2>Çalışma klasörleri</h2><button id="newFolder" class="button secondary">Klasör oluştur</button></div><div id="folderList" class="folder-grid"></div></section>
     <section id="processingView" hidden><div class="section-title"><h2>İşlem kuyruğu</h2></div><div class="empty-state"><h3>Bekleyen işlem yok</h3><p>PDF ayrıştırma ve çeviri servisi henüz bağlanmadı. Entegrasyon tamamlandığında işlemler burada izlenecek.</p></div></section>
-    <p class="disclaimer">Teknik durum: Bu aşama arayüz prototipidir. Kalıcı dosya depolama, kullanıcı hesabı, OCR ve gerçek çeviri servisi henüz bağlı değildir.</p>
+    <p class="disclaimer">Teknik durum: PDF arşivi D1 üzerinde etkinleştirilmiştir. D1 ücretsiz depolama sınırı geçerlidir. OCR ve tam belge çevirisi henüz tamamlanmamıştır.</p>
   </section>
 </main>
 <dialog id="folderDialog" class="dialog">
