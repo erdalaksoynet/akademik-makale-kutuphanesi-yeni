@@ -1,54 +1,23 @@
-const $ = (s) => document.querySelector(s);
-const state = { files: [], folders: [] };
-const escapeHtml = (value) => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function render() {
-  const term = $('#searchInput').value.trim().toLocaleLowerCase('tr');
-  const folder = $('#folderFilter').value;
-  const visible = state.files.filter(f => (!term || f.name.toLocaleLowerCase('tr').includes(term)) && (!folder || f.folder === folder));
-  $('#articleCount').textContent = state.files.length;
-  $('#folderCount').textContent = state.folders.length;
-  $('#resultLabel').textContent = visible.length + ' kayıt';
-  $('#articleList').innerHTML = visible.length ? visible.map((f,i) => `<article class="article-row"><div class="pdf-mark">PDF</div><div class="article-info"><h3>${escapeHtml(f.name)}</h3><p>${(f.size/1024/1024).toFixed(2)} MB · Bu oturumda eklendi</p></div><select aria-label="Klasör seç" data-file="${f.id}" class="row-folder"><option value="">Klasörsüz</option>${state.folders.map(n=>`<option value="${escapeHtml(n)}" ${f.folder===n?'selected':''}>${escapeHtml(n)}</option>`).join('')}</select><span class="status-pill">Çeviri bağlı değil</span><button class="remove-button" data-remove="${f.id}" aria-label="Listeden kaldır">Kaldır</button></article>`).join('') : '<div class="empty-state"><h3>Sonuç bulunamadı</h3><p>Arama ölçütünü değiştirebilir veya yeni bir PDF ekleyebilirsin.</p></div>';
-  $('#folderFilter').innerHTML = '<option value="">Tüm klasörler</option>' + state.folders.map(n=>`<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
-  $('#folderList').innerHTML = state.folders.length ? state.folders.map(n=>`<article class="folder-card"><h3>${escapeHtml(n)}</h3><p>${state.files.filter(f=>f.folder===n).length} makale</p></article>`).join('') : '<div class="empty-state"><h3>Henüz klasör yok</h3><p>Çalışmalarını konu veya proje bazında düzenlemek için klasör oluştur.</p></div>';
-}
-$('#pdfInput').addEventListener('change', e => {
-  const files = [...e.target.files].filter(f => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'));
-  files.forEach(file => state.files.push({id: crypto.randomUUID(), name:file.name, size:file.size, folder:''}));
-  $('#notice').textContent = files.length ? files.length + ' PDF bu oturumun listesine eklendi. Dosyalar sunucuya yüklenmedi ve çevrilmedi.' : 'PDF dosyası seçilmedi.';
-  e.target.value = ''; render();
-});
-$('#searchInput').addEventListener('input', render);
-$('#folderFilter').addEventListener('change', render);
-function openFolderDialog(){ $('#folderDialog').showModal(); $('#folderName').focus(); }
-$('#newFolder').addEventListener('click', openFolderDialog);
-$('#newFolderTop').addEventListener('click', openFolderDialog);
-$('#folderForm').addEventListener('submit', e => {
-  if (e.submitter?.value !== 'save') return;
-  e.preventDefault();
-  const name = $('#folderName').value.trim();
-  if (!name) return;
-  if (!state.folders.includes(name)) state.folders.push(name);
-  $('#folderName').value = ''; $('#folderDialog').close(); render();
-});
-$('#articleList').addEventListener('change', e => {
-  if (!e.target.matches('.row-folder')) return;
-  const file = state.files.find(f=>f.id===e.target.dataset.file);
-  if (file) file.folder = e.target.value;
-  render();
-});
-$('#articleList').addEventListener('click', e => {
-  const id = e.target.dataset.remove;
-  if (id) { state.files = state.files.filter(f=>f.id!==id); render(); }
-});
-document.querySelectorAll('.nav-item').forEach(button => button.addEventListener('click', () => {
-  document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b===button));
-  const view = button.dataset.view;
-  $('#libraryView').hidden = view !== 'library';
-  $('#folderView').hidden = view !== 'folders';
-  $('#processingView').hidden = view !== 'processing';
-  $('#pageTitle').textContent = view === 'folders' ? 'Çalışma klasörleri' : view === 'processing' ? 'İşlem kuyruğu' : 'Kişisel kütüphanem';
-  $('#pageLead').textContent = view === 'folders' ? 'Makalelerini çalışma ve araştırma konularına göre düzenle.' : view === 'processing' ? 'PDF ayrıştırma ve çeviri işlemlerinin durumunu takip et.' : 'Makalelerini düzenle, çalışma klasörlerine ayır ve okuma sürecini takip et.';
-}));
-render();
-if ('serviceWorker' in navigator) addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(console.error));
+const $=s=>document.querySelector(s);
+const state={articles:[],folders:[],user:null};
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function api(path,options={}){const r=await fetch(path,{credentials:"same-origin",...options,headers:{...(options.body instanceof ArrayBuffer?{}:{"Content-Type":"application/json"}),...(options.headers||{})}});const data=options.body instanceof ArrayBuffer?null:await r.json().catch(()=>({}));if(!r.ok)throw new Error(data?.error||("İstek başarısız: "+r.status));return data;}
+function notice(msg,error=false){const el=$("#notice");if(el){el.textContent=msg;el.style.borderLeftColor=error?"#a33":"#9b7a34";}}
+function showAuth(){let el=$("#authPanel");if(!el){el=document.createElement("section");el.id="authPanel";el.className="auth-panel";el.innerHTML=`<h2>Kişisel kütüphane girişi</h2><p>İlk kullanımda kişisel hesabını oluştur. Sonraki girişlerinde aynı e-posta ve parolayı kullan.</p><form id="authForm"><label>E-posta<input id="authEmail" type="email" required autocomplete="username"></label><label>Parola<input id="authPassword" type="password" minlength="12" required autocomplete="current-password"></label><label id="nameWrap" hidden>Ad soyad<input id="authName" maxlength="120"></label><div class="auth-actions"><button class="button primary" type="submit" id="loginBtn">Giriş yap</button><button class="button secondary" type="button" id="registerBtn">İlk hesabı oluştur</button></div><p id="authMessage" role="status"></p></form>`;$(".workspace").prepend(el);$("#authForm").addEventListener("submit",login);$("#registerBtn").addEventListener("click",register);}el.hidden=false;$("#libraryView").hidden=true;$("#folderView").hidden=true;$("#processingView").hidden=true;$(".stats").hidden=true;$(".upload-panel").hidden=true;$(".toolbar").hidden=true;$(".page-heading").hidden=true;}
+function hideAuth(){const el=$("#authPanel");if(el)el.hidden=true;$("#libraryView").hidden=false;$(".stats").hidden=false;$(".upload-panel").hidden=false;$(".toolbar").hidden=false;$(".page-heading").hidden=false;}
+async function login(e){e.preventDefault();try{await api("/api/auth/login",{method:"POST",body:JSON.stringify({email:$("#authEmail").value,password:$("#authPassword").value})});await start();}catch(err){$("#authMessage").textContent=err.message;}}
+async function register(){const name=$("#authName");name.parentElement.hidden=false;try{await api("/api/auth/register",{method:"POST",body:JSON.stringify({email:$("#authEmail").value,password:$("#authPassword").value,fullName:name.value})});await start();}catch(err){$("#authMessage").textContent=err.message;}}
+async function load(){const [a,f]=await Promise.all([api("/api/articles"),api("/api/folders")]);state.articles=a.articles;state.folders=f.folders;render();}
+function render(){const term=$("#searchInput").value.trim().toLocaleLowerCase("tr"),folder=$("#folderFilter").value;const visible=state.articles.filter(a=>(!term||String(a.title||a.filename).toLocaleLowerCase("tr").includes(term))&&(!folder||a.folder_id===folder));$("#articleCount").textContent=state.articles.length;$("#folderCount").textContent=state.folders.length;$("#resultLabel").textContent=visible.length+" kayıt";$("#folderFilter").innerHTML='<option value="">Tüm klasörler</option>'+state.folders.map(f=>`<option value="${esc(f.id)}">${esc(f.name)}</option>`).join("");$("#articleList").innerHTML=visible.length?visible.map(a=>`<article class="article-row"><div class="pdf-mark">PDF</div><div class="article-info"><h3>${esc(a.title||a.filename)}</h3><p>${(Number(a.byte_size||0)/1048576).toFixed(2)} MB · ${esc(a.processing_status)}</p></div><a class="button secondary" href="/api/files/${encodeURIComponent(a.original_file_id||"")}" target="_blank" rel="noopener">PDF indir</a><button class="remove-button" data-delete="${esc(a.id)}">Sil</button></article>`).join(""):'<div class="empty-state"><h3>Kütüphanen henüz boş</h3><p>Başlamak için PDF yükleyebilirsin.</p></div>';$("#folderList").innerHTML=state.folders.length?state.folders.map(f=>`<article class="folder-card"><h3>${esc(f.name)}</h3><p>Çalışma klasörü</p><button class="remove-button" data-folder-delete="${esc(f.id)}">Sil</button></article>`).join(""):'<div class="empty-state"><h3>Henüz klasör yok</h3></div>';}
+async function upload(files){for(const file of files){if(file.size>25*1024*1024)throw new Error(file.name+" 25 MB sınırını aşıyor.");const init=await api("/api/uploads/init",{method:"POST",body:JSON.stringify({filename:file.name,size:file.size})});for(let i=0;i<init.chunks;i++){const start=i*init.chunkSize,end=Math.min(file.size,start+init.chunkSize);await api(`/api/uploads/${init.fileId}/${i}`,{method:"PUT",body:await file.slice(start,end).arrayBuffer()});notice(file.name+" yükleniyor: "+Math.round((i+1)/init.chunks*100)+"%");}await api(`/api/uploads/${init.fileId}/complete`,{method:"POST",body:JSON.stringify({chunks:init.chunks,size:file.size})});}await load();notice("PDF dosyaları D1 veritabanına kaydedildi.");}
+async function start(){const me=await api("/api/auth/me");state.user=me.user;hideAuth();await load();}
+$("#pdfInput").addEventListener("change",async e=>{const files=[...e.target.files].filter(f=>f.type==="application/pdf"||f.name.toLowerCase().endsWith(".pdf"));try{await upload(files);}catch(err){notice(err.message,true);}e.target.value="";});
+$("#searchInput").addEventListener("input",render);$("#folderFilter").addEventListener("change",render);
+function openFolder(){const d=$("#folderDialog");d.showModal();$("#folderName").focus();}
+$("#newFolder").addEventListener("click",openFolder);$("#newFolderTop").addEventListener("click",openFolder);
+$("#folderForm").addEventListener("submit",async e=>{if(e.submitter?.value!=="save")return;e.preventDefault();try{await api("/api/folders",{method:"POST",body:JSON.stringify({name:$("#folderName").value.trim()})});$("#folderName").value="";$("#folderDialog").close();await load();notice("Klasör oluşturuldu.");}catch(err){notice(err.message,true);}});
+$("#articleList").addEventListener("click",async e=>{const id=e.target.dataset.delete;if(!id)return;if(!confirm("Bu makaleyi ve saklanan PDF dosyasını silmek istiyor musun?"))return;try{await api("/api/articles/"+encodeURIComponent(id),{method:"DELETE"});await load();notice("Makale silindi.");}catch(err){notice(err.message,true);}});
+$("#folderList").addEventListener("click",async e=>{const id=e.target.dataset.folderDelete;if(!id)return;if(!confirm("Klasör silinsin mi?"))return;try{await api("/api/folders?id="+encodeURIComponent(id),{method:"DELETE"});await load();}catch(err){notice(err.message,true);}});
+document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".nav-item").forEach(x=>x.classList.toggle("active",x===b));const v=b.dataset.view;$("#libraryView").hidden=v!=="library";$("#folderView").hidden=v!=="folders";$("#processingView").hidden=v!=="processing";$("#pageTitle").textContent=v==="folders"?"Çalışma klasörleri":v==="processing"?"İşlem kuyruğu":"Kişisel kütüphanem";}));
+(async()=>{try{await start();}catch(e){if(e.message.includes("Oturum")||e.message.includes("401"))showAuth();else{showAuth();$("#authMessage").textContent=e.message;}}})();
+if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(console.error));
