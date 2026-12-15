@@ -202,11 +202,11 @@ async function api(request,env) {
     const data=await bodyJSON(request), text=String(data?.text||"");
     if(!text || text.length>12000) return json({error:"Çevrilecek metin 1-12.000 karakter arasında olmalı."},400);
     try {
-      const result=await env.AI.run("@cf/meta/llama-3.1-8b-instruct-fp8",{messages:[
+      const result=await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast",{messages:[
         {role:"system",content:"Akademik metinleri eksiksiz Türkçeye çevir. Özetleme yapma. Sayısal değerleri, kaynak atıflarını, değişkenleri, birimleri, başlıkları ve paragraf sırasını koru. Emin olmadığın içeriği uydurma; [MANUEL KONTROL] olarak işaretle. Yalnızca çeviriyi döndür."},
         {role:"user",content:text}
       ]});
-      return json({translation:result.response||result.output||"",model:"@cf/meta/llama-3.1-8b-instruct-fp8"});
+      return json({translation:result.response||result.output||"",model:"@cf/meta/llama-3.3-70b-instruct-fp8-fast"});
     } catch(e) { return json({error:"Çeviri servisi yanıt vermedi.",detail:String(e.message||e)},502); }
   }
 
