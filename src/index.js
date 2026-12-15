@@ -127,12 +127,18 @@ async function api(request,env) {
 
   if(p==="/api/uploads/init" && method==="POST") {
     const data=await bodyJSON(request), filename=String(data?.filename||"").slice(0,240), size=Number(data?.size);
+    const title=String(data?.title||"").trim().slice(0,500),authors=String(data?.authors||"").trim().slice(0,1000),journal=String(data?.journal||"").trim().slice(0,300),doi=String(data?.doi||"").trim().slice(0,200),keywords=String(data?.keywords||"").trim().slice(0,1000),abstract=String(data?.abstract||"").trim().slice(0,12000),year=data?.publicationYear==null||data.publicationYear===""?null:Number(data.publicationYear),folderId=data?.folderId?String(data.folderId):null;
     if(!filename.toLowerCase().endsWith(".pdf") || !Number.isSafeInteger(size) || size<1 || size>MAX_FILE_SIZE) return json({error:"Yalnızca 1 bayt-25 MB arası PDF kabul edilir. D1 ücretsiz depolama kapasitesini aşmayın."},400);
+    if(!title) return json({error:"Makale başlığı gerekli."},400);
+    if(year!==null&&(!Number.isInteger(year)||year<1800||year>2200)) return json({error:"Yayın yılı 1800-2200 arasında olmalı."},400);
+    if(folderId&&!await env.DB.prepare("SELECT id FROM folders WHERE id=? AND user_id=?").bind(folderId,user.user_id).first()) return json({error:"Seçilen klasör bulunamadı."},404);
     const fileId=id(),articleId=id();
-    await env.DB.batch([
+    const statements=[
       env.DB.prepare("INSERT INTO file_objects(id,user_id,filename,mime_type,file_role,byte_size,sha256,chunk_count) VALUES(?,?,?,'application/pdf','original_pdf',0,'pending',0)").bind(fileId,user.user_id,filename),
-      env.DB.prepare("INSERT INTO articles(id,user_id,title,original_file_id,processing_status) VALUES(?,?,?,?,'uploaded')").bind(articleId,user.user_id,filename.replace(/\.pdf$/i,""),fileId)
-    ]);
+      env.DB.prepare("INSERT INTO articles(id,user_id,title,authors,journal,publication_year,doi,abstract,keywords,original_file_id,processing_status) VALUES(?,?,?,?,?,?,?,?,?,?, 'uploaded')").bind(articleId,user.user_id,title,authors||null,journal||null,year,doi||null,abstract||null,keywords||null,fileId)
+    ];
+    if(folderId) statements.push(env.DB.prepare("INSERT INTO article_folders(article_id,folder_id,user_id) VALUES(?,?,?)").bind(articleId,folderId,user.user_id));
+    await env.DB.batch(statements);
     return json({fileId,articleId,chunkSize:CHUNK_SIZE,chunks:Math.ceil(size/CHUNK_SIZE)},201);
   }
 
