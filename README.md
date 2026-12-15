@@ -1,32 +1,35 @@
 # Akademik Makale Kütüphanesi
 
-Türkçe arayüzlü, mobil uyumlu ve kurulabilir bir PWA.
+Türkçe arayüzlü, mobil uyumlu kişisel akademik makale arşivi.
 
-## Teknoloji
-- Cloudflare Workers ve Static Assets
-- Cloudflare D1 (veritabanı şeması hazır; henüz canlı veritabanına bağlanmadı)
-- Cloudflare R2 (henüz bucket oluşturulmadı/bağlanmadı)
-- PWA manifest ve service worker
+## Altyapı
+- Cloudflare Workers + Static Assets
+- Cloudflare D1
+- Cloudflare Workers AI (AI binding)
+- PWA
+- Harici dosya depolama hizmeti kullanılmaz. PDF'ler D1 içinde 900 KB'lık BLOB parçaları olarak saklanır.
 
-## Geliştirme durumu
-Arayüz prototipi hazırdır. PDF seçimi şu anda yalnızca geçici tarayıcı oturumunda dosya adını listeler; dosya içeriği sunucuya yüklenmez ve kalıcı saklanmaz. Üyelik, oturum açma, OCR ve gerçek çeviri servisi henüz etkin değildir.
+## Uygulama durumu
+- D1 tabanlı kullanıcı hesabı ve oturum API'si eklendi.
+- İlk kullanıcı hesabı kayıt olabilir; sonraki hesap oluşturma istekleri kapalıdır.
+- Kişisel klasör oluşturma/listeleme/silme API'si eklendi.
+- PDF yükleme, D1'e parçalı kaydetme, indirme ve silme API'si eklendi.
+- Makale listesi ve Workers AI metin çeviri uç noktası eklendi.
+- Arayüz, giriş ve kalıcı PDF arşivi API'lerine bağlandı.
+- OCR, PDF metninin otomatik çıkarılması, tam belge çeviri kuyruğu, yan yana okuma, DOCX/PDF çeviri çıktısı ve gelişmiş not/etiket yönetimi henüz tamamlanmamıştır.
 
-## Veritabanı şeması
-İlk D1 şeması `migrations/0001_initial.sql` dosyasındadır. Şema şu kayıtları kapsar:
-- Kullanıcılar ve oturumlar
-- Hiyerarşik çalışma klasörleri
-- Makale metaverisi ve orijinal/çeviri R2 nesne anahtarları
-- Bir makaleyi birden fazla klasöre bağlayan ilişki tablosu
-- PDF çıkarımı, OCR ve çeviri işlem kuyruğu
-- Makale notları
+## Sınırlar
+- Uygulama tek kişilik kullanım için ilk hesabı açar.
+- Uygulama başına PDF yükleme üst sınırı 25 MB'dır. D1'in hesap ve veritabanı ücretsiz kota sınırları ayrıca geçerlidir.
+- Dosyalar D1'de tutulduğu için büyük arşivlerde ücretsiz depolama kotası hızla dolabilir. Kota aşımında yükleme durdurulmalıdır; otomatik ücretli yükseltme yapılmaz.
+- OCR ve PDF ayrıştırma olmadan yüklenen PDF'ler henüz otomatik olarak çevrilmez.
+- Workers AI çeviri API'si metin parçaları içindir; tam makale çeviri akışı henüz tamamlanmamıştır.
 
-Şemanın GitHub'a eklenmiş olması canlı D1 veritabanının oluşturulduğu anlamına gelmez. Dağıtım öncesinde Cloudflare'da D1 veritabanı oluşturulmalı, migration uygulanmalı ve Worker'a D1 binding eklenmelidir. PDF dosyaları için ayrıca R2 bucket ve erişim kontrolü gerekir.
+## Güvenlik
+- Oturum token'ları veritabanında SHA-256 özetiyle tutulur.
+- Parolalar PBKDF2-SHA-256 ile türetilmiş özet olarak saklanır.
+- PDF indirme ve API erişimi oturum gerektirir.
+- Orijinal PDF, çeviri dosyasından ayrı tutulacak şekilde modellenmiştir.
 
-## Güvenlik ilkeleri
-- Her makale, klasör, not ve işlem kullanıcı kimliğiyle ilişkilendirilir.
-- Dosya içeriği herkese açık URL ile sunulmamalıdır.
-- API işlemleri oturum doğrulaması ve kullanıcı sahipliği kontrolü yapmadan veri döndürmemelidir.
-- Orijinal PDF hiçbir zaman çeviri çıktısının üzerine yazılmamalıdır.
-
-## Cloudflare dağıtımı
-Proje, `wrangler.jsonc` üzerinden Worker + Static Assets olarak dağıtılacak şekilde hazırlanmıştır. D1 ve R2 kaynakları oluşturulup binding'ler eklenmeden kalıcı dosya arşivi çalışmaz.
+## Dağıtım
+wrangler.jsonc içinde D1 binding adı DB, AI binding adı AI olarak tanımlıdır. Cloudflare Dashboard'da da aynı binding adları kullanılmalıdır.
