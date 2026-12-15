@@ -32,18 +32,34 @@
       <article class="stat-card"><span>Çalışma klasörü</span><strong id="folderCount">0</strong></article>
       <article class="stat-card"><span>Çeviri durumu</span><strong>Bağlı değil</strong></article>
     </section>
-    <section class="metadata-panel">
-      <h2>Makale bilgisi ekle</h2>
-      <p>PDF yüklemeden yalnızca bibliyografik bilgileri kaydedebilirsin.</p>
-      <form id="articleMetadataForm" class="metadata-form">
-        <label class="wide-field">Makale adı <input id="metaTitle" required maxlength="500" placeholder="Makalenin tam başlığı"></label>
-        <label>Yazarlar <input id="metaAuthors" maxlength="1000" placeholder="Yazar adları"></label>
-        <label>Dergi / yayın adı <input id="metaJournal" maxlength="300" placeholder="Dergi veya yayın adı"></label>
-        <label>Yayın yılı <input id="metaYear" type="number" min="1800" max="2200" placeholder="2026"></label>
-        <label>DOI <input id="metaDoi" maxlength="200" placeholder="10.xxxx/..."></label>
-        <label class="wide-field">Anahtar kelimeler <input id="metaKeywords" maxlength="1000" placeholder="Virgülle ayırarak yaz"></label>
-        <label class="wide-field">Özet <textarea id="metaAbstract" rows="4" maxlength="12000" placeholder="Makale özeti (isteğe bağlı)"></textarea></label>
-        <button id="saveArticleMetadata" class="button primary" type="submit">Makale bilgilerini kaydet</button>
+    <section class="upload-details">
+      <h2>Makale ve PDF ekle</h2>
+      <p>Önce PDF dosyasını seç. Dosya adı burada gösterilir; sen kaydet düğmesine basmadan sunucuya veya veritabanına gönderilmez.</p>
+      <form id="articleUploadForm">
+        <div class="file-pick-row">
+          <label class="button secondary file-pick-label" for="pdfFile">PDF seç</label>
+          <input id="pdfFile" type="file" accept="application/pdf,.pdf" hidden>
+          <span id="pdfSelectionStatus" class="file-selection-status">Henüz PDF seçilmedi.</span>
+        </div>
+        <div id="selectedPdf" class="selected-file" hidden>
+          <strong>Seçilen PDF</strong>
+          <span id="selectedPdfName"></span>
+          <small id="selectedPdfSize"></small>
+        </div>
+        <div class="metadata-grid">
+          <label class="wide-field">Makale adı <input id="metaTitle" name="title" required maxlength="500" placeholder="Makalenin tam başlığı"></label>
+          <label>Yazarlar <input id="metaAuthors" name="authors" maxlength="1000" placeholder="Yazar adları"></label>
+          <label>Dergi / yayın adı <input id="metaJournal" name="journal" maxlength="300" placeholder="Dergi veya yayın adı"></label>
+          <label>Yayın yılı <input id="metaYear" name="publicationYear" type="number" min="1800" max="2200" placeholder="2026"></label>
+          <label>DOI <input id="metaDoi" name="doi" maxlength="200" placeholder="10.xxxx/..."></label>
+          <label class="wide-field">Anahtar kelimeler <input id="metaKeywords" name="keywords" maxlength="1000" placeholder="Virgülle ayırarak yaz"></label>
+          <label class="wide-field">Makale özeti <textarea id="metaAbstract" name="abstract" rows="4" maxlength="12000" placeholder="Makale özeti (isteğe bağlı)"></textarea></label>
+        </div>
+        <div class="upload-actions">
+          <button id="clearUploadForm" class="button secondary" type="button">Temizle</button>
+          <button id="saveArticleUpload" class="button primary" type="submit" disabled>Makale bilgilerini ve PDF'yi kaydet</button>
+        </div>
+        <p id="uploadProgress" class="upload-progress" role="status"></p>
       </form>
     </section>
     <div id="notice" class="notice" role="status">PDF arşivi ve hesap bağlantısı etkin. OCR ve tam makale çeviri iş akışı sonraki entegrasyon aşamasındadır.</div>
