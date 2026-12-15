@@ -9,11 +9,13 @@ async function ensureTables(db){
     page_number INTEGER NOT NULL, chunk_index INTEGER NOT NULL,
     original_text TEXT NOT NULL, translated_text TEXT,
     status TEXT NOT NULL DEFAULT 'extracted' CHECK(status IN ('extracted','translated','needs_review','failed')),
-    error_message TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    error_message TEXT, structured_json TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE(article_id,page_number,chunk_index)
   )`).run();
   await db.prepare("CREATE INDEX IF NOT EXISTS idx_article_text_chunks_owner ON article_text_chunks(user_id,article_id,page_number,chunk_index)").run();
+  const cols=await db.prepare("PRAGMA table_info(article_text_chunks)").all();
+  if(!cols.results.some(c=>c.name==="structured_json"))await db.prepare("ALTER TABLE article_text_chunks ADD COLUMN structured_json TEXT").run();
   await db.prepare(`CREATE TABLE IF NOT EXISTS article_text_annotations (
     id TEXT PRIMARY KEY, article_id TEXT NOT NULL, user_id TEXT NOT NULL,
     page_number INTEGER NOT NULL, chunk_index INTEGER NOT NULL,
@@ -55,14 +57,14 @@ export async function handleArticleText(request,env,user,url){
     for(const item of data.chunks){
       const page=Number(item.pageNumber),index=Number(item.chunkIndex),text=String(item.text||"");
       if(!Number.isInteger(page)||page<1||!Number.isInteger(index)||index<0||!text.trim()||text.length>12000)return out({error:"Metin bölümü geçersiz veya 12.000 karakterden uzun."},400);
-      statements.push(db.prepare(`INSERT INTO article_text_chunks(id,article_id,user_id,page_number,chunk_index,original_text,status)
-        VALUES(?,?,?,?,?,?,'extracted')
+      statements.push(db.prepare(`INSERT INTO article_text_chunks(id,article_id,user_id,page_number,chunk_index,original_text,structured_json,status)
+        VALUES(?,?,?,?,?,?,?,'extracted')
         ON CONFLICT(article_id,page_number,chunk_index) DO UPDATE SET
           translated_text=CASE WHEN article_text_chunks.original_text=excluded.original_text THEN article_text_chunks.translated_text ELSE NULL END,
           status=CASE WHEN article_text_chunks.original_text=excluded.original_text THEN article_text_chunks.status ELSE 'extracted' END,
           error_message=CASE WHEN article_text_chunks.original_text=excluded.original_text THEN article_text_chunks.error_message ELSE NULL END,
-          original_text=excluded.original_text,updated_at=CURRENT_TIMESTAMP`)
-        .bind(makeId(),articleId,user.user_id,page,index,text));
+          original_text=excluded.original_text,structured_json=excluded.structured_json,updated_at=CURRENT_TIMESTAMP`)
+        .bind(makeId(),articleId,user.user_id,page,index,text,item.structured?JSON.stringify(item.structured):null));
     }
     await db.batch(statements);return out({ok:true,saved:statements.length});
   }
@@ -120,7 +122,7 @@ export async function handleArticleText(request,env,user,url){
   }
 
   if(action==="results"&&method==="GET"){
-    const {results}=await db.prepare("SELECT page_number,chunk_index,original_text,translated_text,status,error_message FROM article_text_chunks WHERE article_id=? AND user_id=? ORDER BY page_number,chunk_index").bind(articleId,user.user_id).all();
+    const {results}=await db.prepare("SELECT page_number,chunk_index,original_text,translated_text,status,error_message,structured_json FROM article_text_chunks WHERE article_id=? AND user_id=? ORDER BY page_number,chunk_index").bind(articleId,user.user_id).all();
     return out({articleId,title:article.title,chunks:results,extractedCount:results.length,translatedCount:results.filter(x=>x.status==="translated").length});
   }
   return out({error:"Bu işlem için HTTP yöntemi desteklenmiyor."},405);
