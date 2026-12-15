@@ -172,8 +172,8 @@ function renderStudyArea(articleId,title,data,annotations){
 $("#libraryRecords").addEventListener("click",async e=>{
  const fileId=e.target.dataset.download;
  if(fileId){try{const r=await fetch("/api/files/"+encodeURIComponent(fileId),{credentials:"same-origin",cache:"no-store"});if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.error||"PDF indirilemedi.");}const blob=await r.blob(),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="makale.pdf";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(err){message(err.message,true);}return;}
- const translateId=e.target.dataset.translate;
- if(translateId){if(busy)return;const article=articles.find(a=>a.id===translateId);if(!article)return;busy=true;try{await translateArticle(translateId,article.original_file_id,article.title,e.target);}finally{busy=false;}return;}
+ const studyId=e.target.dataset.openStudy;
+ if(studyId){const article=articles.find(a=>a.id===studyId);if(article)try{await openStudyArea(studyId,article.title);}catch(err){message(err.message,true);}return;}
  const id=e.target.dataset.delete;if(!id)return;if(!confirm("Bu makaleyi ve saklanan PDF dosyasını silmek istiyor musun?"))return;
  try{await get("/api/articles/"+encodeURIComponent(id),{method:"DELETE"});await init();}catch(err){message(err.message,true);}
 });
