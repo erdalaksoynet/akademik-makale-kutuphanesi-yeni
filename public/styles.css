@@ -24,3 +24,8 @@ button,input,select{font:inherit}.topbar{height:68px;background:#fff;border-bott
 .metadata-form .wide-field{grid-column:1/-1}.metadata-form button{justify-self:start}
 .record-status{color:#765f2c!important}
 @media(max-width:560px){.metadata-panel{padding:17px}.metadata-form{grid-template-columns:1fr}.metadata-form .wide-field{grid-column:auto}.metadata-form button{width:100%}}
+
+.file-pick-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:16px 0}
+.file-pick-label{display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.file-selection-status{color:var(--muted);overflow-wrap:anywhere}
+.upload-progress{margin:12px 0 0;color:var(--muted);font-size:.9rem}
