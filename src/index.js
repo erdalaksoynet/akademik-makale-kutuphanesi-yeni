@@ -107,6 +107,70 @@ async function api(request,env) {
   if(p==="/api/auth/me" && method==="GET") return user ? json({authenticated:true,user:{email:user.email,fullName:user.full_name}}) : json({authenticated:false},401);
   if(!user) return json({error:"Oturum açmanız gerekiyor."},401);
 
+  async function ensureClipsTable(){
+    await env.DB.prepare(`CREATE TABLE IF NOT EXISTS article_clips (
+      id TEXT PRIMARY KEY, user_id TEXT NOT NULL, article_id TEXT NOT NULL,
+      article_title TEXT NOT NULL, authors TEXT, journal TEXT, publication_year INTEGER, doi TEXT,
+      source_text TEXT NOT NULL, translated_text TEXT NOT NULL,
+      source_variant TEXT NOT NULL DEFAULT 'original',
+      page_number INTEGER, chunk_index INTEGER,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )`).run();
+    await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_article_clips_user_created ON article_clips(user_id,created_at DESC)").run();
+  }
+  if(p==="/api/clips" && method==="GET"){
+    await ensureClipsTable();
+    const q=String(url.searchParams.get("q")||"").trim().slice(0,200);
+    const like="%"+q+"%";
+    const {results}=await env.DB.prepare(`SELECT id,article_id,article_title,authors,journal,publication_year,doi,source_text,translated_text,source_variant,page_number,chunk_index,created_at
+      FROM article_clips WHERE user_id=? AND (?='' OR article_title LIKE ? OR source_text LIKE ? OR translated_text LIKE ? OR authors LIKE ? OR journal LIKE ?)
+      ORDER BY created_at DESC`).bind(user.user_id,q,like,like,like,like,like).all();
+    return json({clips:results});
+  }
+  if(p==="/api/clips" && method==="POST"){
+    await ensureClipsTable();
+    const data=await bodyJSON(request),articleId=String(data?.articleId||"");
+    const source=String(data?.sourceText||"").trim(),translated=String(data?.translatedText||"").trim();
+    if(!articleId||!source||!translated||source.length>8000||translated.length>16000)return json({error:"Kesme için kaynak ve Türkçe metin gerekli; kaynak metin en fazla 8.000 karakter olabilir."},400);
+    const article=await env.DB.prepare("SELECT id,title,authors,journal,publication_year,doi FROM articles WHERE id=? AND user_id=?").bind(articleId,user.user_id).first();
+    if(!article)return json({error:"Makale bulunamadı veya erişim izniniz yok."},404);
+    const clipId=id(),page=Number(data.pageNumber),chunk=Number(data.chunkIndex);
+    await env.DB.prepare("INSERT INTO article_clips(id,user_id,article_id,article_title,authors,journal,publication_year,doi,source_text,translated_text,source_variant,page_number,chunk_index) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)")
+      .bind(clipId,user.user_id,article.id,article.title||"Başlıksız makale",article.authors||null,article.journal||null,article.publication_year||null,article.doi||null,source,translated,data.sourceVariant==="translated"?"translated":"original",Number.isInteger(page)&&page>0?page:null,Number.isInteger(chunk)&&chunk>=0?chunk:null).run();
+    return json({ok:true,id:clipId},201);
+  }
+  const clipMatch=p.match(/^\/api\/clips\/([^/]+)$/);
+  if(clipMatch){
+    await ensureClipsTable();
+    const clipId=decodeURIComponent(clipMatch[1]);
+    if(method==="GET"){
+      const clip=await env.DB.prepare("SELECT * FROM article_clips WHERE id=? AND user_id=?").bind(clipId,user.user_id).first();
+      return clip?json({clip}):json({error:"Kesme bulunamadı."},404);
+    }
+    if(method==="DELETE"){
+      await env.DB.prepare("DELETE FROM article_clips WHERE id=? AND user_id=?").bind(clipId,user.user_id).run();
+      return json({ok:true});
+    }
+  }
+  const clipTranslate=p.match(/^\/api\/articles\/([^/]+)\/clips\/translate$/);
+  if(clipTranslate && method==="POST"){
+    const articleId=decodeURIComponent(clipTranslate[1]);
+    const article=await env.DB.prepare("SELECT id FROM articles WHERE id=? AND user_id=?").bind(articleId,user.user_id).first();
+    if(!article)return json({error:"Makale bulunamadı veya erişim izniniz yok."},404);
+    if(!env.AI)return json({error:"Workers AI bağlantısı bulunamadı."},503);
+    const data=await bodyJSON(request),source=String(data?.sourceText||"").trim();
+    if(!source||source.length>8000)return json({error:"Çevrilecek seçili metin boş veya 8.000 karakterden uzun."},400);
+    try{
+      const result=await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast",{messages:[
+        {role:"system",content:"Sen akademik yayınlarda uzman bir çevirmen olarak çalışıyorsun. Yalnızca kullanıcının seçtiği kaynak metni eksiksiz ve anlamına sadık kalarak Türkçeye çevir. Özetleme, açıklama veya yorum ekleme. Bilimsel terimleri, kişi adlarını, sayıları, sembolleri, kısaltmaları, atıfları ve birimleri koru. Kaynakta olmayan hiçbir bilgi ekleme. Sadece Türkçe çeviriyi döndür."},
+        {role:"user",content:source}
+      ],max_tokens:3000,temperature:0.05});
+      const translation=typeof result?.response==="string"?result.response:typeof result?.output==="string"?result.output:"";
+      if(!translation.trim())throw new Error("Çeviri modeli boş yanıt verdi.");
+      return json({ok:true,translation:translation.trim()});
+    }catch(e){return json({error:"Seçilen bölüm çevrilemedi. Ücretsiz AI kotası veya model yanıtı kontrol edilmeli; ücretli yükseltme yapılmadı.",detail:String(e?.message||e).slice(0,400)},502);}
+  }
+
   if(p==="/api/folders" && method==="GET") {
     const {results}=await env.DB.prepare("SELECT id,name,parent_id,created_at FROM folders WHERE user_id=? ORDER BY name COLLATE NOCASE").bind(user.user_id).all();
     return json({folders:results});
