@@ -1,3 +1,4 @@
+import { handleArticleText } from "./article-text.js";
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
 function json(data, status=200) { return new Response(JSON.stringify(data), {status, headers:JSON_HEADERS}); }
 function id() { return crypto.randomUUID(); }
@@ -193,6 +194,8 @@ async function api(request,env) {
     for(const fid of [article.original_file_id,article.translated_file_id]) if(fid) await env.DB.prepare("DELETE FROM file_objects WHERE id=? AND user_id=?").bind(fid,user.user_id).run();
     return json({ok:true});
   }
+
+  if(p.startsWith("/api/articles/") && p.includes("/text/")) return handleArticleText(request,env,user,url);
 
   if(p==="/api/ai/translate" && method==="POST") {
     if(!env.AI) return json({error:"Workers AI bağlantısı bulunamadı."},503);
