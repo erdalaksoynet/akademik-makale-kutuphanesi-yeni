@@ -14,23 +14,51 @@ function render(){
   $("#articleCount").textContent=state.articles.length;$("#folderCount").textContent=state.folders.length;
   $("#resultLabel").textContent=visible.length+" kayıt";
   $("#folderFilter").innerHTML='<option value="">Tüm klasörler</option>'+state.folders.map(f=>`<option value="${esc(f.id)}">${esc(f.name)}</option>`).join("");
-  $("#articleList").innerHTML=visible.length?visible.map(a=>`<article class="article-row"><div class="article-info"><h3>${esc(a.title||"Başlıksız kayıt")}</h3><p>${esc([a.authors,a.journal,a.publication_year,a.doi].filter(Boolean).join(" · ")||"Ek bibliyografik bilgi yok")}</p><p class="record-status">PDF: ${a.original_file_id?"Ekli":"Henüz eklenmedi"}</p></div><button class="remove-button" data-delete="${esc(a.id)}">Sil</button></article>`).join(""):'<div class="empty-state"><h3>Henüz makale bilgisi yok</h3><p>İlk makale kaydını yukarıdaki formdan oluşturabilirsin.</p></div>';
+  $("#articleList").innerHTML=visible.length?visible.map(a=>`<article class="article-row"><div class="article-info"><h3>${esc(a.title||"Başlıksız kayıt")}</h3><p>${esc([a.authors,a.journal,a.publication_year,a.doi].filter(Boolean).join(" · ")||"Ek bibliyografik bilgi yok")}</p><p class="record-status">PDF: ${a.original_file_id?"D1 arşivinde":"Henüz eklenmedi"}</p></div>${a.original_file_id?`<button class="button secondary" data-download="${esc(a.original_file_id)}">PDF indir</button>`:""}<button class="remove-button" data-delete="${esc(a.id)}">Sil</button></article>`).join(""):'<div class="empty-state"><h3>Henüz makale bilgisi yok</h3><p>İlk makale kaydını yukarıdaki formdan oluşturabilirsin.</p></div>';
   $("#folderList").innerHTML=state.folders.length?state.folders.map(f=>`<article class="folder-card"><h3>${esc(f.name)}</h3><p>Çalışma klasörü</p><button class="remove-button" data-folder-delete="${esc(f.id)}">Sil</button></article>`).join(""):'<div class="empty-state"><h3>Henüz klasör yok</h3></div>';
 }
 async function start(){const check=await api("/api/health");if(!check.databaseConnected||!check.writeVerified)throw new Error(check.error||"D1 bağlantısı veya yazma testi başarısız.");notice("D1 bağlantısı doğrulandı. connection_test tablosuna “Selam dostum!” yazıldı ve geri okunarak doğrulandı.");const me=await api("/api/auth/me");state.user=me.user;hideAuth();await load();}
-$("#articleMetadataForm").addEventListener("submit",async e=>{
+let selectedPdfFile=null;
+$("#pdfFile").addEventListener("change",()=>{
+  selectedPdfFile=$("#pdfFile").files?.[0]||null;
+  const box=$("#selectedPdf"),save=$("#saveArticleUpload");
+  if(!selectedPdfFile){box.hidden=true;$("#pdfSelectionStatus").textContent="Henüz PDF seçilmedi.";save.disabled=true;return;}
+  const isPdf=selectedPdfFile.type==="application/pdf"||selectedPdfFile.name.toLowerCase().endsWith(".pdf");
+  if(!isPdf||selectedPdfFile.size===0||selectedPdfFile.size>25*1024*1024){
+    selectedPdfFile=null;$("#pdfFile").value="";box.hidden=true;$("#pdfSelectionStatus").textContent="Geçersiz dosya. PDF seçin (en fazla 25 MB).";save.disabled=true;return;
+  }
+  box.hidden=false;$("#selectedPdfName").textContent=selectedPdfFile.name;
+  $("#selectedPdfSize").textContent=(selectedPdfFile.size/1024/1024).toFixed(2)+" MB · PDF";
+  $("#pdfSelectionStatus").textContent="PDF seçildi. Henüz yüklenmedi.";
+  save.disabled=false;
+});
+$("#clearUploadForm").addEventListener("click",()=>{
+  $("#articleUploadForm").reset();selectedPdfFile=null;$("#selectedPdf").hidden=true;
+  $("#pdfSelectionStatus").textContent="Henüz PDF seçilmedi.";$("#saveArticleUpload").disabled=true;
+  $("#uploadProgress").textContent="";
+});
+$("#articleUploadForm").addEventListener("submit",async e=>{
   e.preventDefault();
-  const button=$("#saveArticleMetadata");button.disabled=true;button.textContent="Kaydediliyor…";
-  const payload={title:$("#metaTitle").value.trim(),authors:$("#metaAuthors").value.trim(),journal:$("#metaJournal").value.trim(),publicationYear:$("#metaYear").value?Number($("#metaYear").value):null,doi:$("#metaDoi").value.trim(),keywords:$("#metaKeywords").value.trim(),abstract:$("#metaAbstract").value.trim()};
-  try{await api("/api/articles",{method:"POST",body:JSON.stringify(payload)});e.target.reset();await load();notice("Makale bilgileri veritabanına kaydedildi ve listeye eklendi.");}
-  catch(err){notice(err.message,true);}
-  finally{button.disabled=false;button.textContent="Makale bilgilerini kaydet";}
+  if(!selectedPdfFile){notice("Önce PDF dosyası seçin.",true);return;}
+  const button=$("#saveArticleUpload");button.disabled=true;button.textContent="PDF ve bilgiler kaydediliyor…";
+  $("#uploadProgress").textContent="Dosya güvenli bağlantıyla D1 arşivine gönderiliyor. Lütfen sayfayı kapatmayın.";
+  try{
+    const form=new FormData(e.currentTarget);form.set("pdf",selectedPdfFile);
+    const response=await fetch("/api/articles/upload",{method:"POST",credentials:"same-origin",body:form});
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(result.error||("Yükleme başarısız: "+response.status));
+    e.currentTarget.reset();selectedPdfFile=null;$("#selectedPdf").hidden=true;
+    $("#pdfSelectionStatus").textContent="Henüz PDF seçilmedi.";
+    $("#uploadProgress").textContent="";
+    await load();notice("Makale bilgileri ve PDF D1 veritabanına kaydedildi.");
+  }catch(err){$("#uploadProgress").textContent=err.message;notice(err.message,true);}
+  finally{button.disabled=!selectedPdfFile;button.textContent="Makale bilgilerini ve PDF'yi kaydet";}
 });
 $("#searchInput").addEventListener("input",render);$("#folderFilter").addEventListener("change",render);
 function openFolder(){const d=$("#folderDialog");d.showModal();$("#folderName").focus();}
 $("#newFolder").addEventListener("click",openFolder);$("#newFolderTop").addEventListener("click",openFolder);
 $("#folderForm").addEventListener("submit",async e=>{if(e.submitter?.value!=="save")return;e.preventDefault();try{await api("/api/folders",{method:"POST",body:JSON.stringify({name:$("#folderName").value.trim()})});$("#folderName").value="";$("#folderDialog").close();await load();notice("Klasör oluşturuldu.");}catch(err){notice(err.message,true);}});
-$("#articleList").addEventListener("click",async e=>{const id=e.target.dataset.delete;if(!id)return;if(!confirm("Bu makaleyi ve saklanan PDF dosyasını silmek istiyor musun?"))return;try{await api("/api/articles/"+encodeURIComponent(id),{method:"DELETE"});await load();notice("Makale silindi.");}catch(err){notice(err.message,true);}});
+$("#articleList").addEventListener("click",async e=>{const fileId=e.target.dataset.download;if(fileId){try{const r=await fetch("/api/files/"+encodeURIComponent(fileId),{credentials:"same-origin"});if(!r.ok){const x=await r.json().catch(()=>({}));throw new Error(x.error||"PDF indirilemedi.");}const blob=await r.blob(),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="makale.pdf";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);}catch(err){notice(err.message,true);}return;}const id=e.target.dataset.delete;if(!id)return;if(!confirm("Bu makaleyi ve saklanan PDF dosyasını silmek istiyor musun?"))return;try{await api("/api/articles/"+encodeURIComponent(id),{method:"DELETE"});await load();notice("Makale silindi.");}catch(err){notice(err.message,true);}});
 $("#folderList").addEventListener("click",async e=>{const id=e.target.dataset.folderDelete;if(!id)return;if(!confirm("Klasör silinsin mi?"))return;try{await api("/api/folders?id="+encodeURIComponent(id),{method:"DELETE"});await load();}catch(err){notice(err.message,true);}});
 document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".nav-item").forEach(x=>x.classList.toggle("active",x===b));const v=b.dataset.view;$("#libraryView").hidden=v!=="library";$("#folderView").hidden=v!=="folders";$("#processingView").hidden=v!=="processing";$("#pageTitle").textContent=v==="folders"?"Çalışma klasörleri":v==="processing"?"İşlem kuyruğu":"Kişisel kütüphanem";}));
 (async()=>{try{await start();}catch(e){if(e.message.includes("Oturum")||e.message.includes("401"))showAuth();else{showAuth();$("#authMessage").textContent=e.message;}}})();
