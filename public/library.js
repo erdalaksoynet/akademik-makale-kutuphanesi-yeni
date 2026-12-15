@@ -17,7 +17,7 @@ function render(){
  const term=$("#librarySearch").value.trim().toLocaleLowerCase("tr"),folder=$("#libraryFolder").value;
  const visible=articles.filter(a=>(!term||[a.title,a.authors,a.journal,a.filename,a.doi].some(v=>String(v||"").toLocaleLowerCase("tr").includes(term)))&&(!folder||a.folder_id===folder));
  $("#libraryCount").textContent=visible.length+" / "+articles.length+" kayıt";
- $("#libraryRecords").innerHTML=visible.length?visible.map(a=>'<article class="article-row library-record" data-article="'+esc(a.id)+'"><div class="article-info"><h3>'+esc(a.title||"Başlıksız kayıt")+'</h3><p>'+esc([a.authors,a.journal,a.publication_year,a.doi].filter(Boolean).join(" · ")||"Ek bibliyografik bilgi yok")+'</p><p class="record-status">'+(a.filename?"PDF: "+esc(a.filename)+" · "+(Number(a.byte_size||0)/1048576).toFixed(2)+" MB":"PDF: Henüz eklenmedi")+'</p></div><div class="record-actions">'+(a.original_file_id?'<button class="button secondary" data-download="'+esc(a.original_file_id)+'">PDF indir</button><button class="button primary" data-translate="'+esc(a.id)+'">Metni çıkar ve Türkçeye çevir</button>':"")+'<button class="remove-button" data-delete="'+esc(a.id)+'">Sil</button></div><div class="translation-progress" id="progress-'+esc(a.id)+'" role="status"></div></article>').join(""):'<div class="empty-state"><h3>Bu ölçütlerde kayıt bulunamadı</h3><p>Arama veya klasör filtresini değiştirebilirsin.</p></div>';
+ $("#libraryRecords").innerHTML=visible.length?visible.map(a=>'<article class="article-row library-record" data-article="'+esc(a.id)+'"><div class="article-info"><h3>'+esc(a.title||"Başlıksız kayıt")+'</h3><p>'+esc([a.authors,a.journal,a.publication_year,a.doi].filter(Boolean).join(" · ")||"Ek bibliyografik bilgi yok")+'</p><p class="record-status">'+(a.filename?"PDF: "+esc(a.filename)+" · "+(Number(a.byte_size||0)/1048576).toFixed(2)+" MB":"PDF: Henüz eklenmedi")+'</p></div><div class="record-actions">'+(a.original_file_id?'<button class="button secondary" data-download="'+esc(a.original_file_id)+'">PDF indir</button><button class="button primary" data-open-study="'+esc(a.id)+'">Çalışma alanını aç</button>':"")+'<button class="remove-button" data-delete="'+esc(a.id)+'">Sil</button></div><div class="translation-progress" id="progress-'+esc(a.id)+'" role="status"></div></article>').join(""):'<div class="empty-state"><h3>Bu ölçütlerde kayıt bulunamadı</h3><p>Arama veya klasör filtresini değiştirebilirsin.</p></div>';
 }
 $("#librarySearch").addEventListener("input",render);$("#libraryFolder").addEventListener("change",render);
 
@@ -112,26 +112,62 @@ async function extractPdf(articleId,fileId,progress){
  }
  return all;
 }
-async function translateArticle(articleId,fileId,title,button){
- const progress=$("#progress-"+CSS.escape(articleId));button.disabled=true;
- try{
-  progress.textContent="PDF okunuyor…";
-  const chunks=await extractPdf(articleId,fileId,progress);let completed=0,failed=0;
-  for(let i=0;i<chunks.length;i++){
-   progress.textContent="Akademik Türkçe çeviri: "+(i+1)+"/"+chunks.length+" metin bölümü";
-   try{await get("/api/articles/"+encodeURIComponent(articleId)+"/text/translate",{method:"POST",body:JSON.stringify({pageNumber:chunks[i].pageNumber,chunkIndex:chunks[i].chunkIndex})});completed++;}
-   catch(e){failed++;progress.textContent="Çeviri uyarısı ("+(i+1)+"/"+chunks.length+"): "+e.message;}
-  }
-  progress.textContent=completed+"/"+chunks.length+" bölüm çevrildi"+(failed?"; "+failed+" bölüm kontrol bekliyor.":"; kalite kontrolü için gözden geçirilmeli.");
-  await showTranslation(articleId,title);
- }catch(e){progress.textContent=e.message;message(e.message,true);try{await showTranslation(articleId,title);}catch{}}
- finally{button.disabled=false;button.textContent="Çeviriyi aç / yeniden dene";}
-}
-async function showTranslation(articleId,title){
+
+async function openStudyArea(articleId,title){
  const data=await get("/api/articles/"+encodeURIComponent(articleId)+"/text/results");
- let panel=$("#translationPanel");if(!panel){panel=document.createElement("section");panel.id="translationPanel";panel.className="translation-panel";$("#libraryRecords").before(panel);}
- panel.innerHTML='<div class="section-title"><h2>'+esc(title)+' · Türkçe çeviri</h2><button class="button secondary" id="closeTranslation">Kapat</button></div><p class="translation-count">'+data.translatedCount+' / '+data.extractedCount+' bölüm çevrildi.</p>'+data.chunks.map(c=>'<article class="translation-unit"><h3>Sayfa '+c.page_number+' · Bölüm '+(c.chunk_index+1)+'</h3><div class="translation-columns"><section><h4>Orijinal metin</h4><p>'+esc(c.original_text)+'</p></section><section><h4>Türkçe çeviri</h4><p>'+esc(c.translated_text||(c.error_message?"Çeviri başarısız: "+c.error_message:"Henüz çevrilmedi"))+'</p></section></div></article>').join("");
- $("#closeTranslation").addEventListener("click",()=>panel.remove());panel.scrollIntoView({behavior:"smooth",block:"start"});
+ const ann=await get("/api/articles/"+encodeURIComponent(articleId)+"/text/annotations");
+ renderStudyArea(articleId,title,data,ann.annotations||[]);
+}
+function markedText(value,items){
+ let html="",pos=0;
+ for(const a of [...items].sort((x,y)=>x.start_offset-y.start_offset)){
+  if(a.start_offset<pos||a.end_offset>value.length)continue;
+  html+=esc(value.slice(pos,a.start_offset))+'<mark class="study-highlight" data-annotation="'+esc(a.id)+'">'+esc(value.slice(a.start_offset,a.end_offset))+'</mark>';pos=a.end_offset;
+ }
+ return html+esc(value.slice(pos));
+}
+function renderStudyArea(articleId,title,data,annotations){
+ let panel=$("#translationPanel");if(!panel){panel=document.createElement("section");panel.id="translationPanel";panel.className="translation-panel study-panel";$("#libraryRecords").before(panel);}
+ const chunks=data.chunks||[];
+ panel.innerHTML='<div class="section-title"><div><h2>'+esc(title)+' · Akademik çalışma alanı</h2><p class="translation-count">Kaydedilmiş metin: '+data.extractedCount+' bölüm · Çeviri: '+data.translatedCount+' bölüm</p></div><button class="button secondary" id="closeTranslation">Kapat</button></div><div class="study-toolbar"><button class="button primary" id="highlightSelection">Seçili metni fosforla</button><span>Metinden bir bölüm seç, ardından işaretleme düğmesine bas.</span></div>'+
+ (chunks.length?chunks.map(c=>{
+  const original=annotations.filter(a=>a.page_number===c.page_number&&a.chunk_index===c.chunk_index&&a.text_variant==="original");
+  const translated=annotations.filter(a=>a.page_number===c.page_number&&a.chunk_index===c.chunk_index&&a.text_variant==="translated");
+  return '<article class="translation-unit"><h3>Sayfa '+c.page_number+' · Bölüm '+(c.chunk_index+1)+'</h3><div class="translation-columns"><section><h4>Çıkarılan kaynak metin</h4><div class="study-text" data-page="'+c.page_number+'" data-chunk="'+c.chunk_index+'" data-variant="original">'+markedText(c.original_text,original)+'</div></section><section><h4>Türkçe çeviri</h4><div class="study-text" data-page="'+c.page_number+'" data-chunk="'+c.chunk_index+'" data-variant="translated">'+(c.translated_text?markedText(c.translated_text,translated):'<span class="not-translated">'+esc(c.error_message||"Henüz çevrilmedi")+'</span>')+'</div></section></div></article>';
+ }).join(""):'<div class="empty-state"><h3>Henüz kaydedilmiş metin yok</h3><p>PDF metnini bir kez çıkarıp kaydedebilirsin. Çeviri zorunlu değil.</p><button class="button primary" id="extractAndSave">PDF’den metni çıkar ve kaydet</button></div>')+
+ (chunks.length?'<div class="study-actions"><button class="button secondary" id="translatePending">Eksik çevirileri tamamla</button><button class="button secondary" id="refreshStudy">Kayıtları yenile</button></div>':'');
+ $("#closeTranslation").addEventListener("click",()=>panel.remove());
+ $("#highlightSelection").addEventListener("click",async()=>{
+  const selection=window.getSelection();if(!selection||selection.isCollapsed){message("Önce metin üzerinde bir bölüm seç.",true);return;}
+  const range=selection.getRangeAt(0),node=range.commonAncestorContainer,el=node.nodeType===1?node:node.parentElement,target=el?.closest(".study-text");
+  if(!target||!panel.contains(target)){message("İşaretlemek için çalışma alanındaki metni seç.",true);return;}
+  const pre=range.cloneRange();pre.selectNodeContents(target);pre.setEnd(range.startContainer,range.startOffset);
+  const startOffset=pre.toString().length,selectedText=range.toString(),endOffset=startOffset+selectedText.length;
+  if(!selectedText.trim()){message("Boş seçim kaydedilemez.",true);return;}
+  try{
+   await get("/api/articles/"+encodeURIComponent(articleId)+"/text/annotations",{method:"POST",body:JSON.stringify({pageNumber:Number(target.dataset.page),chunkIndex:Number(target.dataset.chunk),textVariant:target.dataset.variant,startOffset,endOffset,selectedText})});
+   selection.removeAllRanges();await openStudyArea(articleId,title);message("Fosforlu kalem işaretlemesi kaydedildi.");
+  }catch(e){message(e.message,true);}
+ });
+ panel.querySelectorAll("mark[data-annotation]").forEach(mark=>{mark.title="İşaretlemeyi kaldırmak için tıkla";mark.addEventListener("click",async()=>{
+  if(!confirm("Bu işaretlemeyi kaldırmak istiyor musun?"))return;
+  try{await get("/api/articles/"+encodeURIComponent(articleId)+"/text/annotations",{method:"DELETE",body:JSON.stringify({id:mark.dataset.annotation})});await openStudyArea(articleId,title);}catch(e){message(e.message,true);}
+ });});
+ const extract=$("#extractAndSave");if(extract)extract.addEventListener("click",async()=>{
+  extract.disabled=true;const article=articles.find(a=>a.id===articleId);
+  try{await extractPdf(articleId,article.original_file_id,{set textContent(v){message(v);}});await openStudyArea(articleId,title);message("Çıkarılan metin veri tabanına kaydedildi.");}
+  catch(e){message(e.message,true);}finally{extract.disabled=false;}
+ });
+ const translate=$("#translatePending");if(translate)translate.addEventListener("click",async()=>{
+  translate.disabled=true;
+  try{
+   const latest=await get("/api/articles/"+encodeURIComponent(articleId)+"/text/results"),pending=latest.chunks.filter(c=>c.status!=="translated");
+   for(let i=0;i<pending.length;i++){message("Çeviri yapılıyor: "+(i+1)+"/"+pending.length);await get("/api/articles/"+encodeURIComponent(articleId)+"/text/translate",{method:"POST",body:JSON.stringify({pageNumber:pending[i].page_number,chunkIndex:pending[i].chunk_index})});}
+   await openStudyArea(articleId,title);message("Çeviri işlemi tamamlandı.");
+  }catch(e){message(e.message,true);}finally{translate.disabled=false;}
+ });
+ const refresh=$("#refreshStudy");if(refresh)refresh.addEventListener("click",()=>openStudyArea(articleId,title));
+ panel.scrollIntoView({behavior:"smooth",block:"start"});
 }
 $("#libraryRecords").addEventListener("click",async e=>{
  const fileId=e.target.dataset.download;
