@@ -107,8 +107,9 @@ export async function handleArticleText(request,env,user,url){
     if(!source||end>source.length)return out({error:"İşaretlenecek metin bulunamadı veya konum metin sınırını aşıyor."},400);
     const selected=source.slice(start,end);
     if(data?.selectedText!==selected)return out({error:"Seçilen metin değişmiş. Lütfen bölümü yeniden seçin."},409);
+    const color=["yellow","pink","blue"].includes(data?.color)?data.color:"yellow";
     const annotationId=makeId();
-    await db.prepare("INSERT INTO article_text_annotations(id,article_id,user_id,page_number,chunk_index,text_variant,start_offset,end_offset,selected_text,color) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(annotationId,articleId,user.user_id,page,index,variant,start,end,selected,"yellow").run();
+    await db.prepare("INSERT INTO article_text_annotations(id,article_id,user_id,page_number,chunk_index,text_variant,start_offset,end_offset,selected_text,color) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(annotationId,articleId,user.user_id,page,index,variant,start,end,selected,color).run();
     return out({ok:true,id:annotationId,selectedText:selected},201);
   }
   if(action==="annotations"&&method==="DELETE"){
