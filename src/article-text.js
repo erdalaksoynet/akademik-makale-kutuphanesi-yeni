@@ -1,75 +1,85 @@
 const H={ "content-type":"application/json; charset=utf-8", "cache-control":"no-store" };
 const out=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:H});
 const makeId=()=>crypto.randomUUID();
+const MODEL="@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 
 async function ensureTables(db){
   await db.prepare(`CREATE TABLE IF NOT EXISTS article_text_chunks (
-    id TEXT PRIMARY KEY,
-    article_id TEXT NOT NULL,
-    user_id TEXT NOT NULL,
-    page_number INTEGER NOT NULL,
-    chunk_index INTEGER NOT NULL,
-    original_text TEXT NOT NULL,
-    translated_text TEXT,
+    id TEXT PRIMARY KEY, article_id TEXT NOT NULL, user_id TEXT NOT NULL,
+    page_number INTEGER NOT NULL, chunk_index INTEGER NOT NULL,
+    original_text TEXT NOT NULL, translated_text TEXT,
     status TEXT NOT NULL DEFAULT 'extracted' CHECK(status IN ('extracted','translated','needs_review','failed')),
-    error_message TEXT,
-    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    error_message TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE(article_id,page_number,chunk_index)
   )`).run();
   await db.prepare("CREATE INDEX IF NOT EXISTS idx_article_text_chunks_owner ON article_text_chunks(user_id,article_id,page_number,chunk_index)").run();
 }
+function protectTokens(source){
+  const pairs=[];let text=source;
+  const patterns=[
+    /\[[^\]\n]{1,60}\]/g,
+    /\b(?:CO\s*2(?:\s*\^?\s*[0-9⁰-⁹]+)?|CO₂|H₂O|O₂|N₂|CH₄|C₃|C₄|C\s*3|C\s*4|pH)\b/gi,
+    /\b\d+(?:[.,]\d+)?\s*(?:%|ppm|ppb|°C|°F|mmol|mol|kg|ha⁻¹|m⁻²)\b/gi,
+    /\b(?:DSSAT|EPIC|FACE|IPCC|DOI)\b/g
+  ];
+  for(const re of patterns)text=text.replace(re,m=>{const t="⟦LOCK_"+pairs.length+"_⟧";pairs.push([t,m]);return t;});
+  return {text,pairs};
+}
+function restoreTokens(text,pairs){let out=String(text||"");for(const [token,value] of pairs)out=out.replaceAll(token,value);return out;}
+function modelText(r){return typeof r?.response==="string"?r.response:typeof r?.output==="string"?r.output:Array.isArray(r?.choices)?r.choices[0]?.message?.content||"":"";}
 
 export async function handleArticleText(request,env,user,url){
-  const db=env.DB, path=url.pathname, method=request.method;
+  const db=env.DB,path=url.pathname,method=request.method;
   const match=path.match(/^\/api\/articles\/([^/]+)\/text\/(extract|translate|results)$/);
-  if(!match) return out({error:"Metin işlem yolu bulunamadı."},404);
-  const articleId=decodeURIComponent(match[1]), action=match[2];
-  const article=await db.prepare("SELECT id,original_file_id,title FROM articles WHERE id=? AND user_id=?").bind(articleId,user.user_id).first();
-  if(!article) return out({error:"Makale bulunamadı veya erişim izniniz yok."},404);
+  if(!match)return out({error:"Metin işlem yolu bulunamadı."},404);
+  const articleId=decodeURIComponent(match[1]),action=match[2];
+  const article=await db.prepare("SELECT id,title FROM articles WHERE id=? AND user_id=?").bind(articleId,user.user_id).first();
+  if(!article)return out({error:"Makale bulunamadı veya erişim izniniz yok."},404);
   await ensureTables(db);
 
-  if(action==="extract" && method==="POST"){
+  if(action==="extract"&&method==="POST"){
     const data=await request.json().catch(()=>null);
-    if(!Array.isArray(data?.chunks)||data.chunks.length<1||data.chunks.length>25) return out({error:"1-25 metin parçası gönderilmelidir."},400);
+    if(!Array.isArray(data?.chunks)||data.chunks.length<1||data.chunks.length>25)return out({error:"1-25 metin bölümü gönderilmelidir."},400);
     const statements=[];
     for(const item of data.chunks){
-      const page=Number(item.pageNumber), index=Number(item.chunkIndex), text=String(item.text||"");
-      if(!Number.isInteger(page)||page<1||!Number.isInteger(index)||index<0||!text.trim()||text.length>12000) return out({error:"Metin parçası geçersiz veya 12.000 karakterden uzun."},400);
+      const page=Number(item.pageNumber),index=Number(item.chunkIndex),text=String(item.text||"");
+      if(!Number.isInteger(page)||page<1||!Number.isInteger(index)||index<0||!text.trim()||text.length>12000)return out({error:"Metin bölümü geçersiz veya 12.000 karakterden uzun."},400);
       statements.push(db.prepare(`INSERT INTO article_text_chunks(id,article_id,user_id,page_number,chunk_index,original_text,status)
         VALUES(?,?,?,?,?,?,'extracted')
-        ON CONFLICT(article_id,page_number,chunk_index) DO UPDATE SET original_text=excluded.original_text,updated_at=CURRENT_TIMESTAMP`)
+        ON CONFLICT(article_id,page_number,chunk_index) DO UPDATE SET original_text=excluded.original_text,translated_text=NULL,status='extracted',error_message=NULL,updated_at=CURRENT_TIMESTAMP`)
         .bind(makeId(),articleId,user.user_id,page,index,text));
     }
-    await db.batch(statements);
-    return out({ok:true,saved:statements.length});
+    await db.batch(statements);return out({ok:true,saved:statements.length});
   }
 
-  if(action==="translate" && method==="POST"){
-    if(!env.AI) return out({error:"Workers AI bağlantısı bulunamadı."},503);
-    const data=await request.json().catch(()=>null);
-    const page=Number(data?.pageNumber), index=Number(data?.chunkIndex);
-    if(!Number.isInteger(page)||page<1||!Number.isInteger(index)||index<0) return out({error:"Sayfa veya metin parçası numarası geçersiz."},400);
+  if(action==="translate"&&method==="POST"){
+    if(!env.AI)return out({error:"Workers AI bağlantısı bulunamadı."},503);
+    const data=await request.json().catch(()=>null),page=Number(data?.pageNumber),index=Number(data?.chunkIndex);
+    if(!Number.isInteger(page)||page<1||!Number.isInteger(index)||index<0)return out({error:"Sayfa veya bölüm numarası geçersiz."},400);
     const row=await db.prepare("SELECT id,original_text,status FROM article_text_chunks WHERE article_id=? AND user_id=? AND page_number=? AND chunk_index=?").bind(articleId,user.user_id,page,index).first();
-    if(!row) return out({error:"Önce PDF metnini çıkarın."},404);
-    if(row.status==="translated") return out({ok:true,alreadyTranslated:true});
+    if(!row)return out({error:"Önce PDF metnini çıkarın."},404);
+    if(row.status==="translated")return out({ok:true,alreadyTranslated:true});
     try{
-      const result=await env.AI.run("@cf/meta/llama-3.1-8b-instruct-fast",{messages:[
-        {role:"system",content:"Sen akademik yayın çevirmenisin. Verilen metni eksiksiz ve anlamına sadık kalarak Türkçeye çevir. Özetleme, kısaltma, açıklama veya yeni bilgi ekleme. Başlıkları, paragraf sırasını, numaraları, formülleri, değişkenleri, ölçü birimlerini, tablo içeriğini ve metin içi kaynak atıflarını koru. Kaynak metinde okunamayan veya bozuk bölüm varsa yalnızca o noktaya [MANUEL KONTROL GEREKİYOR] yaz. Sadece çeviriyi ver."},
-        {role:"user",content:row.original_text}
-      ],max_tokens:4096,temperature:0.1});
-      const translated=String(result?.response||result?.output||"").trim();
-      if(!translated) throw new Error("Çeviri modeli boş yanıt verdi.");
+      const protectedSource=protectTokens(row.original_text);
+      const result=await env.AI.run(MODEL,{messages:[
+        {role:"system",content:"ROL: Bilimsel yayınlarda uzman, titiz bir akademik çevirmen. GÖREV: Kaynak metnin tamamını akademik Türkçeye çevir. Özetleme, kısaltma, yeniden yazma, yorum ekleme veya kaynakta olmayan bilgi üretme. Bütün cümleleri ve paragrafları aynı sırayla koru. Cümle ortasında kesilmiş kelimeleri bağlamdan doğru birleştir. Yazar kişi adlarını, kurum adlarını, dergi adlarını, DOI ve kaynakça künyelerini aynen bırak. Atıfları, sayıları, tarihleri, yüzdeleri, değişkenleri, bilimsel sembolleri, formülleri ve birimleri değiştirme. ⟦LOCK_n⟧ koruma işaretlerini aynen döndür; bunlar çevrilmeyecek bilimsel öğelerdir. Tablo verisi ve satır/sütun sırası varsa TAB karakterlerini ve satırları koru; sayısal hücreleri değiştirme, yalnızca metin hücrelerini çevir. Başlık seviyelerini ve madde sıralarını koru. Kaynakta okunamayan bir yer varsa tahmin etme, [MANUEL KONTROL GEREKİYOR] yaz. Yalnızca çeviriyi döndür."},
+        {role:"user",content:protectedSource.text}
+      ],max_tokens:4096,temperature:0.05});
+      const raw=modelText(result).trim();
+      if(!raw)throw new Error("Çeviri modeli boş yanıt verdi.");
+      const translated=restoreTokens(raw,protectedSource.pairs);
+      if(row.original_text.length>350&&translated.length<Math.min(120,row.original_text.length*.22))throw new Error("Çeviri kaynak metne göre olağan dışı kısa; eksik çeviri kaydedilmedi.");
       await db.prepare("UPDATE article_text_chunks SET translated_text=?,status='translated',error_message=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=? AND user_id=?").bind(translated,row.id,user.user_id).run();
-      return out({ok:true,pageNumber:page,chunkIndex:index,translation:translated});
+      return out({ok:true,pageNumber:page,chunkIndex:index,translation:translated,model:MODEL});
     }catch(e){
-      const message=String(e?.message||e).slice(0,500);
-      await db.prepare("UPDATE article_text_chunks SET status='failed',error_message=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND user_id=?").bind(message,row.id,user.user_id).run();
-      return out({error:"Bu metin parçası çevrilemedi. Kota veya model yanıtı kontrol edilmeli.",detail:message},502);
+      const detail=String(e?.message||e).slice(0,500);
+      await db.prepare("UPDATE article_text_chunks SET status='failed',error_message=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND user_id=?").bind(detail,row.id,user.user_id).run();
+      return out({error:"Bu bölüm çevrilemedi. Ücretsiz AI kotası veya model yanıtı kontrol edilmeli. Otomatik ücretli yükseltme yapılmaz.",detail},502);
     }
   }
 
-  if(action==="results" && method==="GET"){
+  if(action==="results"&&method==="GET"){
     const {results}=await db.prepare("SELECT page_number,chunk_index,original_text,translated_text,status,error_message FROM article_text_chunks WHERE article_id=? AND user_id=? ORDER BY page_number,chunk_index").bind(articleId,user.user_id).all();
     return out({articleId,title:article.title,chunks:results,extractedCount:results.length,translatedCount:results.filter(x=>x.status==="translated").length});
   }
