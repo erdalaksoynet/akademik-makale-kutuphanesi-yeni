@@ -82,19 +82,28 @@ function chunkParagraphs(paragraphs,pageNumber){
  if(current.trim())out.push({pageNumber,chunkIndex:out.length,text:current});
  return out;
 }
+function isReferencesHeading(paragraph){
+ const heading=String(paragraph||"").trim().toLocaleLowerCase("en").replace(/[.:：\s]+$/g,"").replace(/\\s+/g," ");
+ return /^(references|references and notes|bibliography|works cited|literature cited|cited literature|reference list|kaynakça|kaynaklar|yararlanılan kaynaklar|başvurulan kaynaklar)$/.test(heading);
+}
 async function extractPdf(articleId,fileId,progress){
  const r=await fetch("/api/files/"+encodeURIComponent(fileId),{credentials:"same-origin",cache:"no-store"});if(!r.ok)throw new Error("PDF D1 arşivinden okunamadı.");
  const bytes=await r.arrayBuffer();
  const pdfjs=await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");
  pdfjs.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
  const pdf=await pdfjs.getDocument({data:bytes}).promise,all=[];
+ let referencesStarted=false;
  for(let p=1;p<=pdf.numPages;p++){
   progress.textContent="PDF sayfa yapısı inceleniyor: "+p+"/"+pdf.numPages;
   const page=await pdf.getPage(p),content=await page.getTextContent({includeMarkedContent:true});
   const lines=pageLines(content);
   const paragraphs=makeParagraphs(lines);
-  const pageChunks=chunkParagraphs(paragraphs,p);
-  all.push(...pageChunks);
+  const translatable=[];
+  for(const paragraph of paragraphs){
+   if(isReferencesHeading(paragraph)){referencesStarted=true;break;}
+   if(!referencesStarted)translatable.push(paragraph);
+  }
+  if(!referencesStarted||translatable.length)all.push(...chunkParagraphs(translatable,p));
  }
  if(!all.length)throw new Error("PDF'de seçilebilir metin bulunamadı. Dosya taranmış görüntü olabilir; OCR henüz etkin değil.");
  for(let i=0;i<all.length;i+=20){
