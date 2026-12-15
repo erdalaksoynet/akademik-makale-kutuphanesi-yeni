@@ -1,49 +1,63 @@
 <!doctype html>
 <html lang="tr">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#173b4f">
-  <meta name="description" content="Akademik makaleleri keşfetmek, düzenlemek ve okumak için kişisel kütüphane.">
-  <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="stylesheet" href="/styles.css">
-  <title>Akademik Makale Kütüphanesi</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="Kişisel akademik makale kütüphanesi ve çalışma alanı.">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/styles.css">
+<title>Akademik Makale Kütüphanesi</title>
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="/" aria-label="Ana sayfa">Akademik Makale Kütüphanesi</a>
-    <span class="status">Kişisel çalışma alanı</span>
-  </header>
-  <main class="container">
-    <section class="intro">
-      <p class="eyebrow">AKADEMİK ÇALIŞMA ALANI</p>
-      <h1>Bilgiye düzenli ve kolay erişim</h1>
-      <p class="lead">Makalelerinizi tek bir yerde keşfetmek, takip etmek ve kişisel arşivinizi oluşturmak için hazırlanan çalışma alanı.</p>
+<header class="topbar">
+  <a class="brand" href="/" aria-label="Akademik Makale Kütüphanesi ana sayfa">Akademik Makale Kütüphanesi</a>
+  <span class="top-note">Kişisel akademik çalışma alanı</span>
+</header>
+<main class="layout">
+  <aside class="sidebar">
+    <p class="side-label">ÇALIŞMA ALANI</p>
+    <button class="nav-item active" data-view="library">Kütüphanem</button>
+    <button class="nav-item" data-view="folders">Klasörler</button>
+    <button class="nav-item" data-view="processing">İşlem kuyruğu</button>
+    <div class="sidebar-bottom"><strong>İlk sürüm</strong><p>Bu sürümde dosyalar yalnızca bu tarayıcı oturumunda listelenir. Hesap ve bulut eşitlemesi henüz bağlı değildir.</p></div>
+  </aside>
+  <section class="workspace">
+    <div class="page-heading">
+      <div><p class="eyebrow">AKADEMİK ÇALIŞMA ALANI</p><h1 id="pageTitle">Kişisel kütüphanem</h1><p class="lead" id="pageLead">Makalelerini düzenle, çalışma klasörlerine ayır ve okuma sürecini takip et.</p></div>
+      <button id="newFolderTop" class="button secondary">Yeni klasör</button>
+    </div>
+    <section class="stats" aria-label="Kütüphane özeti">
+      <article class="stat-card"><span>Listelenen makale</span><strong id="articleCount">0</strong></article>
+      <article class="stat-card"><span>Çalışma klasörü</span><strong id="folderCount">0</strong></article>
+      <article class="stat-card"><span>Çeviri durumu</span><strong>Bağlı değil</strong></article>
     </section>
-    <section class="search-panel" aria-label="Makale arama">
-      <label for="search">Kütüphanede ara</label>
-      <div class="search-row">
-        <input id="search" type="search" placeholder="Makale, yazar veya konu ara..." autocomplete="off">
-        <button id="searchButton" type="button">Ara</button>
+    <section class="upload-panel">
+      <div><h2>Makale ekle</h2><p>Bir veya birden fazla PDF seç. Dosyalar bu prototipte sunucuya gönderilmez.</p></div>
+      <label class="button primary file-button" for="pdfInput">PDF seç</label>
+      <input id="pdfInput" type="file" accept="application/pdf,.pdf" multiple hidden>
+    </section>
+    <div id="notice" class="notice" role="status">PDF işleme, OCR ve yapay zekâ çevirisi henüz etkinleştirilmedi.</div>
+    <section class="toolbar">
+      <div class="search-wrap"><label class="sr-only" for="searchInput">Kütüphanede ara</label><input id="searchInput" type="search" placeholder="Makale adı veya dosya adı ara..."></div>
+      <label class="sr-only" for="folderFilter">Klasöre göre filtrele</label><select id="folderFilter"><option value="">Tüm klasörler</option></select>
+    </section>
+    <section id="libraryView">
+      <div class="section-title"><h2>Makaleler</h2><span id="resultLabel">Henüz kayıt yok</span></div>
+      <div id="articleList" class="article-list">
+        <div class="empty-state"><h3>Kütüphanen henüz boş</h3><p>Başlamak için bilgisayarından veya telefonundan bir PDF seçebilirsin.</p></div>
       </div>
-      <p id="searchMessage" class="hint">Arama ve arşiv özellikleri sonraki aşamada etkinleştirilecek.</p>
     </section>
-    <section class="features">
-      <article class="feature-card">
-        <h2>Makale keşfi</h2>
-        <p>Akademik kaynaklara erişim için arama alanı.</p>
-      </article>
-      <article class="feature-card">
-        <h2>Kişisel arşiv</h2>
-        <p>Okumak ve daha sonra incelemek istediğiniz yayınlar için düzenli alan.</p>
-      </article>
-      <article class="feature-card">
-        <h2>Okuma listesi</h2>
-        <p>Akademik çalışmalarınızı konu ve önceliklerine göre takip etme alanı.</p>
-      </article>
-    </section>
-  </main>
-  <footer>Akademik Makale Kütüphanesi</footer>
-  <script src="/app.js" defer></script>
-</body>
-</html>
+    <section id="folderView" hidden><div class="section-title"><h2>Çalışma klasörleri</h2><button id="newFolder" class="button secondary">Klasör oluştur</button></div><div id="folderList" class="folder-grid"></div></section>
+    <section id="processingView" hidden><div class="section-title"><h2>İşlem kuyruğu</h2></div><div class="empty-state"><h3>Bekleyen işlem yok</h3><p>PDF ayrıştırma ve çeviri servisi henüz bağlanmadı. Entegrasyon tamamlandığında işlemler burada izlenecek.</p></div></section>
+    <p class="disclaimer">Teknik durum: Bu aşama arayüz prototipidir. Kalıcı dosya depolama, kullanıcı hesabı, OCR ve gerçek çeviri servisi henüz bağlı değildir.</p>
+  </section>
+</main>
+<dialog id="folderDialog" class="dialog">
+<form method="dialog" id="folderForm">
+<h2>Yeni çalışma klasörü</h2><label for="folderName">Klasör adı</label><input id="folderName" maxlength="80" required placeholder="Örn. Doktora Tezi – Aronya">
+<div class="dialog-actions"><button class="button secondary" value="cancel">Vazgeç</button><button class="button primary" id="saveFolder" value="save">Oluştur</button></div>
+</form>
+</dialog>
+<script src="/app.js" defer></script>
+</body></html>
