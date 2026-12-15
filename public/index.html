@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173b4f">
+  <meta name="description" content="Akademik makaleleri keşfetmek, düzenlemek ve okumak için kişisel kütüphane.">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/styles.css">
+  <title>Akademik Makale Kütüphanesi</title>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Ana sayfa">Akademik Makale Kütüphanesi</a>
+    <span class="status">Kişisel çalışma alanı</span>
+  </header>
+  <main class="container">
+    <section class="intro">
+      <p class="eyebrow">AKADEMİK ÇALIŞMA ALANI</p>
+      <h1>Bilgiye düzenli ve kolay erişim</h1>
+      <p class="lead">Makalelerinizi tek bir yerde keşfetmek, takip etmek ve kişisel arşivinizi oluşturmak için hazırlanan çalışma alanı.</p>
+    </section>
+    <section class="search-panel" aria-label="Makale arama">
+      <label for="search">Kütüphanede ara</label>
+      <div class="search-row">
+        <input id="search" type="search" placeholder="Makale, yazar veya konu ara..." autocomplete="off">
+        <button id="searchButton" type="button">Ara</button>
+      </div>
+      <p id="searchMessage" class="hint">Arama ve arşiv özellikleri sonraki aşamada etkinleştirilecek.</p>
+    </section>
+    <section class="features">
+      <article class="feature-card">
+        <h2>Makale keşfi</h2>
+        <p>Akademik kaynaklara erişim için arama alanı.</p>
+      </article>
+      <article class="feature-card">
+        <h2>Kişisel arşiv</h2>
+        <p>Okumak ve daha sonra incelemek istediğiniz yayınlar için düzenli alan.</p>
+      </article>
+      <article class="feature-card">
+        <h2>Okuma listesi</h2>
+        <p>Akademik çalışmalarınızı konu ve önceliklerine göre takip etme alanı.</p>
+      </article>
+    </section>
+  </main>
+  <footer>Akademik Makale Kütüphanesi</footer>
+  <script src="/app.js" defer></script>
+</body>
+</html>
