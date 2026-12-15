@@ -24,7 +24,7 @@ async function sendChunks(articleId,chunks){
 function splitPageText(text,pageNumber){
   const clean=text.replace(/\u0000/g,"").replace(/[ \t]+\n/g,"\n").trim();
   const parts=[];let rest=clean;
-  while(rest.length){let cut=Math.min(5000,rest.length);if(cut<rest.length){const boundary=rest.lastIndexOf("\n",cut);if(boundary>cut*0.65)cut=boundary;}const part=rest.slice(0,cut).trim();if(part)parts.push({pageNumber,chunkIndex:parts.length,text:part});rest=rest.slice(cut).trim();}
+  while(rest.length){let cut=Math.min(2500,rest.length);if(cut<rest.length){const boundary=rest.lastIndexOf("\n",cut);if(boundary>cut*0.65)cut=boundary;}const part=rest.slice(0,cut).trim();if(part)parts.push({pageNumber,chunkIndex:parts.length,text:part});rest=rest.slice(cut).trim();}
   return parts;
 }
 async function showTranslated(articleId,title){
@@ -46,8 +46,8 @@ document.querySelector("#articleList")?.addEventListener("click",async e=>{
     const pdfResponse=await fetch("/api/files/"+encodeURIComponent(fileButton.dataset.download),{credentials:"same-origin"});
     if(!pdfResponse.ok)throw new Error("PDF D1 arşivinden okunamadı.");
     const bytes=await pdfResponse.arrayBuffer();
-    const pdfjs=await import("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs");
-    pdfjs.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs";
+    const pdfjs=await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");
+    pdfjs.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
     const pdf=await pdfjs.getDocument({data:bytes}).promise;
     const all=[];
     for(let pageNo=1;pageNo<=pdf.numPages;pageNo++){
