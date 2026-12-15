@@ -39,6 +39,7 @@ $("#clearUploadForm").addEventListener("click",()=>{
 });
 $("#articleUploadForm").addEventListener("submit",async e=>{
   e.preventDefault();
+  const uploadForm=e.currentTarget;
   if(!selectedPdfFile){notice("Önce PDF dosyası seçin.",true);return;}
   const button=$("#saveArticleUpload");button.disabled=true;button.textContent="PDF ve bilgiler kaydediliyor…";
   $("#uploadProgress").textContent="Dosya güvenli bağlantıyla D1 arşivine gönderiliyor. Lütfen sayfayı kapatmayın.";
@@ -47,7 +48,7 @@ $("#articleUploadForm").addEventListener("submit",async e=>{
     const response=await fetch("/api/articles/upload",{method:"POST",credentials:"same-origin",body:form});
     const result=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(result.error||("Yükleme başarısız: "+response.status));
-    e.currentTarget.reset();selectedPdfFile=null;$("#selectedPdf").hidden=true;
+    uploadForm.reset();selectedPdfFile=null;$("#selectedPdf").hidden=true;
     $("#pdfSelectionStatus").textContent="Henüz PDF seçilmedi.";
     $("#uploadProgress").textContent="";
     await load();notice("Makale bilgileri ve PDF D1 veritabanına kaydedildi.");
