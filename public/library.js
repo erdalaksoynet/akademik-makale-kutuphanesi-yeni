@@ -157,7 +157,26 @@ function renderStudyArea(articleId,title,data,annotations){
   panel.querySelectorAll(".highlight-swatch").forEach(item=>{const active=item===swatch;item.classList.toggle("active",active);item.setAttribute("aria-pressed",String(active));});
  }));
  $("#clearTextSelection").addEventListener("pointerdown",e=>e.preventDefault());
- $("#clearTextSelection").addEventListener("click",()=>{window.getSelection()?.removeAllRanges();message("Metin seçimi temizlendi.");});
+ $("#clearTextSelection").addEventListener("click",async()=>{
+  const selection=window.getSelection();
+  if(!selection||selection.isCollapsed){message("Önce kaldırmak istediğin fosforlu metni seç.",true);return;}
+  const range=selection.getRangeAt(0);
+  const marks=[...panel.querySelectorAll('mark[data-annotation]')].filter(mark=>{
+   try{return range.intersectsNode(mark);}catch{return false;}
+  });
+  const ids=[...new Set(marks.map(mark=>mark.dataset.annotation).filter(Boolean))];
+  if(!ids.length){message("Seçtiğin bölümde kayıtlı fosforlama bulunamadı.",true);return;}
+  const savedY=window.scrollY;
+  const button=$("#clearTextSelection");button.disabled=true;
+  try{
+   for(const id of ids)await get("/api/articles/"+encodeURIComponent(articleId)+"/text/annotations",{method:"DELETE",body:JSON.stringify({id})});
+   selection.removeAllRanges();
+   await openStudyArea(articleId,title,{preserveViewport:true});
+   window.scrollTo({top:savedY,left:0,behavior:"instant"});
+   message(ids.length===1?"Seçilen fosforlama kaldırıldı.":"Seçilen fosorlamalar kaldırıldı.");
+  }catch(e){message(e.message,true);}
+  finally{button.disabled=false;}
+ });
  $("#highlightSelection").addEventListener("pointerdown",e=>e.preventDefault());
  $("#highlightSelection").addEventListener("click",async()=>{
   const selection=window.getSelection();if(!selection||selection.isCollapsed){message("Önce metin üzerinde bir bölüm seç.",true);return;}
