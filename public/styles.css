@@ -116,3 +116,10 @@ button,input,select{font:inherit}.topbar{height:68px;background:#fff;border-bott
 
 /* Kesmeler arşivi */
 .clips-page .toolbar{margin:22px 0}.clip-list{display:grid;gap:16px}.clip-card{padding:20px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 14px rgba(25,50,60,.04)}.clip-card h2{margin:0 0 5px;font-size:1.15rem;color:var(--ink)}.clip-meta{margin:3px 0;color:var(--muted);font-size:.88rem;overflow-wrap:anywhere}.clip-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}.clip-pair section{min-width:0;padding:13px;background:#f7f9f9;border:1px solid var(--line);border-radius:10px}.clip-pair h3,.clip-full h3{margin:0 0 7px;font-size:.95rem;color:var(--ink)}.clip-pair p,.clip-full p{margin:0;color:#314a55;line-height:1.65;overflow-wrap:anywhere;white-space:pre-wrap}.clip-actions{display:flex;gap:9px;align-items:center;justify-content:flex-end}.clip-full{border-top:1px solid var(--line);margin-top:15px;padding-top:15px}.clip-full h3:not(:first-child){margin-top:18px}.clip-full p{text-align:justify}.clip-card .remove-button{padding:8px 12px}@media(max-width:640px){.clip-card{padding:15px}.clip-pair{grid-template-columns:1fr}.clip-actions{justify-content:flex-start}.clip-actions button{flex:1}}
+
+.academic-table-wrap{max-width:100%;overflow:auto;margin:12px 0;border:1px solid #cbd7dc;border-radius:8px;background:#fff}
+.academic-table{border-collapse:collapse;width:100%;min-width:360px;background:#fff;color:#263f4b;font-size:.9rem}
+.academic-table th,.academic-table td{padding:9px 11px;border:1px solid #d5dfe3;text-align:left;vertical-align:top;white-space:pre-wrap}
+.academic-table th{background:#edf3f4;font-weight:750}
+.show-page-graphic{margin:12px 0}.page-graphic{max-width:100%;overflow:auto;padding:10px;background:#fff;border:1px solid #d5dfe3;border-radius:9px}
+.page-graphic canvas{display:block;width:100%;height:auto;max-width:100%}
