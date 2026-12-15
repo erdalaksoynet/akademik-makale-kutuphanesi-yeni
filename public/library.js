@@ -130,7 +130,13 @@ function markedText(value,items){
 function renderStudyArea(articleId,title,data,annotations){
  let panel=$("#translationPanel");if(!panel){panel=document.createElement("section");panel.id="translationPanel";panel.className="translation-panel study-panel";$("#libraryRecords").before(panel);}
  const chunks=data.chunks||[];
- panel.innerHTML='<div class="section-title"><div><h2>'+esc(title)+' · Akademik çalışma alanı</h2><p class="translation-count">Kaydedilmiş metin: '+data.extractedCount+' bölüm · Çeviri: '+data.translatedCount+' bölüm</p></div><button class="button secondary" id="closeTranslation">Kapat</button></div><div class="study-toolbar"><label for="highlightColor">Fosfor rengi</label><select id="highlightColor" aria-label="Fosfor rengi"><option value="yellow">Sarı</option><option value="pink">Pembe</option><option value="blue">Açık mavi</option></select><button class="button primary" id="highlightSelection" type="button">Seçileni fosforla</button></div>'+
+ panel.innerHTML='<div class="section-title"><div><h2>'+esc(title)+' · Akademik çalışma alanı</h2><p class="translation-count">Kaydedilmiş metin: '+data.extractedCount+' bölüm · Çeviri: '+data.translatedCount+' bölüm</p></div><button class="button secondary" id="closeTranslation">Kapat</button></div><div class="study-toolbar" role="group" aria-label="Fosfor kalemleri">
+ <button class="highlight-swatch active" type="button" data-color="yellow" aria-label="Sarı fosfor" aria-pressed="true" title="Sarı"></button>
+ <button class="highlight-swatch" type="button" data-color="blue" aria-label="Açık mavi fosfor" aria-pressed="false" title="Açık mavi"></button>
+ <button class="highlight-swatch" type="button" data-color="pink" aria-label="Pembe fosfor" aria-pressed="false" title="Pembe"></button>
+ <button class="highlight-apply" id="highlightSelection" type="button">Fosforla</button>
+ <button class="highlight-clear" id="clearTextSelection" type="button">Seçimi temizle</button>
+</div>'+
  (chunks.length?chunks.map(c=>{
   const original=annotations.filter(a=>a.page_number===c.page_number&&a.chunk_index===c.chunk_index&&a.text_variant==="original");
   const translated=annotations.filter(a=>a.page_number===c.page_number&&a.chunk_index===c.chunk_index&&a.text_variant==="translated");
@@ -138,6 +144,13 @@ function renderStudyArea(articleId,title,data,annotations){
  }).join(""):'<div class="empty-state"><h3>Henüz kaydedilmiş metin yok</h3><p>PDF metnini bir kez çıkarıp kaydedebilirsin. Çeviri zorunlu değil.</p><button class="button primary" id="extractAndSave">PDF’den metni çıkar ve kaydet</button></div>')+
  (chunks.length?'<div class="study-actions"><button class="button secondary" id="translatePending">Eksik çevirileri tamamla</button><button class="button secondary" id="refreshStudy">Kayıtları yenile</button></div>':'');
  $("#closeTranslation").addEventListener("click",()=>panel.remove());
+ let activeHighlightColor="yellow";
+ panel.querySelectorAll(".highlight-swatch").forEach(swatch=>swatch.addEventListener("click",()=>{
+  activeHighlightColor=swatch.dataset.color;
+  panel.querySelectorAll(".highlight-swatch").forEach(item=>{const active=item===swatch;item.classList.toggle("active",active);item.setAttribute("aria-pressed",String(active));});
+ }));
+ $("#clearTextSelection").addEventListener("pointerdown",e=>e.preventDefault());
+ $("#clearTextSelection").addEventListener("click",()=>{window.getSelection()?.removeAllRanges();message("Metin seçimi temizlendi.");});
  $("#highlightSelection").addEventListener("pointerdown",e=>e.preventDefault());
  $("#highlightSelection").addEventListener("click",async()=>{
   const selection=window.getSelection();if(!selection||selection.isCollapsed){message("Önce metin üzerinde bir bölüm seç.",true);return;}
@@ -147,7 +160,7 @@ function renderStudyArea(articleId,title,data,annotations){
   const startOffset=pre.toString().length,selectedText=range.toString(),endOffset=startOffset+selectedText.length;
   if(!selectedText.trim()){message("Boş seçim kaydedilemez.",true);return;}
   try{
-   await get("/api/articles/"+encodeURIComponent(articleId)+"/text/annotations",{method:"POST",body:JSON.stringify({pageNumber:Number(target.dataset.page),chunkIndex:Number(target.dataset.chunk),textVariant:target.dataset.variant,startOffset,endOffset,selectedText,color:$("#highlightColor").value})});
+   await get("/api/articles/"+encodeURIComponent(articleId)+"/text/annotations",{method:"POST",body:JSON.stringify({pageNumber:Number(target.dataset.page),chunkIndex:Number(target.dataset.chunk),textVariant:target.dataset.variant,startOffset,endOffset,selectedText,color:activeHighlightColor})});
    const savedY=window.scrollY;selection.removeAllRanges();await openStudyArea(articleId,title,{preserveViewport:true});window.scrollTo({top:savedY,left:0,behavior:"instant"});message("Fosforlu kalem işaretlemesi kaydedildi.");
   }catch(e){message(e.message,true);}
  });
