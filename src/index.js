@@ -125,6 +125,22 @@ async function api(request,env) {
     return json({articles:results});
   }
 
+  if(p==="/api/articles" && method==="POST") {
+    const data=await bodyJSON(request);
+    const title=String(data?.title||"").trim().slice(0,500);
+    const authors=String(data?.authors||"").trim().slice(0,1000);
+    const journal=String(data?.journal||"").trim().slice(0,300);
+    const doi=String(data?.doi||"").trim().slice(0,200);
+    const keywords=String(data?.keywords||"").trim().slice(0,1000);
+    const abstract=String(data?.abstract||"").trim().slice(0,12000);
+    const year=data?.publicationYear==null||data.publicationYear===""?null:Number(data.publicationYear);
+    if(!title) return json({error:"Makale adı zorunludur."},400);
+    if(year!==null&&(!Number.isInteger(year)||year<1800||year>2200)) return json({error:"Yayın yılı 1800-2200 arasında olmalı."},400);
+    const articleId=id();
+    await env.DB.prepare("INSERT INTO articles(id,user_id,title,authors,journal,publication_year,doi,abstract,keywords,processing_status) VALUES(?,?,?,?,?,?,?,?,?,'needs_review')").bind(articleId,user.user_id,title,authors||null,journal||null,year,doi||null,abstract||null,keywords||null).run();
+    return json({ok:true,id:articleId,message:"Makale bilgileri kaydedildi. PDF henüz eklenmedi."},201);
+  }
+
   if(p==="/api/uploads/init" && method==="POST") {
     const data=await bodyJSON(request), filename=String(data?.filename||"").slice(0,240), size=Number(data?.size);
     const title=String(data?.title||"").trim().slice(0,500),authors=String(data?.authors||"").trim().slice(0,1000),journal=String(data?.journal||"").trim().slice(0,300),doi=String(data?.doi||"").trim().slice(0,200),keywords=String(data?.keywords||"").trim().slice(0,1000),abstract=String(data?.abstract||"").trim().slice(0,12000),year=data?.publicationYear==null||data.publicationYear===""?null:Number(data.publicationYear),folderId=data?.folderId?String(data.folderId):null;
