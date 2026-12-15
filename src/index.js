@@ -40,6 +40,23 @@ async function api(request,env) {
   if(method==="OPTIONS") return new Response(null,{status:204,headers:{"Access-Control-Allow-Methods":"GET,POST,PUT,DELETE,OPTIONS","Access-Control-Allow-Headers":"Content-Type","Access-Control-Allow-Origin":url.origin,"Vary":"Origin"}});
   if(!sameOrigin(request)) return json({error:"Geçersiz kaynak."},403);
 
+  if(p==="/api/diagnostics" && method==="GET") {
+    try {
+      const tables=await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all();
+      const schema={};
+      for(const name of ["users","sessions","articles","file_objects","file_chunks","folders"]) {
+        try { schema[name]=(await env.DB.prepare("PRAGMA table_info("+name+")").all()).results.map(c=>c.name); }
+        catch(e) { schema[name]=String(e.message||e); }
+      }
+      const counts={};
+      for(const name of ["users","sessions","articles","file_objects","file_chunks"]) {
+        try { counts[name]=(await env.DB.prepare("SELECT COUNT(*) AS n FROM "+name).first()).n; }
+        catch(e) { counts[name]="ERROR: "+String(e.message||e); }
+      }
+      return json({ok:true,databaseConnected:true,tables:tables.results.map(t=>t.name),schema,counts});
+    } catch(e) { return json({ok:false,error:String(e.message||e)},500); }
+  }
+
   if(p==="/api/health" && method==="GET") {
     try {
       const db=env.DB;
@@ -179,7 +196,10 @@ async function api(request,env) {
 export default {
   async fetch(request,env) {
     const url=new URL(request.url);
-    if(url.pathname.startsWith("/api/")) return api(request,{...env,DB:env.DB||env.DATABASE||env["Veritabanı"]||env["VERITABANI"]});
+    if(url.pathname.startsWith("/api/")) {
+      try { return await api(request,{...env,DB:env.DB||env.DATABASE||env["Veritabanı"]||env["VERITABANI"]}); }
+      catch(e) { return json({ok:false,error:String(e?.message||e),path:url.pathname},500); }
+    }
     return env.ASSETS.fetch(request);
   }
 };
