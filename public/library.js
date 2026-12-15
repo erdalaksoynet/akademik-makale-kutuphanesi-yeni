@@ -113,23 +113,24 @@ async function extractPdf(articleId,fileId,progress){
  return all;
 }
 
-async function openStudyArea(articleId,title){
+async function openStudyArea(articleId,title,options={}){
  const data=await get("/api/articles/"+encodeURIComponent(articleId)+"/text/results");
  const ann=await get("/api/articles/"+encodeURIComponent(articleId)+"/text/annotations");
  renderStudyArea(articleId,title,data,ann.annotations||[]);
+ if(!options.preserveViewport) $("#translationPanel")?.scrollIntoView({behavior:"smooth",block:"start"});
 }
 function markedText(value,items){
  let html="",pos=0;
  for(const a of [...items].sort((x,y)=>x.start_offset-y.start_offset)){
   if(a.start_offset<pos||a.end_offset>value.length)continue;
-  html+=esc(value.slice(pos,a.start_offset))+'<mark class="study-highlight" data-annotation="'+esc(a.id)+'">'+esc(value.slice(a.start_offset,a.end_offset))+'</mark>';pos=a.end_offset;
+  html+=esc(value.slice(pos,a.start_offset))+'<mark class="study-highlight" data-color="'+esc(a.color||"yellow")+'" data-annotation="'+esc(a.id)+'">'+esc(value.slice(a.start_offset,a.end_offset))+'</mark>';pos=a.end_offset;
  }
  return html+esc(value.slice(pos));
 }
 function renderStudyArea(articleId,title,data,annotations){
  let panel=$("#translationPanel");if(!panel){panel=document.createElement("section");panel.id="translationPanel";panel.className="translation-panel study-panel";$("#libraryRecords").before(panel);}
  const chunks=data.chunks||[];
- panel.innerHTML='<div class="section-title"><div><h2>'+esc(title)+' · Akademik çalışma alanı</h2><p class="translation-count">Kaydedilmiş metin: '+data.extractedCount+' bölüm · Çeviri: '+data.translatedCount+' bölüm</p></div><button class="button secondary" id="closeTranslation">Kapat</button></div><div class="study-toolbar"><button class="button primary" id="highlightSelection" type="button">Seçileni fosforla</button></div>'+
+ panel.innerHTML='<div class="section-title"><div><h2>'+esc(title)+' · Akademik çalışma alanı</h2><p class="translation-count">Kaydedilmiş metin: '+data.extractedCount+' bölüm · Çeviri: '+data.translatedCount+' bölüm</p></div><button class="button secondary" id="closeTranslation">Kapat</button></div><div class="study-toolbar"><label for="highlightColor">Fosfor rengi</label><select id="highlightColor" aria-label="Fosfor rengi"><option value="yellow">Sarı</option><option value="pink">Pembe</option><option value="blue">Açık mavi</option></select><button class="button primary" id="highlightSelection" type="button">Seçileni fosforla</button></div>'+
  (chunks.length?chunks.map(c=>{
   const original=annotations.filter(a=>a.page_number===c.page_number&&a.chunk_index===c.chunk_index&&a.text_variant==="original");
   const translated=annotations.filter(a=>a.page_number===c.page_number&&a.chunk_index===c.chunk_index&&a.text_variant==="translated");
@@ -146,13 +147,13 @@ function renderStudyArea(articleId,title,data,annotations){
   const startOffset=pre.toString().length,selectedText=range.toString(),endOffset=startOffset+selectedText.length;
   if(!selectedText.trim()){message("Boş seçim kaydedilemez.",true);return;}
   try{
-   await get("/api/articles/"+encodeURIComponent(articleId)+"/text/annotations",{method:"POST",body:JSON.stringify({pageNumber:Number(target.dataset.page),chunkIndex:Number(target.dataset.chunk),textVariant:target.dataset.variant,startOffset,endOffset,selectedText})});
-   selection.removeAllRanges();await openStudyArea(articleId,title);message("Fosforlu kalem işaretlemesi kaydedildi.");
+   await get("/api/articles/"+encodeURIComponent(articleId)+"/text/annotations",{method:"POST",body:JSON.stringify({pageNumber:Number(target.dataset.page),chunkIndex:Number(target.dataset.chunk),textVariant:target.dataset.variant,startOffset,endOffset,selectedText,color:$("#highlightColor").value})});
+   const savedY=window.scrollY;selection.removeAllRanges();await openStudyArea(articleId,title,{preserveViewport:true});window.scrollTo({top:savedY,left:0,behavior:"instant"});message("Fosforlu kalem işaretlemesi kaydedildi.");
   }catch(e){message(e.message,true);}
  });
  panel.querySelectorAll("mark[data-annotation]").forEach(mark=>{mark.title="İşaretlemeyi kaldırmak için tıkla";mark.addEventListener("click",async()=>{
   if(!confirm("Bu işaretlemeyi kaldırmak istiyor musun?"))return;
-  try{await get("/api/articles/"+encodeURIComponent(articleId)+"/text/annotations",{method:"DELETE",body:JSON.stringify({id:mark.dataset.annotation})});await openStudyArea(articleId,title);}catch(e){message(e.message,true);}
+  try{await get("/api/articles/"+encodeURIComponent(articleId)+"/text/annotations",{method:"DELETE",body:JSON.stringify({id:mark.dataset.annotation})});const savedY=window.scrollY;await openStudyArea(articleId,title,{preserveViewport:true});window.scrollTo({top:savedY,left:0,behavior:"instant"});}catch(e){message(e.message,true);}
  });});
  const extract=$("#extractAndSave");if(extract)extract.addEventListener("click",async()=>{
   extract.disabled=true;const article=articles.find(a=>a.id===articleId);
@@ -168,7 +169,7 @@ function renderStudyArea(articleId,title,data,annotations){
   }catch(e){message(e.message,true);}finally{translate.disabled=false;}
  });
  const refresh=$("#refreshStudy");if(refresh)refresh.addEventListener("click",()=>openStudyArea(articleId,title));
- panel.scrollIntoView({behavior:"smooth",block:"start"});
+
 }
 $("#libraryRecords").addEventListener("click",async e=>{
  const fileId=e.target.dataset.download;
