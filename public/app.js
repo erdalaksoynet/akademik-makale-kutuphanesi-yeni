@@ -16,9 +16,6 @@ function showUploadDetails(file){
   selectedPdf=file;
   $("#selectedFileName").textContent=file.name;
   $("#selectedFileSize").textContent=(file.size/1048576).toFixed(2)+" MB · "+file.type;
-  $("#metaTitle").value=file.name.replace(/\\.pdf$/i,"");
-  $("#metaAuthors").value="";$("#metaJournal").value="";$("#metaYear").value="";$("#metaDoi").value="";$("#metaKeywords").value="";$("#metaAbstract").value="";
-  $("#metaFolder").innerHTML='<option value="">Klasör seçmeden kaydet</option>'+state.folders.map(f=>`<option value="${esc(f.id)}">${esc(f.name)}</option>`).join("");
   $("#uploadDetails").hidden=false;
   notice("PDF yalnızca seçildi; henüz sunucuya veya D1 veritabanına gönderilmedi.");
   $("#uploadDetails").scrollIntoView({behavior:"smooth",block:"start"});
@@ -26,8 +23,7 @@ function showUploadDetails(file){
 async function uploadSelected(){
   const file=selectedPdf;if(!file)throw new Error("Önce bir PDF seç.");
   if(file.size>25*1024*1024)throw new Error("PDF 25 MB sınırını aşıyor.");
-  const metadata={filename:file.name,size:file.size,title:$("#metaTitle").value.trim(),authors:$("#metaAuthors").value.trim(),journal:$("#metaJournal").value.trim(),publicationYear:$("#metaYear").value?Number($("#metaYear").value):null,doi:$("#metaDoi").value.trim(),keywords:$("#metaKeywords").value.trim(),abstract:$("#metaAbstract").value.trim(),folderId:$("#metaFolder").value||null};
-  if(!metadata.title)throw new Error("Makale başlığını gir.");
+  const metadata={filename:file.name,size:file.size,title:file.name.replace(/\.pdf$/i,"").slice(0,500)};
   const btn=$("#confirmUpload");btn.disabled=true;btn.textContent="Yükleniyor…";
   let init=null,completed=false;
   try{
