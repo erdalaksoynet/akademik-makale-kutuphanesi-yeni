@@ -78,6 +78,15 @@ function makeParagraphs(lines){
  if(current.length)paragraphs.push(current.join(" "));
  return paragraphs.map(p=>p.replace(/\s+/g," ").trim()).filter(Boolean);
 }
+function detectTableGroups(lines){
+ const groups=[];let run=[];
+ const flush=()=>{if(run.length>=3&&run.filter(l=>l.cells.length>=2).length>=3){const rows=run.map(l=>l.cells.map(c=>c.str.trim()).filter(Boolean));if(rows.every(r=>r.length>=2))groups.push({rows,top:run[0].y,bottom:run[run.length-1].y});}run=[];};
+ for(const line of lines){if(line.cells.length>=2){if(run.length&&Math.abs(run[run.length-1].y-line.y)>40)flush();run.push(line);}else flush();}
+ flush();return groups;
+}
+function makeTableRows(lines){
+ return lines.map(line=>{const cells=[];let text="",last=null;for(const item of line.cells){const gap=last?item.x-(last.x+last.width):0;if(last&&gap>18){cells.push(text.trim());text="";}else if(text&&!/[\\s([{\\u2013-]$/.test(text)&&!/^[,.;:!?)}\\]]/.test(item.str))text+=" ";text+=item.str;last=item;}if(text.trim())cells.push(text.trim());return cells;});
+}
 function chunkParagraphs(paragraphs,pageNumber){
  const out=[];let current="";
  for(const p of paragraphs){
@@ -104,13 +113,18 @@ async function extractPdf(articleId,fileId,progress){
   progress.textContent="PDF sayfa yapısı inceleniyor: "+p+"/"+pdf.numPages;
   const page=await pdf.getPage(p),content=await page.getTextContent({includeMarkedContent:true});
   const lines=pageLines(content);
+  const tableGroups=detectTableGroups(lines);
   const paragraphs=makeParagraphs(lines);
   const translatable=[];
   for(const paragraph of paragraphs){
    if(isReferencesHeading(paragraph)){referencesStarted=true;break;}
    if(!referencesStarted)translatable.push(paragraph);
   }
-  if(!referencesStarted||translatable.length)all.push(...chunkParagraphs(translatable,p));
+  if(!referencesStarted||translatable.length){
+   const pageChunks=chunkParagraphs(translatable,p);
+   if(pageChunks.length&&tableGroups.length)pageChunks[0].structured={tables:tableGroups,graphicsPage:p};
+   all.push(...pageChunks);
+  }
  }
  if(!all.length)throw new Error("PDF'de seçilebilir metin bulunamadı. Dosya taranmış görüntü olabilir; OCR henüz etkin değil.");
  for(let i=0;i<all.length;i+=20){
@@ -148,9 +162,29 @@ function renderStudyArea(articleId,title,data,annotations){
  (chunks.length?chunks.map(c=>{
   const original=annotations.filter(a=>a.page_number===c.page_number&&a.chunk_index===c.chunk_index&&a.text_variant==="original");
   const translated=annotations.filter(a=>a.page_number===c.page_number&&a.chunk_index===c.chunk_index&&a.text_variant==="translated");
-  return '<article class="translation-unit"><h3>Sayfa '+c.page_number+' · Bölüm '+(c.chunk_index+1)+'</h3><div class="translation-columns"><section><h4>Çıkarılan kaynak metin</h4><div class="study-text" data-page="'+c.page_number+'" data-chunk="'+c.chunk_index+'" data-variant="original">'+markedText(c.original_text,original)+'</div></section><section><h4>Türkçe çeviri</h4><div class="study-text" data-page="'+c.page_number+'" data-chunk="'+c.chunk_index+'" data-variant="translated">'+(c.translated_text?markedText(c.translated_text,translated):'<span class="not-translated">'+esc(c.error_message||"Henüz çevrilmedi")+'</span>')+'</div></section></div></article>';
+  const structured=(()=>{try{return JSON.parse(c.structured_json||"{}");}catch{return {};}})();
+  const tableHtml=rows=>'<div class="academic-table-wrap"><table class="academic-table"><tbody>'+rows.map((row,i)=>'<tr>'+row.map(cell=>i===0?'<th>'+esc(cell)+'</th>':'<td>'+esc(cell)+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';
+  const tables=structured.tables||[];
+  const tableView=tables.map(t=>tableHtml(t.rows)).join("");
+  const graphButton='<button class="button secondary show-page-graphic" data-graphic-page="'+c.page_number+'">Sayfa görselini göster (grafik / şekil)</button><div class="page-graphic" id="graphic-'+c.page_number+'" hidden></div>';
+  return '<article class="translation-unit"><h3>Sayfa '+c.page_number+' · Bölüm '+(c.chunk_index+1)+'</h3><div class="translation-columns"><section><h4>Çıkarılan kaynak metin</h4><div class="study-text" data-page="'+c.page_number+'" data-chunk="'+c.chunk_index+'" data-variant="original">'+markedText(c.original_text,original)+'</div>'+tableView+'</section><section><h4>Türkçe çeviri</h4><div class="study-text" data-page="'+c.page_number+'" data-chunk="'+c.chunk_index+'" data-variant="translated">'+(c.translated_text?markedText(c.translated_text,translated):'<span class="not-translated">'+esc(c.error_message||"Henüz çevrilmedi")+'</span>')+'</div></section></div>'+graphButton+'</article>';
  }).join(""):'<div class="empty-state"><h3>Henüz kaydedilmiş metin yok</h3><p>PDF metnini bir kez çıkarıp kaydedebilirsin. Çeviri zorunlu değil.</p><button class="button primary" id="extractAndSave">PDF’den metni çıkar ve kaydet</button></div>')+
  (chunks.length?'<div class="study-actions"><button class="button secondary" id="translatePending">Eksik çevirileri tamamla</button><button class="button secondary" id="refreshStudy">Kayıtları yenile</button></div>':'');
+ panel.querySelectorAll(".show-page-graphic").forEach(button=>button.addEventListener("click",async()=>{
+  const pageNumber=Number(button.dataset.graphicPage),box=$("#graphic-"+pageNumber);
+  if(!box.hidden){box.hidden=true;button.textContent="Sayfa görselini göster (grafik / şekil)";return;}
+  button.disabled=true;button.textContent="Sayfa hazırlanıyor…";
+  try{
+   const article=articles.find(a=>a.id===articleId),response=await fetch("/api/files/"+encodeURIComponent(article.original_file_id),{credentials:"same-origin",cache:"no-store"});
+   if(!response.ok)throw new Error("Orijinal PDF okunamadı.");
+   const pdfjs=await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");
+   pdfjs.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
+   const pdf=await pdfjs.getDocument({data:await response.arrayBuffer()}).promise,page=await pdf.getPage(pageNumber),viewport=page.getViewport({scale:1.25});
+   const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");canvas.width=viewport.width;canvas.height=viewport.height;
+   await page.render({canvasContext:ctx,viewport}).promise;box.replaceChildren(canvas);box.hidden=false;button.textContent="Sayfa görselini gizle";
+  }catch(err){message("Sayfa görseli açılamadı: "+err.message,true);button.textContent="Sayfa görselini göster (grafik / şekil)";}
+  finally{button.disabled=false;}
+ }));
  $("#closeTranslation").addEventListener("click",()=>panel.remove());
  let activeHighlightColor="yellow";
  panel.querySelectorAll(".highlight-swatch").forEach(swatch=>swatch.addEventListener("click",()=>{
