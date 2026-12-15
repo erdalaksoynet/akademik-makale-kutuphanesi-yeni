@@ -46,3 +46,17 @@ button,input,select{font:inherit}.topbar{height:68px;background:#fff;border-bott
 .study-highlight{background:#fff18a;color:#26333a;padding:0 .04em;border-radius:2px;cursor:pointer;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .study-actions{justify-content:flex-start}.not-translated{color:#687982;font-style:italic}
 @media(max-width:560px){.study-panel{padding:15px}.study-toolbar{align-items:flex-start;flex-direction:column}.study-toolbar button{width:100%}}
+
+/* Fosforlama kontrolü, çalışma alanı açıkken ekranın sağında sabit kalır. */
+.study-toolbar{
+ position:fixed;right:12px;top:50%;transform:translateY(-50%);z-index:1000;
+ display:flex;align-items:center;justify-content:center;gap:0;
+ width:auto;margin:0;padding:7px;background:#fff;border:1px solid #cbd6d8;
+ border-radius:12px;box-shadow:0 4px 18px rgba(20,45,55,.2)
+}
+.study-toolbar .button{white-space:nowrap;min-height:44px;padding:10px 13px}
+@media(max-width:560px){
+ .study-toolbar{right:7px;padding:5px;border-radius:10px}
+ .study-toolbar .button{width:auto;min-height:42px;padding:9px 10px;font-size:.82rem}
+ .study-panel{padding-right:15px}
+}
