@@ -54,7 +54,7 @@ export async function handleArticleText(request,env,user,url){
     if(!row) return out({error:"Önce PDF metnini çıkarın."},404);
     if(row.status==="translated") return out({ok:true,alreadyTranslated:true});
     try{
-      const result=await env.AI.run("@cf/meta/llama-3.1-8b-instruct",{messages:[
+      const result=await env.AI.run("@cf/meta/llama-3.1-8b-instruct-fp8",{messages:[
         {role:"system",content:"Sen akademik yayın çevirmenisin. Verilen metni eksiksiz ve anlamına sadık kalarak Türkçeye çevir. Özetleme, kısaltma, açıklama veya yeni bilgi ekleme. Başlıkları, paragraf sırasını, numaraları, formülleri, değişkenleri, ölçü birimlerini, tablo içeriğini ve metin içi kaynak atıflarını koru. Kaynak metinde okunamayan veya bozuk bölüm varsa yalnızca o noktaya [MANUEL KONTROL GEREKİYOR] yaz. Sadece çeviriyi ver."},
         {role:"user",content:row.original_text}
       ],max_tokens:4096,temperature:0.1});
