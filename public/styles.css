@@ -100,3 +100,16 @@ button,input,select{font:inherit}.topbar{height:68px;background:#fff;border-bott
  .study-toolbar .highlight-swatch{width:30px;height:30px;flex-basis:30px;min-height:30px}
  .study-toolbar .highlight-apply,.study-toolbar .highlight-clear{font-size:10px;padding:6px 2px}
 }
+
+/* Kesmeler: seçili akademik parçayı çevirme ve saklama penceresi */
+.library-nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.study-toolbar .highlight-clip{width:100%;padding:7px 3px;border:0;border-radius:8px;background:#e8edf5;color:#30445d;font-size:11px;line-height:1.25;font-weight:750;cursor:pointer}
+.clip-dialog{width:min(640px,calc(100% - 24px));max-height:88vh;border:0;border-radius:16px;padding:0;background:transparent}
+.clip-dialog::backdrop{background:rgba(18,32,40,.58)}
+.clip-dialog-card{padding:22px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 16px 50px rgba(20,40,50,.2);max-height:88vh;overflow:auto}
+.clip-dialog-card h2{margin:0}.clip-article-title{font-weight:750;color:var(--ink);margin:12px 0 18px}
+.clip-dialog-card label{display:block;margin:14px 0 7px;font-weight:750;color:var(--ink)}
+.clip-source,.clip-translation{padding:13px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;color:#263f4b}
+.clip-translation{background:#f5f8f8;text-align:justify}
+.clip-status{color:#8b4a36;min-height:1.3em}.clip-dialog-card .dialog-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:16px}
+@media(max-width:560px){.clip-dialog-card{padding:16px}.library-nav .button{font-size:.82rem;padding:8px 10px}}
