@@ -32,15 +32,19 @@
       <article class="stat-card"><span>Çalışma klasörü</span><strong id="folderCount">0</strong></article>
       <article class="stat-card"><span>Çeviri durumu</span><strong>Bağlı değil</strong></article>
     </section>
-    <section class="upload-panel">
-      <div><h2>PDF ekle</h2><p>PDF dosyasını seç. Seçilen dosyanın adı ve boyutu burada görünecek. Kaydet düğmesine basmadan hiçbir veri gönderilmez.</p></div>
-      <label class="button primary file-button" for="pdfInput">PDF seç</label>
-      <input id="pdfInput" type="file" accept="application/pdf,.pdf" hidden>
-    </section>
-    <section id="uploadDetails" class="upload-details" hidden>
-      <h2>Seçilen PDF</h2>
-      <div class="selected-file"><strong>Dosya adı / yolu</strong><span id="selectedFileName">Henüz dosya seçilmedi</span><small id="selectedFileSize"></small></div>
-      <div class="upload-actions"><button id="cancelUpload" class="button secondary" type="button">Vazgeç</button><button id="confirmUpload" class="button primary" type="button">PDF'yi kaydet ve yükle</button></div>
+    <section class="metadata-panel">
+      <h2>Makale bilgisi ekle</h2>
+      <p>PDF yüklemeden yalnızca bibliyografik bilgileri kaydedebilirsin.</p>
+      <form id="articleMetadataForm" class="metadata-form">
+        <label class="wide-field">Makale adı <input id="metaTitle" required maxlength="500" placeholder="Makalenin tam başlığı"></label>
+        <label>Yazarlar <input id="metaAuthors" maxlength="1000" placeholder="Yazar adları"></label>
+        <label>Dergi / yayın adı <input id="metaJournal" maxlength="300" placeholder="Dergi veya yayın adı"></label>
+        <label>Yayın yılı <input id="metaYear" type="number" min="1800" max="2200" placeholder="2026"></label>
+        <label>DOI <input id="metaDoi" maxlength="200" placeholder="10.xxxx/..."></label>
+        <label class="wide-field">Anahtar kelimeler <input id="metaKeywords" maxlength="1000" placeholder="Virgülle ayırarak yaz"></label>
+        <label class="wide-field">Özet <textarea id="metaAbstract" rows="4" maxlength="12000" placeholder="Makale özeti (isteğe bağlı)"></textarea></label>
+        <button id="saveArticleMetadata" class="button primary" type="submit">Makale bilgilerini kaydet</button>
+      </form>
     </section>
     <div id="notice" class="notice" role="status">PDF arşivi ve hesap bağlantısı etkin. OCR ve tam makale çeviri iş akışı sonraki entegrasyon aşamasındadır.</div>
     <section class="toolbar">
