@@ -51,15 +51,15 @@ async function api(request,env) {
     const count=await env.DB.prepare("SELECT COUNT(*) AS n FROM users").first();
     if(count.n>0) return json({error:"Bu kişisel kurulumda ilk hesap zaten oluşturulmuş. Giriş yapın."},403);
     const userId=id(), token=b64(crypto.getRandomValues(new Uint8Array(32))), now=new Date(Date.now()+7*86400000).toISOString();
-    await env.DB.prepare("INSERT INTO users(id,email,password_hash,full_name) VALUES(?,?,?,?)").bind(userId,data.email.toLowerCase(),await passwordHash(data.password),String(data.fullName||"").slice(0,120)).run();
+    await env.DB.prepare("INSERT INTO users(id,email,password_hash,full_name) VALUES(?,?,?,?)").bind(userId,data.email.trim().toLowerCase(),await passwordHash(data.password),String(data.fullName||"").slice(0,120)).run();
     await env.DB.prepare("INSERT INTO sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,?)").bind(id(),userId,await digest(token),now).run();
     return new Response(JSON.stringify({ok:true,user:{email:data.email.toLowerCase()}}),{headers:{...JSON_HEADERS,"Set-Cookie":setCookie(token)}});
   }
 
   if(p==="/api/auth/login" && method==="POST") {
     const data=await bodyJSON(request);
-    if(!data || typeof data.email!=="string" || typeof data.password!=="string") return json({error:"E-posta ve parola gerekli."},400);
-    const user=await env.DB.prepare("SELECT id,email,password_hash,full_name FROM users WHERE email=?").bind(data.email.toLowerCase()).first();
+    if(!data || typeof data.email!=="string" || !data.email.trim() || typeof data.password!=="string") return json({error:"Kullanıcı adı ve parola gerekli."},400);
+    const user=await env.DB.prepare("SELECT id,email,password_hash,full_name FROM users WHERE email=?").bind(data.email.trim().toLowerCase()).first();
     if(!user || !(await verifyPassword(data.password,user.password_hash))) return json({error:"E-posta veya parola hatalı."},401);
     const token=b64(crypto.getRandomValues(new Uint8Array(32))), expires=new Date(Date.now()+7*86400000).toISOString();
     await env.DB.prepare("INSERT INTO sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,?)").bind(id(),user.id,await digest(token),expires).run();
