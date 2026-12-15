@@ -36,3 +36,13 @@ button,input,select{font:inherit}.topbar{height:68px;background:#fff;border-bott
 
 /* Türkçe çeviri metni akademik yayın düzeninde iki yana yaslanır. */
 .translation-columns section+section p{text-align:justify;text-justify:inter-word;hyphens:auto;}
+
+/* Akademik çalışma alanı */
+.study-panel{padding:24px}
+.study-toolbar,.study-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0;padding:12px 14px;background:#f4f7f7;border:1px solid var(--line);border-radius:10px}
+.study-toolbar span{color:var(--muted);font-size:.9rem}
+.study-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.85;color:#263f4b;user-select:text;cursor:text}
+.translation-columns section+section .study-text{text-align:justify;text-justify:inter-word;hyphens:auto}
+.study-highlight{background:#fff18a;color:#26333a;padding:0 .04em;border-radius:2px;cursor:pointer;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.study-actions{justify-content:flex-start}.not-translated{color:#687982;font-style:italic}
+@media(max-width:560px){.study-panel{padding:15px}.study-toolbar{align-items:flex-start;flex-direction:column}.study-toolbar button{width:100%}}
