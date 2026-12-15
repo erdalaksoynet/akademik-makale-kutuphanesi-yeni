@@ -129,7 +129,7 @@ function markedText(value,items){
 function renderStudyArea(articleId,title,data,annotations){
  let panel=$("#translationPanel");if(!panel){panel=document.createElement("section");panel.id="translationPanel";panel.className="translation-panel study-panel";$("#libraryRecords").before(panel);}
  const chunks=data.chunks||[];
- panel.innerHTML='<div class="section-title"><div><h2>'+esc(title)+' · Akademik çalışma alanı</h2><p class="translation-count">Kaydedilmiş metin: '+data.extractedCount+' bölüm · Çeviri: '+data.translatedCount+' bölüm</p></div><button class="button secondary" id="closeTranslation">Kapat</button></div><div class="study-toolbar"><button class="button primary" id="highlightSelection">Seçili metni fosforla</button><span>Metinden bir bölüm seç, ardından işaretleme düğmesine bas.</span></div>'+
+ panel.innerHTML='<div class="section-title"><div><h2>'+esc(title)+' · Akademik çalışma alanı</h2><p class="translation-count">Kaydedilmiş metin: '+data.extractedCount+' bölüm · Çeviri: '+data.translatedCount+' bölüm</p></div><button class="button secondary" id="closeTranslation">Kapat</button></div><div class="study-toolbar"><button class="button primary" id="highlightSelection" type="button">Seçileni fosforla</button></div>'+
  (chunks.length?chunks.map(c=>{
   const original=annotations.filter(a=>a.page_number===c.page_number&&a.chunk_index===c.chunk_index&&a.text_variant==="original");
   const translated=annotations.filter(a=>a.page_number===c.page_number&&a.chunk_index===c.chunk_index&&a.text_variant==="translated");
@@ -137,6 +137,7 @@ function renderStudyArea(articleId,title,data,annotations){
  }).join(""):'<div class="empty-state"><h3>Henüz kaydedilmiş metin yok</h3><p>PDF metnini bir kez çıkarıp kaydedebilirsin. Çeviri zorunlu değil.</p><button class="button primary" id="extractAndSave">PDF’den metni çıkar ve kaydet</button></div>')+
  (chunks.length?'<div class="study-actions"><button class="button secondary" id="translatePending">Eksik çevirileri tamamla</button><button class="button secondary" id="refreshStudy">Kayıtları yenile</button></div>':'');
  $("#closeTranslation").addEventListener("click",()=>panel.remove());
+ $("#highlightSelection").addEventListener("pointerdown",e=>e.preventDefault());
  $("#highlightSelection").addEventListener("click",async()=>{
   const selection=window.getSelection();if(!selection||selection.isCollapsed){message("Önce metin üzerinde bir bölüm seç.",true);return;}
   const range=selection.getRangeAt(0),node=range.commonAncestorContainer,el=node.nodeType===1?node:node.parentElement,target=el?.closest(".study-text");
