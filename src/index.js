@@ -1,7 +1,4 @@
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
-const CHUNK_SIZE = 900_000;
-const MAX_FILE_SIZE = 25 * 1024 * 1024;
-
 function json(data, status=200) { return new Response(JSON.stringify(data), {status, headers:JSON_HEADERS}); }
 function id() { return crypto.randomUUID(); }
 function b64(bytes) { let s=""; for (const b of bytes) s+=String.fromCharCode(b); return btoa(s); }
@@ -65,7 +62,7 @@ async function api(request,env) {
       await db.prepare("INSERT INTO connection_test(id,message) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET message=excluded.message, created_at=CURRENT_TIMESTAMP").bind("Selam dostum!").run();
       const saved=await db.prepare("SELECT id,message,created_at FROM connection_test WHERE id=1").first();
       if(!saved || saved.message!=="Selam dostum!") throw new Error("Test mesajı D1 veritabanına yazıldıktan sonra okunamadı.");
-      return json({ok:true,databaseConnected:true,writeVerified:true,table:"connection_test",record:saved,aiConfigured:Boolean(env.AI),storage:"D1 chunk storage",maxFileBytes:MAX_FILE_SIZE});
+      return json({ok:true,databaseConnected:true,writeVerified:true,table:"connection_test",record:saved,aiConfigured:Boolean(env.AI)});
     } catch(e) {
       return json({ok:false,databaseConnected:false,writeVerified:false,error:String(e.message||e)},503);
     }
@@ -139,69 +136,6 @@ async function api(request,env) {
     const articleId=id();
     await env.DB.prepare("INSERT INTO articles(id,user_id,title,authors,journal,publication_year,doi,abstract,keywords,processing_status) VALUES(?,?,?,?,?,?,?,?,?,'needs_review')").bind(articleId,user.user_id,title,authors||null,journal||null,year,doi||null,abstract||null,keywords||null).run();
     return json({ok:true,id:articleId,message:"Makale bilgileri kaydedildi. PDF henüz eklenmedi."},201);
-  }
-
-  if(p==="/api/uploads/init" && method==="POST") {
-    const data=await bodyJSON(request), filename=String(data?.filename||"").slice(0,240), size=Number(data?.size);
-    const title=String(data?.title||"").trim().slice(0,500),authors=String(data?.authors||"").trim().slice(0,1000),journal=String(data?.journal||"").trim().slice(0,300),doi=String(data?.doi||"").trim().slice(0,200),keywords=String(data?.keywords||"").trim().slice(0,1000),abstract=String(data?.abstract||"").trim().slice(0,12000),year=data?.publicationYear==null||data.publicationYear===""?null:Number(data.publicationYear),folderId=data?.folderId?String(data.folderId):null;
-    if(!filename.toLowerCase().endsWith(".pdf") || !Number.isSafeInteger(size) || size<1 || size>MAX_FILE_SIZE) return json({error:"Yalnızca 1 bayt-25 MB arası PDF kabul edilir. D1 ücretsiz depolama kapasitesini aşmayın."},400);
-    if(!title) return json({error:"Makale başlığı gerekli."},400);
-    if(year!==null&&(!Number.isInteger(year)||year<1800||year>2200)) return json({error:"Yayın yılı 1800-2200 arasında olmalı."},400);
-    if(folderId&&!await env.DB.prepare("SELECT id FROM folders WHERE id=? AND user_id=?").bind(folderId,user.user_id).first()) return json({error:"Seçilen klasör bulunamadı."},404);
-    const fileId=id(),articleId=id();
-    const statements=[
-      env.DB.prepare("INSERT INTO file_objects(id,user_id,filename,mime_type,file_role,byte_size,sha256,chunk_count) VALUES(?,?,?,'application/pdf','original_pdf',0,'pending',0)").bind(fileId,user.user_id,filename),
-      env.DB.prepare("INSERT INTO articles(id,user_id,title,authors,journal,publication_year,doi,abstract,keywords,original_file_id,processing_status) VALUES(?,?,?,?,?,?,?,?,?,?, 'extracting')").bind(articleId,user.user_id,title,authors||null,journal||null,year,doi||null,abstract||null,keywords||null,fileId)
-    ];
-    if(folderId) statements.push(env.DB.prepare("INSERT INTO article_folders(article_id,folder_id,user_id) VALUES(?,?,?)").bind(articleId,folderId,user.user_id));
-    await env.DB.batch(statements);
-    return json({fileId,articleId,chunkSize:CHUNK_SIZE,chunks:Math.ceil(size/CHUNK_SIZE)},201);
-  }
-
-  const chunkMatch=p.match(/^\/api\/uploads\/([\w-]+)\/(\d+)$/);
-  if(chunkMatch && method==="PUT") {
-    const fileId=chunkMatch[1],chunkIndex=Number(chunkMatch[2]), file=await env.DB.prepare("SELECT id FROM file_objects WHERE id=? AND user_id=?").bind(fileId,user.user_id).first();
-    if(!file) return json({error:"Dosya bulunamadı."},404);
-    const bytes=await request.arrayBuffer();
-    if(bytes.byteLength<1 || bytes.byteLength>CHUNK_SIZE) return json({error:"Parça boyutu geçersiz."},400);
-    await env.DB.prepare("INSERT INTO file_chunks(id,file_id,chunk_index,chunk_data,chunk_size) VALUES(?,?,?,?,?) ON CONFLICT(file_id,chunk_index) DO UPDATE SET chunk_data=excluded.chunk_data,chunk_size=excluded.chunk_size").bind(id(),fileId,chunkIndex,bytes,bytes.byteLength).run();
-    return json({ok:true,chunkIndex,bytes:bytes.byteLength});
-  }
-
-  const completeMatch=p.match(/^\/api\/uploads\/([\w-]+)\/complete$/);
-  if(completeMatch && method==="POST") {
-    const fileId=completeMatch[1],data=await bodyJSON(request), count=Number(data?.chunks), size=Number(data?.size);
-    const file=await env.DB.prepare("SELECT id FROM file_objects WHERE id=? AND user_id=?").bind(fileId,user.user_id).first();
-    if(!file || !Number.isInteger(count) || count<1 || !Number.isInteger(size) || size<1 || size>MAX_FILE_SIZE) return json({error:"Yükleme doğrulanamadı."},400);
-    const row=await env.DB.prepare("SELECT COUNT(*) AS n,COALESCE(SUM(chunk_size),0) AS total FROM file_chunks WHERE file_id=?").bind(fileId).first();
-    if(row.n!==count || row.total!==size) return json({error:"Dosya parçaları eksik veya boyutları uyuşmuyor.",receivedChunks:row.n,receivedBytes:row.total},409);
-    await env.DB.batch([
-      env.DB.prepare("UPDATE file_objects SET byte_size=?,chunk_count=? WHERE id=? AND user_id=?").bind(size,count,fileId,user.user_id),
-      env.DB.prepare("UPDATE articles SET processing_status='uploaded',updated_at=CURRENT_TIMESTAMP WHERE original_file_id=? AND user_id=?").bind(fileId,user.user_id)
-    ]);
-    return json({ok:true});
-  }
-
-  const abortMatch=p.match(/^\/api\/uploads\/([\w-]+)\/abort$/);
-  if(abortMatch && method==="POST") {
-    const fileId=abortMatch[1];
-    const file=await env.DB.prepare("SELECT id FROM file_objects WHERE id=? AND user_id=?").bind(fileId,user.user_id).first();
-    if(file) {
-      await env.DB.prepare("DELETE FROM articles WHERE original_file_id=? AND user_id=? AND processing_status='uploading'").bind(fileId,user.user_id).run();
-      await env.DB.prepare("DELETE FROM file_objects WHERE id=? AND user_id=?").bind(fileId,user.user_id).run();
-    }
-    return json({ok:true});
-  }
-
-  if(p.startsWith("/api/files/") && method==="GET") {
-    const fileId=p.slice("/api/files/".length);
-    const file=await env.DB.prepare("SELECT id,filename,byte_size,chunk_count FROM file_objects WHERE id=? AND user_id=?").bind(fileId,user.user_id).first();
-    if(!file) return json({error:"Dosya bulunamadı."},404);
-    const {results}=await env.DB.prepare("SELECT chunk_data FROM file_chunks WHERE file_id=? ORDER BY chunk_index").bind(fileId).all();
-    if(results.length!==file.chunk_count) return json({error:"Dosya parçaları eksik."},409);
-    const output=new Uint8Array(file.byte_size); let offset=0;
-    for(const part of results){ const bytes=new Uint8Array(part.chunk_data); output.set(bytes,offset); offset+=bytes.length; }
-    return new Response(output,{headers:{"content-type":"application/pdf","content-length":String(output.length),"content-disposition":'attachment; filename*=UTF-8\'\''+encodeURIComponent(file.filename),"cache-control":"private, no-store","x-content-type-options":"nosniff"}});
   }
 
   if(p.startsWith("/api/articles/") && method==="DELETE") {
