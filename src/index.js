@@ -41,8 +41,17 @@ async function api(request,env) {
   if(!sameOrigin(request)) return json({error:"Geçersiz kaynak."},403);
 
   if(p==="/api/health" && method==="GET") {
-    try { await env.DB.prepare("SELECT 1 AS ok").first(); return json({ok:true,databaseConnected:true,aiConfigured:Boolean(env.AI),storage:"D1 chunk storage",maxFileBytes:MAX_FILE_SIZE}); }
-    catch(e) { return json({ok:false,databaseConnected:false,error:String(e.message||e)},503); }
+    try {
+      const db=env.DB;
+      if(!db) throw new Error("D1 bağlantısı bulunamadı. Cloudflare ayarlarında binding adı DB olmalı.");
+      await db.prepare("CREATE TABLE IF NOT EXISTS connection_test (id INTEGER PRIMARY KEY CHECK(id=1), message TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+      await db.prepare("INSERT INTO connection_test(id,message) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET message=excluded.message, created_at=CURRENT_TIMESTAMP").bind("Selam dostum!").run();
+      const saved=await db.prepare("SELECT id,message,created_at FROM connection_test WHERE id=1").first();
+      if(!saved || saved.message!=="Selam dostum!") throw new Error("Test mesajı D1 veritabanına yazıldıktan sonra okunamadı.");
+      return json({ok:true,databaseConnected:true,writeVerified:true,table:"connection_test",record:saved,aiConfigured:Boolean(env.AI),storage:"D1 chunk storage",maxFileBytes:MAX_FILE_SIZE});
+    } catch(e) {
+      return json({ok:false,databaseConnected:false,writeVerified:false,error:String(e.message||e)},503);
+    }
   }
 
   if(p==="/api/auth/register" && method==="POST") {
@@ -170,7 +179,7 @@ async function api(request,env) {
 export default {
   async fetch(request,env) {
     const url=new URL(request.url);
-    if(url.pathname.startsWith("/api/")) return api(request,{...env,DB:env.DB||env.DATABASE});
+    if(url.pathname.startsWith("/api/")) return api(request,{...env,DB:env.DB||env.DATABASE||env["Veritabanı"]||env["VERITABANI"]});
     return env.ASSETS.fetch(request);
   }
 };
