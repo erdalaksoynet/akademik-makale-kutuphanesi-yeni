@@ -47,7 +47,7 @@ async function api(request,env) {
 
   if(p==="/api/auth/register" && method==="POST") {
     const data=await bodyJSON(request);
-    if(!data || typeof data.email!=="string" || !/^\S+@\S+\.\S+$/.test(data.email) || typeof data.password!=="string" || data.password.length<12) return json({error:"Geçerli e-posta ve en az 12 karakterli parola girin."},400);
+    if(!data || typeof data.email!=="string" || !data.email.trim() || typeof data.password!=="string") return json({error:"Kullanıcı adı ve parola gerekli."},400);
     const count=await env.DB.prepare("SELECT COUNT(*) AS n FROM users").first();
     if(count.n>0) return json({error:"Bu kişisel kurulumda ilk hesap zaten oluşturulmuş. Giriş yapın."},403);
     const userId=id(), token=b64(crypto.getRandomValues(new Uint8Array(32))), now=new Date(Date.now()+7*86400000).toISOString();
