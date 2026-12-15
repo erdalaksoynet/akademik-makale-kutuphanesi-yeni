@@ -95,7 +95,7 @@ async function api(request,env) {
   }
 
   if(p==="/api/articles" && method==="GET") {
-    const {results}=await env.DB.prepare("SELECT a.id,a.title,a.authors,a.journal,a.publication_year,a.doi,a.processing_status,a.page_count,a.created_at,fo.filename,fo.byte_size FROM articles a LEFT JOIN file_objects fo ON fo.id=a.original_file_id WHERE a.user_id=? ORDER BY a.created_at DESC").bind(user.user_id).all();
+    const {results}=await env.DB.prepare("SELECT a.id,a.title,a.authors,a.journal,a.publication_year,a.doi,a.processing_status,a.page_count,a.created_at,a.original_file_id,fo.filename,fo.byte_size FROM articles a LEFT JOIN file_objects fo ON fo.id=a.original_file_id WHERE a.user_id=? ORDER BY a.created_at DESC").bind(user.user_id).all();
     return json({articles:results});
   }
 
