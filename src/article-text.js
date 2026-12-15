@@ -14,6 +14,16 @@ async function ensureTables(db){
     UNIQUE(article_id,page_number,chunk_index)
   )`).run();
   await db.prepare("CREATE INDEX IF NOT EXISTS idx_article_text_chunks_owner ON article_text_chunks(user_id,article_id,page_number,chunk_index)").run();
+  await db.prepare(`CREATE TABLE IF NOT EXISTS article_text_annotations (
+    id TEXT PRIMARY KEY, article_id TEXT NOT NULL, user_id TEXT NOT NULL,
+    page_number INTEGER NOT NULL, chunk_index INTEGER NOT NULL,
+    text_variant TEXT NOT NULL CHECK(text_variant IN ('original','translated')),
+    start_offset INTEGER NOT NULL, end_offset INTEGER NOT NULL,
+    selected_text TEXT NOT NULL, color TEXT NOT NULL DEFAULT 'yellow',
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CHECK(start_offset >= 0 AND end_offset > start_offset)
+  )`).run();
+  await db.prepare("CREATE INDEX IF NOT EXISTS idx_article_text_annotations_owner ON article_text_annotations(user_id,article_id,page_number,chunk_index)").run();
 }
 function protectTokens(source){
   const pairs=[];let text=source;
@@ -31,7 +41,7 @@ function modelText(r){return typeof r?.response==="string"?r.response:typeof r?.
 
 export async function handleArticleText(request,env,user,url){
   const db=env.DB,path=url.pathname,method=request.method;
-  const match=path.match(/^\/api\/articles\/([^/]+)\/text\/(extract|translate|results)$/);
+  const match=path.match(/^\/api\/articles\/([^/]+)\/text\/(extract|translate|results|annotations)$/);
   if(!match)return out({error:"Metin işlem yolu bulunamadı."},404);
   const articleId=decodeURIComponent(match[1]),action=match[2];
   const article=await db.prepare("SELECT id,title FROM articles WHERE id=? AND user_id=?").bind(articleId,user.user_id).first();
@@ -47,7 +57,11 @@ export async function handleArticleText(request,env,user,url){
       if(!Number.isInteger(page)||page<1||!Number.isInteger(index)||index<0||!text.trim()||text.length>12000)return out({error:"Metin bölümü geçersiz veya 12.000 karakterden uzun."},400);
       statements.push(db.prepare(`INSERT INTO article_text_chunks(id,article_id,user_id,page_number,chunk_index,original_text,status)
         VALUES(?,?,?,?,?,?,'extracted')
-        ON CONFLICT(article_id,page_number,chunk_index) DO UPDATE SET original_text=excluded.original_text,translated_text=NULL,status='extracted',error_message=NULL,updated_at=CURRENT_TIMESTAMP`)
+        ON CONFLICT(article_id,page_number,chunk_index) DO UPDATE SET
+          translated_text=CASE WHEN article_text_chunks.original_text=excluded.original_text THEN article_text_chunks.translated_text ELSE NULL END,
+          status=CASE WHEN article_text_chunks.original_text=excluded.original_text THEN article_text_chunks.status ELSE 'extracted' END,
+          error_message=CASE WHEN article_text_chunks.original_text=excluded.original_text THEN article_text_chunks.error_message ELSE NULL END,
+          original_text=excluded.original_text,updated_at=CURRENT_TIMESTAMP`)
         .bind(makeId(),articleId,user.user_id,page,index,text));
     }
     await db.batch(statements);return out({ok:true,saved:statements.length});
@@ -77,6 +91,31 @@ export async function handleArticleText(request,env,user,url){
       await db.prepare("UPDATE article_text_chunks SET status='failed',error_message=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND user_id=?").bind(detail,row.id,user.user_id).run();
       return out({error:"Bu bölüm çevrilemedi. Ücretsiz AI kotası veya model yanıtı kontrol edilmeli. Otomatik ücretli yükseltme yapılmaz.",detail},502);
     }
+  }
+
+  if(action==="annotations"&&method==="GET"){
+    const {results}=await db.prepare("SELECT id,page_number,chunk_index,text_variant,start_offset,end_offset,selected_text,color,created_at FROM article_text_annotations WHERE article_id=? AND user_id=? ORDER BY page_number,chunk_index,start_offset").bind(articleId,user.user_id).all();
+    return out({annotations:results});
+  }
+  if(action==="annotations"&&method==="POST"){
+    const data=await request.json().catch(()=>null);
+    const page=Number(data?.pageNumber),index=Number(data?.chunkIndex),start=Number(data?.startOffset),end=Number(data?.endOffset);
+    const variant=data?.textVariant==="translated"?"translated":"original";
+    if(!Number.isInteger(page)||page<1||!Number.isInteger(index)||index<0||!Number.isInteger(start)||!Number.isInteger(end)||start<0||end<=start)return out({error:"İşaretleme konumu geçersiz."},400);
+    const chunk=await db.prepare("SELECT original_text,translated_text FROM article_text_chunks WHERE article_id=? AND user_id=? AND page_number=? AND chunk_index=?").bind(articleId,user.user_id,page,index).first();
+    const source=variant==="translated"?chunk?.translated_text:chunk?.original_text;
+    if(!source||end>source.length)return out({error:"İşaretlenecek metin bulunamadı veya konum metin sınırını aşıyor."},400);
+    const selected=source.slice(start,end);
+    if(data?.selectedText!==selected)return out({error:"Seçilen metin değişmiş. Lütfen bölümü yeniden seçin."},409);
+    const annotationId=makeId();
+    await db.prepare("INSERT INTO article_text_annotations(id,article_id,user_id,page_number,chunk_index,text_variant,start_offset,end_offset,selected_text,color) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(annotationId,articleId,user.user_id,page,index,variant,start,end,selected,"yellow").run();
+    return out({ok:true,id:annotationId,selectedText:selected},201);
+  }
+  if(action==="annotations"&&method==="DELETE"){
+    const data=await request.json().catch(()=>null);
+    if(!data?.id)return out({error:"İşaretleme kimliği gerekli."},400);
+    await db.prepare("DELETE FROM article_text_annotations WHERE id=? AND article_id=? AND user_id=?").bind(String(data.id),articleId,user.user_id).run();
+    return out({ok:true});
   }
 
   if(action==="results"&&method==="GET"){
