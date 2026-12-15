@@ -29,11 +29,11 @@ function splitPageText(text,pageNumber){
 }
 async function showTranslated(articleId,title){
   let panel=document.querySelector("#articleTextPanel");
-  if(!panel){panel=document.createElement("section");panel.id="articleTextPanel";panel.className="empty-state";document.querySelector("#libraryView").prepend(panel);}
+  if(!panel){panel=document.createElement("section");panel.id="articleTextPanel";panel.className="empty-state";panel.style.textAlign="left";panel.style.maxWidth="100%";document.querySelector("#libraryView").prepend(panel);}
   panel.innerHTML="<h2>Makale metni ve Türkçe çevirisi</h2><p>Metinler yükleniyor…</p>";
   const r=await fetch(`/api/articles/${encodeURIComponent(articleId)}/text/results`,{credentials:"same-origin"});
   const d=await r.json();if(!r.ok)throw new Error(d.error||"Metinler alınamadı.");
-  panel.innerHTML=`<h2>${esc(title)}</h2><p>${d.translatedCount}/${d.extractedCount} metin parçası çevrildi.</p>`+d.chunks.map(c=>`<article class="article-row" style="display:block;margin:12px 0"><h3>Sayfa ${c.page_number} · Bölüm ${c.chunk_index+1}</h3><h4>Orijinal metin</h4><p style="white-space:pre-wrap">${esc(c.original_text)}</p><h4>Türkçe çeviri</h4><p style="white-space:pre-wrap">${esc(c.translated_text|| (c.status==="failed"?"Çeviri başarısız: "+(c.error_message||""): "Henüz çevrilmedi"))}</p></article>`).join("");
+  panel.innerHTML=`<h2>${esc(title)}</h2><p>${d.translatedCount}/${d.extractedCount} metin parçası çevrildi.</p>`+d.chunks.map(c=>`<article class="article-row" style="display:block;margin:12px 0;text-align:left;max-width:100%"><h3>Sayfa ${c.page_number} · Bölüm ${c.chunk_index+1}</h3><h4 style="text-align:left">Orijinal metin</h4><p style="white-space:pre-wrap;text-align:left;line-height:1.65;overflow-wrap:anywhere">${esc(c.original_text)}</p><h4 style="text-align:left">Türkçe çeviri</h4><p style="white-space:pre-wrap;text-align:left;line-height:1.65;overflow-wrap:anywhere">${esc(c.translated_text|| (c.status==="failed"?"Çeviri başarısız: "+(c.error_message||""): "Henüz çevrilmedi"))}</p></article>`).join("");
   panel.scrollIntoView({behavior:"smooth",block:"start"});
 }
 document.querySelector("#articleList")?.addEventListener("click",async e=>{
