@@ -6,11 +6,18 @@ async function get(url,options={}){const r=await fetch(url,{credentials:"same-or
 async function init(){
  try{
   const me=await get("/api/auth/me");if(!me.authenticated){location.replace("/");return;}
-  const [ar,fr]=await Promise.all([get("/api/articles?refresh="+Date.now()),get("/api/folders?refresh="+Date.now())]);
-  if(!Array.isArray(ar.articles)||!Array.isArray(fr.folders))throw new Error("Sunucudan kayıt listesi beklenen biçimde alınamadı.");
-  articles=ar.articles;folders=fr.folders;
+  const ar=await get("/api/articles?refresh="+Date.now());
+  if(!Array.isArray(ar.articles))throw new Error("Makale listesi sunucudan beklenen biçimde alınamadı.");
+  articles=ar.articles;
+  try {
+   const fr=await get("/api/folders?refresh="+Date.now());
+   folders=Array.isArray(fr.folders)?fr.folders:[];
+  } catch(folderError) {
+   folders=[];
+   message("Makaleler yüklendi; klasör listesi alınamadı: "+folderError.message,true);
+  }
   $("#libraryFolder").innerHTML='<option value="">Tüm klasörler</option>'+folders.map(f=>'<option value="'+esc(f.id)+'">'+esc(f.name)+'</option>').join("");
-  render();message("D1 veritabanından "+articles.length+" makale kaydı getirildi.");
+  render();if(!$("#libraryNotice").textContent.startsWith("Makaleler yüklendi;"))message("D1 veritabanından "+articles.length+" makale kaydı getirildi.");
  }catch(e){message("Kayıtlar yüklenemedi: "+e.message,true);$("#libraryCount").textContent="Yüklenemedi";$("#libraryRecords").innerHTML='<div class="empty-state"><h3>Kayıtlar alınamadı</h3><p>'+esc(e.message)+'</p><button class="button secondary" id="retryLibrary">Yeniden dene</button></div>';$("#retryLibrary").addEventListener("click",init);}
 }
 function render(){
