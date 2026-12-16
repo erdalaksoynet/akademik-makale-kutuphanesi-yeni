@@ -101,6 +101,11 @@ function splitSectionHeadingLine(value){
    const section=SECTION_LABELS.find(item=>item.key===key);
    if(section)return {heading:{key:section.key,label:section.label,title:match[1]},text:match[1]+": "+match[2].trim()};
   }
+  const inline=raw.match(new RegExp("^("+names.toUpperCase()+")\\s+(.{12,})$","i"));
+  if(inline&&inline[1]===inline[1].toLocaleUpperCase("en")){
+   const section=SECTION_LABELS.find(item=>item.key===key);
+   if(section)return {heading:{key:section.key,label:section.label,title:inline[1]},text:inline[1]+": "+inline[2].trim()};
+  }
  }
  return null;
 }
@@ -259,6 +264,7 @@ function renderStudyArea(articleId,title,data,annotations){
  '<button class="highlight-clip" id="createClip" type="button">Kesme oluştur</button></div>'+
  (chunks.length?(()=>{
   let lastSectionKey="";
+  const renderedGraphicPages=new Set();
   return chunks.map(c=>{
   const original=annotations.filter(a=>a.page_number===c.page_number&&a.chunk_index===c.chunk_index&&a.text_variant==="original");
   const structured=(()=>{try{return JSON.parse(c.structured_json||"{}");}catch{return {};}})();
@@ -266,7 +272,9 @@ function renderStudyArea(articleId,title,data,annotations){
   const sectionHeader=section.key!==lastSectionKey?'<div class="article-section-heading" data-section="'+esc(section.key)+'"><span>'+esc(section.label||"Makale metni")+'</span></div>':"";
   lastSectionKey=section.key;
   const hasTable=Boolean(structured.tablesDetected);
-  const graphButton='<button class="button secondary show-page-graphic" data-graphic-page="'+c.page_number+'" data-has-table="'+(hasTable?'true':'false')+'">'+(hasTable?'Tabloyu orijinal sayfa düzeninde göster':'Orijinal sayfa görselini göster (grafik / şekil)')+'</button><div class="page-graphic" id="graphic-'+c.page_number+'" hidden></div>';
+  const firstGraphicForPage=!renderedGraphicPages.has(Number(c.page_number));
+  renderedGraphicPages.add(Number(c.page_number));
+  const graphButton=firstGraphicForPage?'<button class="button secondary show-page-graphic" data-graphic-page="'+c.page_number+'" data-has-table="'+(hasTable?'true':'false')+'">'+(hasTable?'Tabloyu orijinal sayfa düzeninde göster':'Orijinal sayfa görselini göster (grafik / şekil)')+'</button><div class="page-graphic" id="graphic-'+c.page_number+'" hidden></div>':"";
   return sectionHeader+'<article class="translation-unit" data-page="'+c.page_number+'"><h3>Sayfa '+c.page_number+' · '+esc(section.label||"Makale metni")+'</h3><section class="original-text-section"><h4>İngilizce metin</h4><div class="study-text" data-page="'+c.page_number+'" data-chunk="'+c.chunk_index+'" data-variant="original">'+markedText(c.original_text,original)+'</div></section>'+graphButton+'</article>';
  }).join("");
  })():'<div class="empty-state"><h3>Henüz kaydedilmiş metin yok</h3><p>PDF metnini bir kez çıkarıp kaydedebilirsin. Çeviri zorunlu değil.</p><button class="button primary" id="extractAndSave">PDF’den metni çıkar ve kaydet</button></div>')+
