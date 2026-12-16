@@ -82,7 +82,7 @@ function splitSectionHeadingLine(value){
  const raw=String(value||"").replace(/\\s+/g," ").trim();
  if(!raw)return null;
  const direct=classifySectionHeading(raw);
- if(direct)return {heading:direct,text:raw};
+ if(direct)return {heading:direct,text:raw,bodyText:""};
  const labels=[
   ["abstract","abstract|summary|özet"],
   ["objective","aim|objective|purpose|objectives|amaç|çalışmanın amacı|araştırmanın amacı"],
@@ -99,12 +99,12 @@ function splitSectionHeadingLine(value){
   const match=raw.match(new RegExp("^(?:\\d+(?:\\.\\d+)*[.)]?\\s*)?("+names+")(?:\\s*[:：.\\u2013\\u2014\\-]\\s*|\\s{2,})(.+)$","i"));
   if(match){
    const section=SECTION_LABELS.find(item=>item.key===key);
-   if(section)return {heading:{key:section.key,label:section.label,title:match[1]},text:match[1]+": "+match[2].trim()};
+   if(section)return {heading:{key:section.key,label:section.label,title:match[1]},text:match[1]+": "+match[2].trim(),bodyText:match[2].trim()};
   }
   const inline=raw.match(new RegExp("^("+names.toUpperCase()+")\\s+(.{12,})$","i"));
   if(inline&&inline[1]===inline[1].toLocaleUpperCase("en")){
    const section=SECTION_LABELS.find(item=>item.key===key);
-   if(section)return {heading:{key:section.key,label:section.label,title:inline[1]},text:inline[1]+": "+inline[2].trim()};
+   if(section)return {heading:{key:section.key,label:section.label,title:inline[1]},text:inline[1]+": "+inline[2].trim(),bodyText:inline[2].trim()};
   }
  }
  return null;
@@ -123,7 +123,7 @@ function makeSectionAwareParagraphs(lines){
   const text=String(line.text||"").replace(/\\s+/g," ").trim();
   if(!text)continue;
   const split=splitSectionHeadingLine(text);
-  if(split){flush();entries.push({text:split.text,heading:split.heading});continue;}
+  if(split){flush();entries.push({text:split.text,bodyText:split.bodyText,heading:split.heading});continue;}
   const previous=bodyLines[bodyLines.length-1];
   if(previous&&Math.abs(previous.y-line.y)>median*1.9)flush();
   bodyLines.push(line);
@@ -194,7 +194,7 @@ function chunkParagraphs(paragraphs,pageNumber,activeSection){
  const out=[];let current="",section=activeSection||{key:"body",label:"Makale metni"};
  const push=()=>{if(current.trim())out.push({pageNumber,chunkIndex:out.length,text:current,section:{...section}});current="";};
  for(const entry of paragraphs){
-  if(entry.heading){push();section=entry.heading;current=entry.text;}
+  if(entry.heading){push();section=entry.heading;current=entry.bodyText??entry.text;}
   else{const next=current?current+"\n\n"+entry.text:entry.text;if(next.length>3600&&current)push();current=current?current+"\n\n"+entry.text:entry.text;if(current.length>7000)push();}
  }
  push();return {chunks:out,activeSection:section};
