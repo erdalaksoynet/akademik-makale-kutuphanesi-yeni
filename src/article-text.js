@@ -76,10 +76,10 @@ export async function handleArticleText(request,env,user,url){
       ],max_tokens:3000,temperature:0.05});
       const translated=String(typeof result?.response==="string"?result.response:typeof result?.output==="string"?result.output:"").trim();
       if(!translated)throw new Error("Çeviri modeli boş yanıt verdi.");
-      if(/[\\u4e00-\\u9fff]/u.test(translated))throw new Error("Model Türkçe yerine farklı bir yazı sistemi üretti. Hatalı çeviri kaydedilmedi; yeniden deneyin.");
+      if(/[\u4e00-\u9fff]/u.test(translated))throw new Error("Model Türkçe yerine farklı bir yazı sistemi üretti. Hatalı çeviri kaydedilmedi; yeniden deneyin.");
       if(row.original_text.length>350&&translated.length<Math.min(120,row.original_text.length*.22))throw new Error("Çeviri kaynak metne göre olağan dışı kısa; eksik çeviri kaydedilmedi.");
-      const sourceNorm=row.original_text.toLocaleLowerCase("tr").replace(/[\\s\\p{P}\\p{N}]+/gu,"");
-      const translatedNorm=translated.toLocaleLowerCase("tr").replace(/[\\s\\p{P}\\p{N}]+/gu,"");
+      const sourceNorm=row.original_text.toLocaleLowerCase("tr").replace(/[\s\p{P}\p{N}]+/gu,"");
+      const translatedNorm=translated.toLocaleLowerCase("tr").replace(/[\s\p{P}\p{N}]+/gu,"");
       if(sourceNorm.length>120&&translatedNorm.length>120){
         let same=0;const sample=sourceNorm.slice(0,Math.min(sourceNorm.length,translatedNorm.length,2000));
         for(let i=0;i<sample.length;i++)if(sample[i]===translatedNorm[i])same++;
