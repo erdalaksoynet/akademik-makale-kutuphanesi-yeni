@@ -135,9 +135,9 @@ function makeSectionAwareParagraphs(lines,pageNumber=1,totalPages=1){
   const cells=[...(line.cells||[])].sort((a,b)=>a.x-b.x);
   const italicPrefix=[];let prefixOpen=true;
   for(const cell of cells){if(prefixOpen&&cell.italic)italicPrefix.push(cell);else prefixOpen=false;}
-  const italicTitle=smartJoinLine(italicPrefix).replace(/[.:：\\s]+$/g,"").trim();
+  const italicTitle=smartJoinLine(italicPrefix).replace(/[.:：\s]+$/g,"").trim();
   if(italicPrefix.length&&italicTitle.length>=30&&italicTitle.length<=180&&italicPrefix.length<cells.length){
-   const remainder=smartJoinLine(cells.slice(italicPrefix.length)).replace(/^[.:：\\s]+/,"").trim();
+   const remainder=smartJoinLine(cells.slice(italicPrefix.length)).replace(/^[.:：\s]+/,"").trim();
    flush();entries.push({text:italicTitle,bodyText:"",heading:{key:"subsection",label:cleanHeading(italicTitle),title:italicTitle}});
    if(remainder)bodyLines.push({...line,text:remainder,cells:cells.slice(italicPrefix.length),italic:false});
    continue;
