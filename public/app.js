@@ -55,6 +55,7 @@ $("#articleUploadForm").addEventListener("submit",async e=>{
 });
 
 function openFolder(){const d=$("#folderDialog");d.showModal();$("#folderName").focus();}
+$("#cancelFolder").addEventListener("click",()=>$("#folderDialog").close());
 $("#newFolder").addEventListener("click",openFolder);$("#newFolderTop").addEventListener("click",openFolder);
 $("#folderForm").addEventListener("submit",async e=>{if(e.submitter?.value!=="save")return;e.preventDefault();try{await api("/api/folders",{method:"POST",body:JSON.stringify({name:$("#folderName").value.trim()})});$("#folderName").value="";$("#folderDialog").close();await load();notice("Klasör oluşturuldu.");}catch(err){notice(err.message,true);}});
 $("#folderList").addEventListener("click",async e=>{const id=e.target.dataset.folderDelete;if(!id)return;if(!confirm("Klasör silinsin mi?"))return;try{await api("/api/folders?id="+encodeURIComponent(id),{method:"DELETE"});await load();}catch(err){notice(err.message,true);}});
