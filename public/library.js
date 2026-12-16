@@ -80,31 +80,61 @@ function makeParagraphs(lines){
 }
 function detectTableGroups(lines){
  const groups=[];let run=[];
- const flush=()=>{if(run.length>=3&&run.filter(l=>l.cells.length>=2).length>=3){const rows=run.map(l=>l.cells.map(c=>c.str.trim()).filter(Boolean));if(rows.every(r=>r.length>=2))groups.push({rows,top:run[0].y,bottom:run[run.length-1].y});}run=[];};
- for(const line of lines){if(line.cells.length>=2){if(run.length&&Math.abs(run[run.length-1].y-line.y)>40)flush();run.push(line);}else flush();}
+ const flush=()=>{
+  const rows=run.map(line=>makeTableRows([line])[0]).filter(row=>row.length>=2);
+  if(rows.length>=3){
+   const maxColumns=Math.max(...rows.map(row=>row.length));
+   const stableRows=rows.filter(row=>row.length>=Math.max(2,Math.floor(maxColumns*.6)));
+   if(stableRows.length>=3)groups.push({rows,top:run[0].y,bottom:run[run.length-1].y,columnCount:maxColumns});
+  }
+  run=[];
+ };
+ for(const line of lines){
+  const cells=line.cells||[];
+  const hasColumns=cells.length>=2&&cells.slice(1).some((item,index)=>item.x-(cells[index].x+cells[index].width)>14);
+  if(hasColumns){
+   if(run.length&&Math.abs(run[run.length-1].y-line.y)>Math.max(34,line.height*3.5))flush();
+   run.push(line);
+  }else if(run.length&&Math.abs(run[run.length-1].y-line.y)<=Math.max(18,line.height*2.2))run.push(line);
+  else flush();
+ }
  flush();return groups;
 }
 function makeTableRows(lines){
  return lines.map(line=>{const cells=[];let text="",last=null;for(const item of line.cells){const gap=last?item.x-(last.x+last.width):0;if(last&&gap>18){cells.push(text.trim());text="";}else if(text&&!/[\\s([{\\u2013-]$/.test(text)&&!/^[,.;:!?)}\\]]/.test(item.str))text+=" ";text+=item.str;last=item;}if(text.trim())cells.push(text.trim());return cells;});
 }
 const SECTION_LABELS=[
- {key:"abstract",label:"Özet",patterns:[/^abstract$/i,/^summary$/i,/^özet$/i]},
- {key:"objective",label:"Amaç",patterns:[/^(aim|objective|purpose|study objective|research objective)s?$/i,/^amaç$/i,/^çalışmanın amacı$/i]},
- {key:"introduction",label:"Giriş",patterns:[/^introduction$/i,/^background$/i,/^giriş$/i]},
- {key:"method",label:"Yöntem",patterns:[/^(materials? and methods?|methods?|methodology|study design|data and methods?)$/i,/^(yöntem|yöntem ve gereçler|gereç ve yöntem|materyal ve yöntem)$/i]},
- {key:"results",label:"Bulgular",patterns:[/^(results?|findings?)$/i,/^(bulgular|sonuçlar)$/i]},
- {key:"discussion",label:"Tartışma",patterns:[/^discussion$/i,/^tartışma$/i]},
- {key:"conclusion",label:"Sonuç",patterns:[/^(conclusions?|concluding remarks)$/i,/^(sonuç|sonuç ve öneriler|genel değerlendirme)$/i]},
+ {key:"abstract",label:"Özet",patterns:[/^(abstract|summary|özet|öz)$/i]},
+ {key:"objective",label:"Amaç",patterns:[/^(aim|objective|purpose|study objective|research objective|objectives|research aim|study purpose|amaç|çalışmanın amacı|araştırmanın amacı|çalışmanın hedefi|hedefler)$/i]},
+ {key:"introduction",label:"Giriş",patterns:[/^(introduction|background|giriş|genel bilgiler)$/i]},
+ {key:"literature",label:"Literatür Taraması",patterns:[/^(literature review|related work|review of literature|theoretical framework|conceptual framework|literatür taraması|ilgili çalışmalar|kuramsal çerçeve|kavramsal çerçeve)$/i]},
+ {key:"method",label:"Yöntem",patterns:[/^(materials? and methods?|methods?|methodology|study design|research design|data and methods?|participants and procedure|method and materials|yöntem|yöntem ve gereçler|gereç ve yöntem|materyal ve yöntem|araştırmanın yöntemi|araştırma deseni|çalışma grubu|veri toplama araçları|verilerin analizi)$/i]},
+ {key:"results",label:"Bulgular",patterns:[/^(results?|findings?|results and findings|bulgular|sonuçlar|araştırma bulguları)$/i]},
+ {key:"discussion",label:"Tartışma",patterns:[/^(discussion|discussion of results|results and discussion|bulguların tartışılması|tartışma)$/i]},
+ {key:"conclusion",label:"Sonuç",patterns:[/^(conclusions?|concluding remarks|conclusion and recommendations|summary and conclusions|sonuç|sonuç ve öneriler|genel değerlendirme|sonuç ve değerlendirme|öneriler)$/i]},
+ {key:"limitations",label:"Sınırlılıklar",patterns:[/^(limitations?|study limitations|research limitations|sınırlılıklar|araştırmanın sınırlılıkları)$/i]},
+ {key:"acknowledgements",label:"Teşekkür",patterns:[/^(acknowledg?ments?|thanks|teşekkür|teşekkürler)$/i]},
+ {key:"funding",label:"Finansman",patterns:[/^(funding|funding statement|financial support|grant support|finansman|mali destek|proje desteği)$/i]},
+ {key:"contributions",label:"Yazar Katkıları",patterns:[/^(author contributions?|contributions of authors|yazar katkıları|yazarların katkısı)$/i]},
+ {key:"conflict",label:"Çıkar Çatışması",patterns:[/^(conflict of interest|competing interests?|declaration of interest|çıkar çatışması|çıkar çatışması bildirimi)$/i]},
+ {key:"data",label:"Veri Erişilebilirliği",patterns:[/^(data availability|availability of data|data statement|veri erişilebilirliği|veri paylaşımı)$/i]},
  {key:"references",label:"Kaynakça",patterns:[/^(references|references and notes|bibliography|works cited|literature cited|cited literature|reference list|kaynakça|kaynaklar|yararlanılan kaynaklar|başvurulan kaynaklar)$/i]},
- {key:"appendix",label:"Ekler",patterns:[/^(appendix|appendices|supplementary material|supplementary information|ek|ekler|ek materyal)$/i]}
+ {key:"appendix",label:"Ekler",patterns:[/^(appendix|appendices|supplementary material|supplementary information|supplementary data|supporting information|ek|ekler|ek materyal|destekleyici materyal)$/i]}
 ];
-function cleanHeading(value){return String(value||"").trim().replace(/^\d+(?:\.\d+)*[.)]?\s*/,"").replace(/[.:：\s]+$/g,"").replace(/\\s+/g," ");}
+function cleanHeading(value){
+ return String(value||"").trim()
+  .replace(/^\\d+(?:\\.\\d+)*[.)]?\\s*/,"")
+  .replace(/[.:：\\s]+$/g,"")
+  .replace(/\\s+/g," ")
+  .replace(/^\\(?[A-Z]\\)?\\s+/,"")
+  .trim();
+}
 function classifySectionHeading(paragraph){
- const raw=String(paragraph||"").trim(),clean=cleanHeading(raw);
- if(!clean||raw.length>100||/[.!?]{1,}/.test(clean))return null;
+ const raw=String(paragraph||"").replace(/\\s+/g," ").trim(),clean=cleanHeading(raw);
+ if(!clean||raw.length>120||/[.!?]{1,}/.test(clean))return null;
  for(const section of SECTION_LABELS)if(section.patterns.some(pattern=>pattern.test(clean)))return {key:section.key,label:section.label,title:raw};
- if(/^\d+(?:\.\d+)*[.)]?\s+.{2,80}$/.test(raw)&&raw.split(/\s+/).length<=10)return {key:"subsection",label:raw,title:raw};
- if(raw===raw.toLocaleUpperCase("en")&&/[A-Z]/.test(raw)&&raw.length<90&&raw.split(/\s+/).length<=10)return {key:"other",label:raw,title:raw};
+ if(/^\\d+(?:\\.\\d+)*[.)]?\\s+.{2,90}$/.test(raw)&&raw.split(/\\s+/).length<=12)return {key:"subsection",label:clean,title:raw};
+ if(raw===raw.toLocaleUpperCase("en")&&/[A-Z]/.test(raw)&&raw.length<100&&raw.split(/\\s+/).length<=12)return {key:"other",label:clean,title:raw};
  return null;
 }
 function chunkParagraphs(paragraphs,pageNumber,activeSection){
@@ -170,7 +200,7 @@ function renderStudyArea(articleId,title,data,annotations){
  const oldNav=panel.querySelector("#articlePageNav");if(oldNav?._cleanup)oldNav._cleanup();
  const chunks=data.chunks||[];
  const qualityPages=data.pagesWithText||0,qualityTotal=data.pageCount||0,qualityFailed=data.failedCount||0,qualityPending=data.pendingCount||0;
- const qualityHtml='<section class="translation-quality" aria-label="Belge işleme raporu"><h3>Belge işleme durumu</h3><div class="quality-grid"><div><span>PDF sayfası</span><strong>'+qualityTotal+'</strong></div><div><span>Metin bulunan sayfa</span><strong>'+qualityPages+'</strong></div><div><span>Çevrilen bölüm</span><strong>'+data.translatedCount+'</strong></div><div><span>Bekleyen bölüm</span><strong>'+qualityPending+'</strong></div><div><span>Kontrol gereken bölüm</span><strong>'+qualityFailed+'</strong></div></div><p>'+(qualityTotal&&qualityPages<qualityTotal?'Bazı sayfalarda makale gövdesi metni çıkarılmadı. Bu sayfalar boş, görsel tabanlı veya kaynakça içeriği olabilir; tek başına OCR hatası anlamına gelmez. ':'')+'Kaynakça, özgün bibliyografik biçimini korumak için varsayılan olarak çevrilmez. Taranmış PDF için OCR henüz etkin değildir.</p></section>';
+ const qualityHtml='<section class="translation-quality" aria-label="Belge işleme raporu"><h3>Belge işleme durumu</h3><div class="quality-grid"><div><span>PDF sayfası</span><strong>'+qualityTotal+'</strong></div><div><span>Metin bulunan sayfa</span><strong>'+qualityPages+'</strong></div><div><span>Çevrilen bölüm</span><strong>'+data.translatedCount+'</strong></div><div><span>Bekleyen bölüm</span><strong>'+qualityPending+'</strong></div><div><span>Kontrol gereken bölüm</span><strong>'+qualityFailed+'</strong></div></div><p>'+(qualityTotal&&qualityPages<qualityTotal?'Bazı sayfalarda makale gövdesi metni çıkarılmadı. Bu sayfalar boş, görsel tabanlı veya kaynakça içeriği olabilir; tek başına OCR hatası anlamına gelmez. ':'')+'Kaynakça, özgün bibliyografik biçimini korumak için varsayılan olarak çevrilmez. Tablo içeren sayfalar, satır ve sütun konumları değiştirilmeden orijinal PDF sayfası olarak gösterilir. Taranmış PDF için OCR henüz etkin değildir.</p></section>';
  panel.innerHTML='<div class="section-title"><div><h2>'+esc(title)+' · Akademik çalışma alanı</h2><p class="translation-count">Kaydedilmiş metin: '+data.extractedCount+' bölüm · Çeviri: '+data.translatedCount+' bölüm</p></div><button class="button secondary" id="closeTranslation">Kapat</button></div>'+qualityHtml+
  '<div class="article-search" role="search"><label for="articleFullTextSearch">Makalenin tamamında ara</label><div class="article-search-row"><input id="articleFullTextSearch" type="search" placeholder="Kelime veya cümle yaz…"><button type="button" class="button secondary" id="clearArticleSearch">Temizle</button></div><p id="articleSearchCount" role="status">Aramak istediğin kelimeyi veya cümleyi yaz.</p><div id="articleSearchResults" class="article-search-results"></div></div>'+
  '<div class="study-toolbar" role="group" aria-label="Fosfor kalemleri">'+
@@ -222,7 +252,7 @@ function renderStudyArea(articleId,title,data,annotations){
    if(!response.ok)throw new Error("Orijinal PDF okunamadı.");
    const pdfjs=await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");
    pdfjs.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
-   const pdf=await pdfjs.getDocument({data:await response.arrayBuffer()}).promise,page=await pdf.getPage(pageNumber),viewport=page.getViewport({scale:1.25});
+   const pdf=await pdfjs.getDocument({data:await response.arrayBuffer()}).promise,page=await pdf.getPage(pageNumber),viewport=page.getViewport({scale:2});
    const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");canvas.width=viewport.width;canvas.height=viewport.height;
    await page.render({canvasContext:ctx,viewport}).promise;box.replaceChildren(canvas);box.hidden=false;button.textContent="Orijinal sayfayı gizle";
   }catch(err){message("Sayfa görseli açılamadı: "+err.message,true);button.textContent=button.dataset.hasTable==="true"?"Tabloyu orijinal sayfa düzeninde göster":"Orijinal sayfa görselini göster (grafik / şekil)";}
