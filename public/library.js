@@ -222,7 +222,7 @@ function renderStudyArea(articleId,title,data,annotations){
  };
  searchInput.addEventListener("input",runArticleSearch);
  $("#clearArticleSearch").addEventListener("click",()=>{searchInput.value="";runArticleSearch();searchInput.focus();});
- searchResults.addEventListener("click",e=>{const btn=e.target.closest("[data-search-index]");if(!btn)return;const matches=JSON.parse(searchResults.dataset.matches||"[]"),m=matches[Number(btn.dataset.searchIndex)];if(!m)return;goToPage(m.page);setTimeout(()=>{const unit=unitForPage(m.page),hit=unit?.querySelector(".study-search-hit");if(hit)hit.scrollIntoView({behavior:"smooth",block:"center"});},350);});
+ searchResults.addEventListener("click",e=>{const btn=e.target.closest("[data-search-index]");if(!btn)return;const matches=JSON.parse(searchResults.dataset.matches||"[]"),m=matches[Number(btn.dataset.searchIndex)];if(!m)return;const target=panel.querySelector('.translation-unit[data-page="'+m.page+'"]');if(!target)return;target.scrollIntoView({behavior:"smooth",block:"start"});setTimeout(()=>{const hit=target.querySelector(".study-search-hit");if(hit)hit.scrollIntoView({behavior:"smooth",block:"center"});},350);});
 
  let activeHighlightColor="yellow";
  panel.querySelectorAll(".highlight-swatch").forEach(swatch=>swatch.addEventListener("click",()=>{
