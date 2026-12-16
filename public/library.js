@@ -233,7 +233,7 @@ async function extractPdf(articleId,fileId,progress){
   progress.textContent="PDF sayfa yapısı inceleniyor: "+p+"/"+pdf.numPages;
   const page=await pdf.getPage(p),content=await page.getTextContent({includeMarkedContent:true});
   const lines=pageLines(content),tableGroups=detectTableGroups(lines);
-  const hasTableCaption=lines.some(line=>/^\\s*(?:table|tablo)\\s+\\d+[A-Za-z]?\\b/i.test(line.text));
+  const hasTableCaption=lines.some(line=>/^\s*(?:table|tablo)\s+\d+[A-Za-z]?\b/i.test(line.text));
   const structuredParagraphs=makeSectionAwareParagraphs(lines,p,pdf.numPages);
   const built=chunkParagraphs(structuredParagraphs,p,activeSection);
   activeSection=built.activeSection;
