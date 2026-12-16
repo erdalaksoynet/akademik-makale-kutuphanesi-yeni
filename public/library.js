@@ -388,7 +388,8 @@ function renderStudyArea(articleId,title,data,annotations,pageAnnotations=[]){
      const boxPoints=viewport.convertToViewportRectangle([tx,ty,tx+Number(item.width||0),ty+Number(item.height||10)]);
      const left=Math.min(boxPoints[0],boxPoints[2]),right=Math.max(boxPoints[0],boxPoints[2]);
      const top=Math.min(boxPoints[1],boxPoints[3]),bottom=Math.max(boxPoints[1],boxPoints[3]);
-     const intersects=right>=Number(rect.getAttribute("x"))&&left<=Number(rect.getAttribute("x"))+Number(rect.getAttribute("width"))&&bottom>=Number(rect.getAttribute("y"))&&top<=Number(rect.getAttribute("y"))+Number(rect.getAttribute("height"));
+     const rx=Number(rect.x),ry=Number(rect.y),rw=Number(rect.width),rh=Number(rect.height);
+     const intersects=right>=rx&&left<=rx+rw&&bottom>=ry&&top<=ry+rh;
      if(intersects)hits.push({text:item.str,x:left,y:top,height:Math.max(1,bottom-top)});
     }
     hits.sort((a,b)=>Math.abs(a.y-b.y)>Math.max(a.height,b.height)*.55?a.y-b.y:a.x-b.x);
