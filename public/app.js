@@ -13,8 +13,10 @@ function render(){
   const folderList=$("#folderList");
   if(folderList) folderList.innerHTML=state.folders.length?state.folders.map(f=>`<article class="folder-card"><h3>${esc(f.name)}</h3><p>Çalışma klasörü</p><button class="remove-button" data-folder-delete="${esc(f.id)}">Sil</button></article>`).join(""):'<div class="empty-state"><h3>Henüz klasör yok</h3></div>';
 }
-async function start(){const check=await api("/api/health");if(!check.databaseConnected||!check.writeVerified)throw new Error(check.error||"D1 bağlantısı veya yazma testi başarısız.");const me=await api("/api/auth/me");state.user=me.user;hideAuth();try{const result=await load();notice("D1 bağlantısı doğrulandı. "+result.folderCount+" çalışma klasörü yüklendi. Makale kayıtları ayrı sayfada görüntülenir.");}catch(err){notice("Kütüphane kayıtları alınamadı: "+err.message,true);}}
+async function start(){const check=await api("/api/health");if(!check.databaseConnected||!check.writeVerified)throw new Error(check.error||"D1 bağlantısı veya yazma testi başarısız.");const me=await api("/api/auth/me");state.user=me.user;hideAuth();try{const result=await load();notice("D1 bağlantısı doğrulandı. "+result.folderCount+" çalışma klasörü yüklendi. Makale kayıtları ayrı sayfada görüntülenir.");const requestedView=new URLSearchParams(location.search).get("view");if(requestedView==="folders"||requestedView==="processing"){document.querySelector(`[data-view="${requestedView}"]`)?.click();}}catch(err){notice("Kütüphane kayıtları alınamadı: "+err.message,true);}}
 let selectedPdfFile=null;
+const openArticleForm=$("#openArticleForm"),uploadDetails=$("#uploadDetails");
+openArticleForm?.addEventListener("click",()=>{const opening=uploadDetails.hidden;uploadDetails.hidden=!opening;openArticleForm.setAttribute("aria-expanded",String(opening));openArticleForm.textContent=opening?"Formu kapat":"Makale ekle";if(opening)uploadDetails.scrollIntoView({behavior:"smooth",block:"start"});});
 $("#pdfFile").addEventListener("change",()=>{
   selectedPdfFile=$("#pdfFile").files?.[0]||null;
   const box=$("#selectedPdf"),save=$("#saveArticleUpload");
