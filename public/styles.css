@@ -287,3 +287,81 @@ body.site-menu-open{overflow:hidden}
 .pdf-selection-actions .button{font-size:.88rem;padding:9px 12px}
 .pdf-selection-actions .button:disabled{opacity:.48;cursor:not-allowed}
 @media(max-width:600px){.pdf-selection-actions{display:grid;grid-template-columns:1fr}.pdf-selection-actions .button{width:100%}}
+
+
+/* Makale kartları: uzun başlıklarda kontrollü üç satır ve estetik kesme */
+.library-record{
+ display:flex;
+ flex-wrap:wrap;
+ align-items:stretch;
+ gap:12px 16px;
+ padding:19px 20px;
+ border:1px solid #dce4e6;
+ border-radius:18px;
+ background:linear-gradient(180deg,#fff 0%,#fcfdfd 100%);
+ box-shadow:0 5px 18px rgba(24,55,67,.055);
+}
+.library-record .article-info{flex:1 1 100%;min-width:0}
+.library-record .article-info h3{
+ display:-webkit-box;
+ -webkit-box-orient:vertical;
+ -webkit-line-clamp:3;
+ overflow:hidden;
+ text-overflow:ellipsis;
+ overflow-wrap:anywhere;
+ font-size:clamp(1.02rem,2.2vw,1.18rem);
+ line-height:1.38;
+ letter-spacing:-.018em;
+ font-weight:720;
+ color:#183743;
+ min-height:0;
+ max-height:4.14em;
+ margin:0 0 9px;
+}
+.library-record .article-info p{
+ line-height:1.48;
+ overflow-wrap:anywhere;
+}
+.library-record .article-info p:not(.record-status){
+ display:-webkit-box;
+ -webkit-box-orient:vertical;
+ -webkit-line-clamp:2;
+ overflow:hidden;
+}
+.library-record .record-status{
+ font-size:.8rem;
+ margin-top:7px;
+}
+.library-record .record-actions{
+ display:grid;
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:9px;
+ width:100%;
+ padding-top:12px;
+ border-top:1px solid #e8edef;
+}
+.library-record .record-action{
+ min-width:0;
+ min-height:72px;
+ border-radius:13px;
+ padding:10px 7px;
+}
+.library-record .record-action span{
+ display:block;
+ font-size:.84rem;
+ line-height:1.25;
+ text-align:center;
+}
+@media(max-width:560px){
+ .article-list{gap:13px}
+ .library-record{padding:17px 16px;gap:10px}
+ .library-record .article-info h3{
+  font-size:1.08rem;
+  line-height:1.4;
+  -webkit-line-clamp:3;
+  max-height:4.2em;
+ }
+ .library-record .record-actions{gap:7px}
+ .library-record .record-action{min-height:68px;padding:9px 5px}
+ .library-record .record-action span{font-size:.78rem}
+}
