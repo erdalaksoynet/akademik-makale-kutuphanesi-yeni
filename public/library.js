@@ -121,20 +121,20 @@ function makeSectionAwareParagraphs(lines,pageNumber=1,totalPages=1){
  const entries=[];let bodyLines=[],referencesStarted=false;
  const flush=()=>{
   if(!bodyLines.length)return;
-  const text=bodyLines.map(line=>line.text).join(" ").replace(/\\s+/g," ").trim();
+  const text=bodyLines.map(line=>line.text).join(" ").replace(/\s+/g," ").trim();
   if(text)entries.push({text,heading:null});
   bodyLines=[];
  };
  for(const line of lines){
-  const text=String(line.text||"").replace(/\\s+/g," ").trim();
+  const text=String(line.text||"").replace(/\s+/g," ").trim();
   if(!text)continue;
-  const referenceStart=pageNumber>=Math.max(1,totalPages-2)&&/^\\d{1,2}\\.\\s+[A-Z][A-Za-z-]+,/.test(text)&&/\\b(?:19|20)\\d{2}\\b/.test(text);
+  const referenceStart=pageNumber>=Math.max(1,totalPages-2)&&/^\d{1,2}\.\s+[A-Z][A-Za-z-]+,/.test(text)&&/\b(?:19|20)\d{2}\b/.test(text);
   if(referenceStart&&!referencesStarted){
    flush();entries.push({text:"Kaynakça",bodyText:"",heading:{key:"references",label:"Kaynakça",title:"References"}});referencesStarted=true;
   }
   const split=splitSectionHeadingLine(text);
   if(split){flush();entries.push({text:split.text,bodyText:split.bodyText,heading:split.heading});continue;}
-  if(line.italic&&!/[.!?]$/.test(text)&&text.length<=180&&text.split(/\\s+/).length>=3){
+  if(line.italic&&!/[.!?]$/.test(text)&&text.length<=180&&text.split(/\s+/).length>=3){
    flush();entries.push({text,bodyText:"",heading:{key:"subsection",label:cleanHeading(text),title:text}});continue;
   }
   const previous=bodyLines[bodyLines.length-1];
