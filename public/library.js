@@ -444,7 +444,8 @@ function renderStudyArea(articleId,title,data,annotations,pageAnnotations=[]){
    clip.addEventListener("click",async()=>{
     if(!selectedText||busy)return;busy=true;highlight.disabled=true;clip.disabled=true;clip.textContent="Çevriliyor…";
     try{
-     const translated=await get("/api/articles/"+encodeURIComponent(articleId)+"/clips/translate",{method:"POST",body:JSON.stringify({sourceText:selectedText})});
+     const translated=await get("/api/ai/translate",{method:"POST",body:JSON.stringify({text:selectedText})});
+     if(!translated?.translation)throw new Error(translated?.error||"Çeviri servisi boş yanıt verdi.");
      const pageChunk=chunks.find(chunk=>Number(chunk.page_number)===pageNumber);
      await get("/api/clips",{method:"POST",body:JSON.stringify({articleId,sourceText:selectedText,translatedText:translated.translation,sourceVariant:"original",pageNumber,chunkIndex:Number(pageChunk?.chunk_index||0)})});
      preview.textContent="Kaydedildi. Türkçe çevirisi Kesmeler'e eklendi.";
