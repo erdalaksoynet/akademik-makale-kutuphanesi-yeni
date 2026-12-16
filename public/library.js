@@ -442,17 +442,33 @@ function renderStudyArea(articleId,title,data,annotations,pageAnnotations=[]){
     finally{busy=false;}
    });
    clip.addEventListener("click",async()=>{
-    if(!selectedText||busy)return;busy=true;highlight.disabled=true;clip.disabled=true;clip.textContent="Çevriliyor…";
+    if(!selectedText||busy)return;
+    const article=articles.find(item=>item.id===articleId);
+    if(!article){message("Makale bilgisi bulunamadı.",true);return;}
+    const pageChunk=chunks.find(chunk=>Number(chunk.page_number)===pageNumber);
+    const dialog=document.createElement("dialog");dialog.className="clip-dialog";
+    dialog.innerHTML='<form method="dialog" class="clip-dialog-card"><div class="section-title"><div><p class="eyebrow">AKADEMİK NOT</p><h2>Yeni kesme</h2></div><button class="button secondary" value="cancel">Kapat</button></div><p class="clip-article-title">'+esc(article.title||title)+'</p><label>Seçtiğin kaynak metin</label><div class="clip-source"></div><label>Türkçe çevirisi</label><div class="clip-translation" id="pdfClipTranslation">Çeviri hazırlanıyor…</div><p class="clip-status" id="pdfClipStatus" role="status"></p><div class="dialog-actions"><button class="button secondary" value="cancel">Vazgeç</button><button class="button primary" id="savePdfClip" type="button" disabled>Kesmelere kaydet</button></div></form>';
+    dialog.querySelector(".clip-source").textContent=selectedText;
+    document.body.append(dialog);dialog.showModal();
+    const save=dialog.querySelector("#savePdfClip"),translationBox=dialog.querySelector("#pdfClipTranslation"),status=dialog.querySelector("#pdfClipStatus");
+    clip.disabled=true;clip.textContent="Çeviri hazırlanıyor…";
     try{
      const translated=await get("/api/ai/translate",{method:"POST",body:JSON.stringify({text:selectedText})});
      if(!translated?.translation)throw new Error(translated?.error||"Çeviri servisi boş yanıt verdi.");
-     const pageChunk=chunks.find(chunk=>Number(chunk.page_number)===pageNumber);
-     await get("/api/clips",{method:"POST",body:JSON.stringify({articleId,sourceText:selectedText,translatedText:translated.translation,sourceVariant:"original",pageNumber,chunkIndex:Number(pageChunk?.chunk_index||0)})});
-     preview.textContent="Kaydedildi. Türkçe çevirisi Kesmeler'e eklendi.";
-     message("Seçilen PDF alanı ve Türkçe çevirisi Kesmeler'e kaydedildi.");
-     clearSelection();clip.textContent="Kesmelere gönder ve çevir";
-    }catch(error){message("Kesme kaydedilemedi: "+error.message,true);clip.textContent="Yeniden dene";highlight.disabled=false;clip.disabled=false;}
-    finally{busy=false;}
+     translationBox.textContent=translated.translation;save.disabled=false;
+     save.addEventListener("click",async()=>{
+      save.disabled=true;save.textContent="Kaydediliyor…";
+      try{
+       await get("/api/clips",{method:"POST",body:JSON.stringify({articleId,sourceText:selectedText,translatedText:translated.translation,sourceVariant:"original",pageNumber,chunkIndex:Number(pageChunk?.chunk_index||0)})});
+       status.textContent="Kesme Kesmeler sayfasına kaydedildi.";save.textContent="Kaydedildi";
+       preview.textContent="Çeviri hazırlandı. Kesme Kesmeler sayfasına kaydedildi.";
+       clearSelection();message("Seçilen PDF alanı ve Türkçe çevirisi Kesmeler'e kaydedildi.");
+       setTimeout(()=>{dialog.close();GenUI?void 0:void 0;},650);
+      }catch(error){status.textContent=error.message;save.disabled=false;save.textContent="Yeniden dene";}
+     });
+    }catch(error){translationBox.textContent="Çeviri yapılamadı.";status.textContent=error.message;save.disabled=true;}
+    dialog.addEventListener("close",()=>dialog.remove(),{once:true});
+    dialog.addEventListener("close",()=>{clip.disabled=false;clip.textContent="Kesmelere gönder ve çevir";},{once:true});
    });
   }catch(err){message("Sayfa görseli açılamadı: "+err.message,true);button.textContent=button.dataset.hasTable==="true"?"Tabloyu orijinal sayfa düzeninde göster":"Orijinal sayfa görselini göster (grafik / şekil)";}
   finally{button.disabled=false;}
@@ -494,7 +510,7 @@ function renderStudyArea(articleId,title,data,annotations,pageAnnotations=[]){
   document.body.append(dialog);dialog.showModal();
   const save=dialog.querySelector("#saveClip"),translationBox=dialog.querySelector("#clipTranslation"),status=dialog.querySelector("#clipStatus");
   try{
-   const result=await get("/api/articles/"+encodeURIComponent(articleId)+"/clips/translate",{method:"POST",body:JSON.stringify({sourceText})});
+   const result=await get("/api/ai/translate",{method:"POST",body:JSON.stringify({text:sourceText})});
    translationBox.textContent=result.translation;save.disabled=false;
    save.addEventListener("click",async()=>{
     save.disabled=true;save.textContent="Kaydediliyor…";
