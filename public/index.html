@@ -33,7 +33,7 @@
     <section class="stats" aria-label="Kütüphane özeti">
       <article class="stat-card"><span>Listelenen makale</span><strong id="articleCount">0</strong></article>
       <article class="stat-card"><span>Çalışma klasörü</span><strong id="folderCount">0</strong></article>
-      <article class="stat-card"><span>Çeviri durumu</span><strong>Bağlı değil</strong></article>
+      <article class="stat-card"><span>Çeviri durumu</span><strong id="translationStatus">Kontrol ediliyor</strong></article>
     </section>
     <section class="upload-details" id="uploadDetails" hidden>
       <h2>Makale ve PDF ekle</h2>
@@ -65,7 +65,7 @@
         <p id="uploadProgress" class="upload-progress" role="status"></p>
       </form>
     </section>
-    <div id="notice" class="notice" role="status">PDF arşivi ve hesap bağlantısı etkin. OCR ve tam makale çeviri iş akışı sonraki entegrasyon aşamasındadır.</div>
+    <div id="notice" class="notice" role="status">Kütüphanen ve çalışma alanın hazır.</div>
     <section class="toolbar">
       <div class="search-wrap"><label class="sr-only" for="searchInput">Kütüphanede ara</label><input id="searchInput" type="search" placeholder="Makale adı veya dosya adı ara..."></div>
       <label class="sr-only" for="folderFilter">Klasöre göre filtrele</label><select id="folderFilter"><option value="">Tüm klasörler</option></select>
@@ -77,16 +77,16 @@
     </section>
     <section id="folderView" hidden><div class="section-title"><h2>Çalışma klasörleri</h2><button id="newFolder" class="button secondary">Klasör oluştur</button></div><div id="folderList" class="folder-grid"></div></section>
     <section id="processingView" hidden><div class="section-title"><h2>İşlem kuyruğu</h2></div><div class="empty-state"><h3>Bekleyen işlem yok</h3><p>PDF ayrıştırma ve çeviri servisi henüz bağlanmadı. Entegrasyon tamamlandığında işlemler burada izlenecek.</p></div></section>
-    <p class="disclaimer">Teknik durum: PDF arşivi D1 üzerinde etkinleştirilmiştir. D1 ücretsiz depolama sınırı geçerlidir. OCR ve tam belge çevirisi henüz tamamlanmamıştır.</p>
+    <p class="disclaimer">PDF metni çıkarma ve çeviri özellikleri kullanılabilir. Taranmış PDF dosyalarında OCR desteği henüz bulunmamaktadır.</p>
   </section>
 </main>
 <dialog id="folderDialog" class="dialog">
 <form method="dialog" id="folderForm">
 <h2>Yeni çalışma klasörü</h2><label for="folderName">Klasör adı</label><input id="folderName" maxlength="80" required placeholder="Örn. Doktora Tezi – Aronya">
-<div class="dialog-actions"><button class="button secondary" id="cancelFolder" type="button">Vazgeç</button><button class="button primary" id="saveFolder" value="save">Oluştur</button></div>
+<div class="dialog-actions"><button class="button secondary" id="cancelFolder" type="submit" formnovalidate value="cancel">Vazgeç</button><button class="button primary" id="saveFolder" value="save">Oluştur</button></div>
 </form>
 </dialog>
-<script src="/app.js?v=20261216-4" defer></script>
+<script src="/app.js?v=20261216-5" defer></script>
 <script src="/pdf-text.js" defer></script>
 </body></html>
 <!-- deployment trigger: 2026-12-15 -->
