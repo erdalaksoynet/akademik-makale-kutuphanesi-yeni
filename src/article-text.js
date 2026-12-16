@@ -84,13 +84,20 @@ export async function handleArticleText(request,env,user,url){
     try{
       const protectedSource=protectTokens(row.original_text);
       const result=await env.AI.run(MODEL,{messages:[
-        {role:"system",content:"ROL: Bilimsel yayınlarda uzman, titiz bir akademik çevirmen. GÖREV: Kaynak metnin tamamını akademik Türkçeye çevir. Özetleme, kısaltma, yeniden yazma, yorum ekleme veya kaynakta olmayan bilgi üretme. Bütün cümleleri ve paragrafları aynı sırayla koru. Cümle ortasında kesilmiş kelimeleri bağlamdan doğru birleştir. Yazar kişi adlarını, kurum adlarını, dergi adlarını, DOI ve kaynakça künyelerini aynen bırak. Atıfları, sayıları, tarihleri, yüzdeleri, değişkenleri, bilimsel sembolleri, formülleri ve birimleri değiştirme. ⟦LOCK_n⟧ koruma işaretlerini aynen döndür; bunlar çevrilmeyecek bilimsel öğelerdir. Tablo verisi ve satır/sütun sırası varsa TAB karakterlerini ve satırları koru; sayısal hücreleri değiştirme, yalnızca metin hücrelerini çevir. Başlık seviyelerini ve madde sıralarını koru. Kaynakta okunamayan bir yer varsa tahmin etme, [MANUEL KONTROL GEREKİYOR] yaz. Yalnızca çeviriyi döndür."},
+        {role:"system",content:"ROL: Bilimsel yayınlarda uzman, titiz bir akademik çevirmen. ZORUNLU ÇIKTI DİLİ: TÜRKÇE. GÖREV: Kaynak metnin tamamını akademik Türkçeye çevir. Kaynak İngilizceyse İngilizce cümleleri İngilizce bırakma; her cümleyi Türkçeye aktar. Yalnızca kişi/kurum/dergi adları, DOI, kaynakça künyeleri, uluslararası kısaltmalar, formüller ve özel isimler özgün dilinde kalabilir. Özetleme, kısaltma, yeniden yazma, yorum ekleme veya kaynakta olmayan bilgi üretme. Bütün cümleleri ve paragrafları aynı sırayla koru. Cümle ortasında kesilmiş kelimeleri bağlamdan doğru birleştir. Yazar kişi adlarını, kurum adlarını, dergi adlarını, DOI ve kaynakça künyelerini aynen bırak. Atıfları, sayıları, tarihleri, yüzdeleri, değişkenleri, bilimsel sembolleri, formülleri ve birimleri değiştirme. ⟦LOCK_n⟧ koruma işaretlerini aynen döndür; bunlar çevrilmeyecek bilimsel öğelerdir. Tablo verisi ve satır/sütun sırası varsa TAB karakterlerini ve satırları koru; sayısal hücreleri değiştirme, yalnızca metin hücrelerini çevir. Başlık seviyelerini ve madde sıralarını koru. Kaynakta okunamayan bir yer varsa tahmin etme, [MANUEL KONTROL GEREKİYOR] yaz. Yalnızca çeviriyi döndür."},
         {role:"user",content:protectedSource.text}
-      ],max_tokens:4096,temperature:0.05});
+      ],max_tokens:8192,temperature:0.05});
       const raw=modelText(result).trim();
       if(!raw)throw new Error("Çeviri modeli boş yanıt verdi.");
       const translated=restoreTokens(raw,protectedSource.pairs);
       if(row.original_text.length>350&&translated.length<Math.min(120,row.original_text.length*.22))throw new Error("Çeviri kaynak metne göre olağan dışı kısa; eksik çeviri kaydedilmedi.");
+      const normalizeForCompare=value=>String(value).toLocaleLowerCase("tr").replace(/[\\s\\p{P}\\p{N}]+/gu,"");
+      const sourceComparable=normalizeForCompare(row.original_text),translatedComparable=normalizeForCompare(translated);
+      if(sourceComparable.length>120&&translatedComparable.length>120){
+        let same=0;const sample=sourceComparable.slice(0,Math.min(sourceComparable.length,translatedComparable.length,2000));
+        for(let i=0;i<sample.length;i++)if(sample[i]===translatedComparable[i])same++;
+        if(same/sample.length>0.94)throw new Error("Model Türkçe çeviri üretmek yerine kaynak metni büyük ölçüde aynen döndürdü. Bu bölüm kaydedilmedi.");
+      }
       await db.prepare("UPDATE article_text_chunks SET translated_text=?,status='translated',error_message=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=? AND user_id=?").bind(translated,row.id,user.user_id).run();
       return out({ok:true,pageNumber:page,chunkIndex:index,translation:translated,model:MODEL});
     }catch(e){
