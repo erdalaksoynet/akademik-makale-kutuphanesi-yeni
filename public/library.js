@@ -271,8 +271,11 @@ async function openStudyArea(articleId,title,options={}){
   await extractPdf(articleId,article.original_file_id,{set textContent(value){message(value);}});
   data=await get("/api/articles/"+encodeURIComponent(articleId)+"/text/results");
  }
- const ann=await get("/api/articles/"+encodeURIComponent(articleId)+"/text/annotations");
- renderStudyArea(articleId,title,data,ann.annotations||[]);
+ const [ann,pageAnn]=await Promise.all([
+  get("/api/articles/"+encodeURIComponent(articleId)+"/text/annotations"),
+  get("/api/articles/"+encodeURIComponent(articleId)+"/text/page-annotations")
+ ]);
+ renderStudyArea(articleId,title,data,ann.annotations||[],pageAnn.annotations||[]);
  if(!options.preserveViewport) $("#translationPanel")?.scrollIntoView({behavior:"smooth",block:"start"});
 }
 function markedText(value,items,query=""){
@@ -286,7 +289,7 @@ function markedText(value,items,query=""){
  for(let i=0;i<bounds.length-1;i++){const start=bounds[i],end=bounds[i+1];if(end<=start)continue;let part=esc(value.slice(start,end));const ann=spans.find(s=>s.kind==="annotation"&&s.start<=start&&s.end>=end),hit=spans.some(s=>s.kind==="search"&&s.start<=start&&s.end>=end);if(hit)part='<mark class="study-search-hit">'+part+'</mark>';if(ann)part='<mark class="study-highlight" data-color="'+esc(ann.item.color||"yellow")+'" data-annotation="'+esc(ann.item.id)+'">'+part+'</mark>';html+=part;}
  return html;
 }
-function renderStudyArea(articleId,title,data,annotations){
+function renderStudyArea(articleId,title,data,annotations,pageAnnotations=[]){
  let panel=$("#translationPanel");if(!panel){panel=document.createElement("section");panel.id="translationPanel";panel.className="translation-panel study-panel";$("#libraryRecords").before(panel);}
  const oldNav=panel.querySelector("#articlePageNav");if(oldNav?._cleanup)oldNav._cleanup();
  const chunks=data.chunks||[];
@@ -348,11 +351,111 @@ function renderStudyArea(articleId,title,data,annotations){
    pdfjs.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
    const pdf=await pdfjs.getDocument({data:await response.arrayBuffer()}).promise,page=await pdf.getPage(pageNumber),viewport=page.getViewport({scale:2});
    const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");canvas.width=viewport.width;canvas.height=viewport.height;
-   await page.render({canvasContext:ctx,viewport}).promise;box.replaceChildren(canvas);box.hidden=false;button.textContent="Orijinal sayfayı gizle";
+   await page.render({canvasContext:ctx,viewport}).promise;
+   const stage=document.createElement("div");stage.className="pdf-annotation-stage";
+   stage.style.aspectRatio=viewport.width+"/"+viewport.height;
+   canvas.className="pdf-page-canvas";stage.append(canvas);
+   const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+   svg.setAttribute("viewBox","0 0 "+viewport.width+" "+viewport.height);svg.setAttribute("preserveAspectRatio","none");svg.classList.add("pdf-annotation-overlay");
+   const colors={yellow:"#ffe66d",blue:"#83d5ff",pink:"#ff9fbe"};
+   const saved=pageAnnotations.filter(item=>Number(item.page_number)===pageNumber);
+   for(const item of saved){
+    const rect=document.createElementNS(svg.namespaceURI,"rect");
+    rect.setAttribute("x",item.x*viewport.width);rect.setAttribute("y",item.y*viewport.height);
+    rect.setAttribute("width",item.width*viewport.width);rect.setAttribute("height",item.height*viewport.height);
+    rect.setAttribute("fill",colors[item.color]||colors.yellow);rect.setAttribute("fill-opacity",".42");
+    rect.setAttribute("stroke",colors[item.color]||colors.yellow);rect.setAttribute("stroke-width","2");
+    rect.dataset.savedAnnotation=item.id;rect.setAttribute("aria-label",item.selected_text);
+    const titleNode=document.createElementNS(svg.namespaceURI,"title");titleNode.textContent=item.selected_text;rect.append(titleNode);svg.append(rect);
+   }
+   stage.append(svg);
+   const tools=document.createElement("div");tools.className="pdf-selection-tools";
+   tools.innerHTML='<span class="pdf-selection-help">Metni işaretlemek için sayfa üzerinde sürükleyerek alan seçin.</span><span class="pdf-selection-preview" aria-live="polite"></span><div class="pdf-selection-actions"><button type="button" class="button secondary pdf-highlight-area" disabled>Seçili alanı fosforla</button><button type="button" class="button primary pdf-clip-area" disabled>Kesmelere gönder ve çevir</button></div>';
+   box.replaceChildren(stage,tools);box.hidden=false;
+   button.textContent="Orijinal sayfayı gizle";
+   const preview=tools.querySelector(".pdf-selection-preview"),highlight=tools.querySelector(".pdf-highlight-area"),clip=tools.querySelector(".pdf-clip-area");
+   let activeRect=null,dragStart=null,selectedText="",busy=false;
+   const svgPoint=event=>{const point=svg.createSVGPoint();point.x=event.clientX;point.y=event.clientY;return point.matrixTransform(svg.getScreenCTM().inverse());};
+   const setRect=(rect,x1,y1,x2,y2)=>{
+    rect.setAttribute("x",Math.min(x1,x2));rect.setAttribute("y",Math.min(y1,y2));
+    rect.setAttribute("width",Math.abs(x2-x1));rect.setAttribute("height",Math.abs(y2-y1));
+   };
+   const extractSelectedText=async(rect)=>{
+    const content=await page.getTextContent(),hits=[];
+    for(const item of content.items){
+     if(!item.str||!item.str.trim())continue;
+     const tx=Number(item.transform?.[4]||0),ty=Number(item.transform?.[5]||0);
+     const boxPoints=viewport.convertToViewportRectangle([tx,ty,tx+Number(item.width||0),ty+Number(item.height||10)]);
+     const left=Math.min(boxPoints[0],boxPoints[2]),right=Math.max(boxPoints[0],boxPoints[2]);
+     const top=Math.min(boxPoints[1],boxPoints[3]),bottom=Math.max(boxPoints[1],boxPoints[3]);
+     const intersects=right>=Number(rect.getAttribute("x"))&&left<=Number(rect.getAttribute("x"))+Number(rect.getAttribute("width"))&&bottom>=Number(rect.getAttribute("y"))&&top<=Number(rect.getAttribute("y"))+Number(rect.getAttribute("height"));
+     if(intersects)hits.push({text:item.str,x:left,y:top,height:Math.max(1,bottom-top)});
+    }
+    hits.sort((a,b)=>Math.abs(a.y-b.y)>Math.max(a.height,b.height)*.55?a.y-b.y:a.x-b.x);
+    const lines=[];
+    for(const hit of hits){
+     let line=lines.find(item=>Math.abs(item.y-hit.y)<=Math.max(item.height,hit.height)*.55);
+     if(!line){line={y:hit.y,height:hit.height,parts:[]};lines.push(line);}
+     line.parts.push(hit);
+    }
+    lines.sort((a,b)=>a.y-b.y);
+    return lines.map(line=>line.parts.sort((a,b)=>a.x-b.x).map(item=>item.text).join(" ").replace(/\\s+/g," ").trim()).filter(Boolean).join("\\n").trim();
+   };
+   const clearSelection=()=>{if(activeRect){activeRect.remove();activeRect=null;}selectedText="";preview.textContent="";highlight.disabled=true;clip.disabled=true;};
+   svg.addEventListener("pointerdown",event=>{
+    if(busy)return;
+    const point=svgPoint(event);dragStart=point;
+    activeRect=document.createElementNS(svg.namespaceURI,"rect");
+    activeRect.setAttribute("fill",colors[activeHighlightColor]||colors.yellow);activeRect.setAttribute("fill-opacity",".35");
+    activeRect.setAttribute("stroke",colors[activeHighlightColor]||colors.yellow);activeRect.setAttribute("stroke-width","2");
+    activeRect.setAttribute("stroke-dasharray","7 4");activeRect.classList.add("pdf-current-selection");svg.append(activeRect);
+    svg.setPointerCapture(event.pointerId);setRect(activeRect,point.x,point.y,point.x,point.y);
+   });
+   svg.addEventListener("pointermove",event=>{
+    if(!dragStart||!activeRect)return;const point=svgPoint(event);setRect(activeRect,dragStart.x,dragStart.y,point.x,point.y);
+   });
+   svg.addEventListener("pointerup",async event=>{
+    if(!dragStart||!activeRect)return;
+    const point=svgPoint(event);setRect(activeRect,dragStart.x,dragStart.y,point.x,point.y);dragStart=null;
+    const rect={x:Number(activeRect.getAttribute("x")),y:Number(activeRect.getAttribute("y")),width:Number(activeRect.getAttribute("width")),height:Number(activeRect.getAttribute("height"))};
+    if(rect.width<8||rect.height<5){clearSelection();return;}
+    try{
+     selectedText=await extractSelectedText(rect);
+     if(!selectedText){preview.textContent="Bu alanda seçilebilir PDF metni bulunamadı. Bu sayfa taranmış görüntü olabilir.";highlight.disabled=true;clip.disabled=true;return;}
+     preview.textContent=selectedText.length>260?selectedText.slice(0,260)+"…":selectedText;
+     highlight.disabled=false;clip.disabled=false;
+    }catch(error){preview.textContent="Metin alınamadı: "+error.message;}
+   });
+   highlight.addEventListener("click",async()=>{
+    if(!selectedText||!activeRect||busy)return;busy=true;highlight.disabled=true;clip.disabled=true;
+    try{
+     const x=Number(activeRect.getAttribute("x"))/viewport.width,y=Number(activeRect.getAttribute("y"))/viewport.height;
+     const width=Number(activeRect.getAttribute("width"))/viewport.width,height=Number(activeRect.getAttribute("height"))/viewport.height;
+     const result=await get("/api/articles/"+encodeURIComponent(articleId)+"/text/page-annotations",{method:"POST",body:JSON.stringify({pageNumber,x,y,width,height,selectedText,color:activeHighlightColor})});
+     pageAnnotations.push({id:result.id,page_number:pageNumber,x,y,width,height,selected_text:selectedText,color:activeHighlightColor});
+     activeRect.removeAttribute("stroke-dasharray");activeRect.dataset.savedAnnotation=result.id;
+     preview.textContent="Fosforlama kaydedildi.";
+     message("Orijinal PDF sayfasındaki işaretleme kaydedildi.");
+     activeRect=null;selectedText="";highlight.disabled=true;clip.disabled=true;
+    }catch(error){message("Fosforlama kaydedilemedi: "+error.message,true);highlight.disabled=false;clip.disabled=false;}
+    finally{busy=false;}
+   });
+   clip.addEventListener("click",async()=>{
+    if(!selectedText||busy)return;busy=true;highlight.disabled=true;clip.disabled=true;clip.textContent="Çevriliyor…";
+    try{
+     const translated=await get("/api/articles/"+encodeURIComponent(articleId)+"/clips/translate",{method:"POST",body:JSON.stringify({sourceText:selectedText})});
+     const pageChunk=chunks.find(chunk=>Number(chunk.page_number)===pageNumber);
+     await get("/api/clips",{method:"POST",body:JSON.stringify({articleId,sourceText:selectedText,translatedText:translated.translation,sourceVariant:"original",pageNumber,chunkIndex:Number(pageChunk?.chunk_index||0)})});
+     preview.textContent="Kaydedildi. Türkçe çevirisi Kesmeler'e eklendi.";
+     message("Seçilen PDF alanı ve Türkçe çevirisi Kesmeler'e kaydedildi.");
+     clearSelection();clip.textContent="Kesmelere gönder ve çevir";
+    }catch(error){message("Kesme kaydedilemedi: "+error.message,true);clip.textContent="Yeniden dene";highlight.disabled=false;clip.disabled=false;}
+    finally{busy=false;}
+   });
   }catch(err){message("Sayfa görseli açılamadı: "+err.message,true);button.textContent=button.dataset.hasTable==="true"?"Tabloyu orijinal sayfa düzeninde göster":"Orijinal sayfa görselini göster (grafik / şekil)";}
   finally{button.disabled=false;}
  }));
- $("#closeTranslation").addEventListener("click",()=>{const nav=$("#articlePageNav");if(nav?._cleanup)nav._cleanup();panel.remove();});
+  $("#closeTranslation").addEventListener("click",()=>{const nav=$("#articlePageNav");if(nav?._cleanup)nav._cleanup();panel.remove();});
  panel.querySelectorAll(".show-page-graphic[data-has-table=\"true\"]").forEach(button=>button.click());
  const searchInput=$("#articleFullTextSearch"),searchCount=$("#articleSearchCount"),searchResults=$("#articleSearchResults");
  const runArticleSearch=()=>{
