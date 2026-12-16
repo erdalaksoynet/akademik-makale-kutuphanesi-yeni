@@ -16,3 +16,19 @@
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&toggle.getAttribute("aria-expanded")==="true")closeMenu();});
  menu.addEventListener("keydown",e=>{if(e.key!=="Tab")return;const focusables=[...menu.querySelectorAll("a,button")].filter(el=>!el.disabled);if(!focusables.length)return;const first=focusables[0],last=focusables[focusables.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}});
 })();
+
+/* Check for a new PWA build whenever any app page is opened. */
+if("serviceWorker" in navigator){
+ navigator.serviceWorker.addEventListener("controllerchange",()=>{
+  if(sessionStorage.getItem("akademik-sw-reloaded")==="1")return;
+  sessionStorage.setItem("akademik-sw-reloaded","1");
+  location.reload();
+ });
+ addEventListener("load",async()=>{
+  if(sessionStorage.getItem("akademik-sw-reloaded")==="1")sessionStorage.removeItem("akademik-sw-reloaded");
+  try{
+   const registration=await navigator.serviceWorker.register("/sw.js?v=20261216-22",{updateViaCache:"none"});
+   await registration.update();
+  }catch(error){console.error("Uygulama güncellemesi kontrol edilemedi:",error);}
+ });
+}
