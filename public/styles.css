@@ -262,3 +262,14 @@ body.site-menu-open{overflow:hidden}
 .article-search-result strong{white-space:nowrap;color:#17636a}
 .study-search-hit{background:#ffbd59;color:#202f35;border-radius:2px;padding:0 .03em}
 @media(max-width:560px){.article-search-row{align-items:stretch;flex-direction:column}.article-search-row button{width:100%}.article-search{padding:12px}}
+
+/* Makale bolumlerini belirgin ve anlasilir sekilde ayirma */
+.article-section-heading{display:flex;align-items:center;gap:12px;margin:28px 0 12px;padding:11px 15px;border-left:4px solid #17636a;border-radius:8px;background:#edf3f4;color:#193744;font-size:1.02rem;font-weight:800}
+.article-section-heading:first-child{margin-top:18px}
+.translation-unit{margin-bottom:22px}
+.translation-unit>h3{margin:0 0 10px;padding:0 0 8px;border-bottom:1px solid #e0e7e9;color:#536b75;font-size:.88rem;font-weight:650}
+.original-text-section{background:#fff;border:1px solid #d8e1e3;border-radius:12px;padding:16px}
+.original-text-section h4{margin:0 0 10px;color:#193744;font-size:.95rem}
+.show-page-graphic{margin:10px 0 0}
+.page-graphic{margin-top:8px;background:#f6f8f8}
+.page-graphic canvas{width:100%;height:auto;display:block}
