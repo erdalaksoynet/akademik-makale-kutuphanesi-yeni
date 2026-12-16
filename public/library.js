@@ -240,7 +240,7 @@ async function extractPdf(articleId,fileId,progress){
   const pageChunks=built.chunks;
   if(pageChunks.length){
    if(tableGroups.length||hasTableCaption)pageChunks[0].structured={tablesDetected:true,graphicsPage:p,tableDetection:hasTableCaption?"caption":"layout"};
-   for(const chunk of pageChunks)chunk.structured={...(chunk.structured||{}),parserVersion:4,section:chunk.section};
+   for(const chunk of pageChunks)chunk.structured={...(chunk.structured||{}),parserVersion:5,section:chunk.section};
    all.push(...pageChunks);
   }
  }
@@ -252,7 +252,7 @@ async function extractPdf(articleId,fileId,progress){
 }
 async function openStudyArea(articleId,title,options={}){
  let data=await get("/api/articles/"+encodeURIComponent(articleId)+"/text/results");
- const needsReprocess=data.chunks?.length&&data.chunks.some(chunk=>{try{return JSON.parse(chunk.structured_json||"{}").parserVersion!==4;}catch{return true;}});
+ const needsReprocess=data.chunks?.length&&data.chunks.some(chunk=>{try{return JSON.parse(chunk.structured_json||"{}").parserVersion!==5;}catch{return true;}});
  if(needsReprocess){
   const article=articles.find(item=>item.id===articleId);
   if(!article?.original_file_id)throw new Error("Bu makalenin orijinal PDF dosyası bulunamadı; metin yeniden işlenemedi.");
