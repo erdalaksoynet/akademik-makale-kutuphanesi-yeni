@@ -78,21 +78,47 @@ function makeParagraphs(lines){
  if(current.length)paragraphs.push(current.join(" "));
  return paragraphs.map(p=>p.replace(/\s+/g," ").trim()).filter(Boolean);
 }
+function splitSectionHeadingLine(value){
+ const raw=String(value||"").replace(/\\s+/g," ").trim();
+ if(!raw)return null;
+ const direct=classifySectionHeading(raw);
+ if(direct)return {heading:direct,text:raw};
+ const labels=[
+  ["abstract","abstract|summary|özet"],
+  ["objective","aim|objective|purpose|objectives|amaç|çalışmanın amacı|araştırmanın amacı"],
+  ["introduction","introduction|background|giriş"],
+  ["literature","literature review|related work|review of literature|literatür taraması|ilgili çalışmalar"],
+  ["method","materials? and methods?|methods?|methodology|study design|research design|yöntem|gereç ve yöntem|materyal ve yöntem"],
+  ["results","results?|findings?|bulgular|sonuçlar"],
+  ["discussion","discussion|discussion of results|tartışma|bulguların tartışılması"],
+  ["conclusion","conclusions?|concluding remarks|sonuç ve öneriler|sonuç"],
+  ["references","references|bibliography|works cited|kaynakça|kaynaklar"],
+  ["appendix","appendix|appendices|supplementary material|ekler|ek"]
+ ];
+ for(const [key,names] of labels){
+  const match=raw.match(new RegExp("^(?:\\d+(?:\\.\\d+)*[.)]?\\s*)?("+names+")(?:\\s*[:：.\\u2013\\u2014\\-]\\s*|\\s{2,})(.+)$","i"));
+  if(match){
+   const section=SECTION_LABELS.find(item=>item.key===key);
+   if(section)return {heading:{key:section.key,label:section.label,title:match[1]},text:match[1]+": "+match[2].trim()};
+  }
+ }
+ return null;
+}
 function makeSectionAwareParagraphs(lines){
  const heights=lines.map(line=>line.height).sort((a,b)=>a-b);
  const median=heights[Math.floor(heights.length/2)]||10;
  const entries=[];let bodyLines=[];
  const flush=()=>{
   if(!bodyLines.length)return;
-  const text=bodyLines.map(line=>line.text).join(" ").replace(/\s+/g," ").trim();
+  const text=bodyLines.map(line=>line.text).join(" ").replace(/\\s+/g," ").trim();
   if(text)entries.push({text,heading:null});
   bodyLines=[];
  };
  for(const line of lines){
-  const text=String(line.text||"").replace(/\s+/g," ").trim();
+  const text=String(line.text||"").replace(/\\s+/g," ").trim();
   if(!text)continue;
-  const heading=classifySectionHeading(text);
-  if(heading){flush();entries.push({text,heading});continue;}
+  const split=splitSectionHeadingLine(text);
+  if(split){flush();entries.push({text:split.text,heading:split.heading});continue;}
   const previous=bodyLines[bodyLines.length-1];
   if(previous&&Math.abs(previous.y-line.y)>median*1.9)flush();
   bodyLines.push(line);
