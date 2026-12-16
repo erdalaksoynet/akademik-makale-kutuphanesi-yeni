@@ -299,11 +299,16 @@ function renderStudyArea(articleId,title,data,annotations){
 
 }
 $("#libraryRecords").addEventListener("click",async e=>{
- const fileId=e.target.dataset.download;
+ const target=e.target instanceof Element?e.target:null;
+ if(!target)return;
+ const downloadButton=target.closest("[data-download]");
+ const studyButton=target.closest("[data-open-study]");
+ const deleteButton=target.closest("[data-delete]");
+ const fileId=downloadButton?.dataset.download;
  if(fileId){try{const r=await fetch("/api/files/"+encodeURIComponent(fileId),{credentials:"same-origin",cache:"no-store"});if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.error||"PDF indirilemedi.");}const blob=await r.blob(),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="makale.pdf";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(err){message(err.message,true);}return;}
- const studyId=e.target.dataset.openStudy;
- if(studyId){const article=articles.find(a=>a.id===studyId);if(article)try{await openStudyArea(studyId,article.title);}catch(err){message(err.message,true);}return;}
- const id=e.target.dataset.delete;if(!id)return;if(!confirm("Bu makaleyi ve saklanan PDF dosyasını silmek istiyor musun?"))return;
+ const studyId=studyButton?.dataset.openStudy;
+ if(studyId){const article=articles.find(a=>a.id===studyId);if(article){studyButton.disabled=true;const label=studyButton.querySelector("span"),oldLabel=label?.textContent;if(label)label.textContent="Açılıyor…";message("Çalışma alanı hazırlanıyor…");try{await openStudyArea(studyId,article.title);}catch(err){message("Çalışma alanı açılamadı: "+err.message,true);}finally{studyButton.disabled=false;if(label)label.textContent=oldLabel||"Çalışma alanı";}}return;}
+ const id=deleteButton?.dataset.delete;if(!id)return;if(!confirm("Bu makaleyi ve saklanan PDF dosyasını silmek istiyor musun?"))return;
  try{await get("/api/articles/"+encodeURIComponent(id),{method:"DELETE"});await init();}catch(err){message(err.message,true);}
 });
 init();
