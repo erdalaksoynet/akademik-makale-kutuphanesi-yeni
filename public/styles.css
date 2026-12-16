@@ -273,3 +273,17 @@ body.site-menu-open{overflow:hidden}
 .show-page-graphic{margin:10px 0 0}
 .page-graphic{margin-top:8px;background:#f6f8f8}
 .page-graphic canvas{width:100%;height:auto;display:block}
+
+
+/* Orijinal PDF sayfası üzerinde alan seçme ve fosforlama */
+.pdf-annotation-stage{position:relative;width:100%;max-width:100%;margin:0 auto;background:#fff;line-height:0;touch-action:pan-y}
+.pdf-page-canvas{display:block;width:100%;height:auto}
+.pdf-annotation-overlay{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.pdf-annotation-overlay rect{pointer-events:all}
+.pdf-selection-tools{display:grid;gap:9px;padding:12px;margin-top:10px;background:#f4f7f7;border:1px solid var(--line);border-radius:10px;line-height:1.5}
+.pdf-selection-help{font-size:.88rem;color:var(--muted)}
+.pdf-selection-preview{display:block;min-height:1.4em;max-height:110px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);font-size:.9rem}
+.pdf-selection-actions{display:flex;gap:9px;flex-wrap:wrap}
+.pdf-selection-actions .button{font-size:.88rem;padding:9px 12px}
+.pdf-selection-actions .button:disabled{opacity:.48;cursor:not-allowed}
+@media(max-width:600px){.pdf-selection-actions{display:grid;grid-template-columns:1fr}.pdf-selection-actions .button{width:100%}}
