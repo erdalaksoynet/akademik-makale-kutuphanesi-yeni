@@ -248,3 +248,17 @@ body.site-menu-open{overflow:hidden}
 .quality-grid span{font-size:.78rem;color:#5d7078}
 .quality-grid strong{font-size:1.18rem;color:#193744}
 .translation-quality p{margin:12px 0 0;font-size:.83rem;line-height:1.55;color:#586b72}
+
+/* İngilizce tek sütunlu makale okuma ve tam metin arama */
+.original-text-section{display:block;min-width:0;padding:16px;background:#fff;border:1px solid var(--line);border-radius:12px}
+.original-text-section h4{margin:0 0 12px;color:var(--ink)}
+.article-search{margin:16px 0;padding:15px 17px;border:1px solid var(--line);border-radius:12px;background:#f7f9f9}
+.article-search>label{display:block;margin-bottom:8px;font-weight:750;color:#203b47}
+.article-search-row{display:flex;gap:9px;align-items:center}
+.article-search-row input{flex:1;min-width:0;padding:12px 14px;border:1px solid #c7d3d6;border-radius:9px;background:#fff;color:#203b47;font:inherit}
+#articleSearchCount{margin:8px 0 0;color:#60737a;font-size:.9rem}
+.article-search-results{display:grid;gap:6px;margin-top:8px;max-height:230px;overflow:auto}
+.article-search-result{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:9px 11px;border:1px solid #e0e7e8;border-radius:8px;background:#fff;color:#314a55;cursor:pointer}
+.article-search-result strong{white-space:nowrap;color:#17636a}
+.study-search-hit{background:#ffbd59;color:#202f35;border-radius:2px;padding:0 .03em}
+@media(max-width:560px){.article-search-row{align-items:stretch;flex-direction:column}.article-search-row button{width:100%}.article-search{padding:12px}}
