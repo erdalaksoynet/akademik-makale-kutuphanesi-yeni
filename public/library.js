@@ -78,6 +78,28 @@ function makeParagraphs(lines){
  if(current.length)paragraphs.push(current.join(" "));
  return paragraphs.map(p=>p.replace(/\s+/g," ").trim()).filter(Boolean);
 }
+function makeSectionAwareParagraphs(lines){
+ const heights=lines.map(line=>line.height).sort((a,b)=>a-b);
+ const median=heights[Math.floor(heights.length/2)]||10;
+ const entries=[];let bodyLines=[];
+ const flush=()=>{
+  if(!bodyLines.length)return;
+  const text=bodyLines.map(line=>line.text).join(" ").replace(/\s+/g," ").trim();
+  if(text)entries.push({text,heading:null});
+  bodyLines=[];
+ };
+ for(const line of lines){
+  const text=String(line.text||"").replace(/\s+/g," ").trim();
+  if(!text)continue;
+  const heading=classifySectionHeading(text);
+  if(heading){flush();entries.push({text,heading});continue;}
+  const previous=bodyLines[bodyLines.length-1];
+  if(previous&&Math.abs(previous.y-line.y)>median*1.9)flush();
+  bodyLines.push(line);
+ }
+ flush();
+ return entries;
+}
 function detectTableGroups(lines){
  const groups=[];let run=[];
  const flush=()=>{
@@ -158,8 +180,7 @@ async function extractPdf(articleId,fileId,progress){
   const page=await pdf.getPage(p),content=await page.getTextContent({includeMarkedContent:true});
   const lines=pageLines(content);
   const tableGroups=detectTableGroups(lines);
-  const paragraphs=makeParagraphs(lines);
-  const structuredParagraphs=paragraphs.map(text=>({text,heading:classifySectionHeading(text)}));
+  const structuredParagraphs=makeSectionAwareParagraphs(lines);
   if(structuredParagraphs.some(entry=>entry.heading?.key==="references"))referencesStarted=true;
   const built=chunkParagraphs(structuredParagraphs,p,activeSection);
   activeSection=built.activeSection;
