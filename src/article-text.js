@@ -180,7 +180,7 @@ export async function handleArticleText(request,env,user,url){
     const data=await request.json().catch(()=>null);
     const page=Number(data?.pageNumber),x=Number(data?.x),y=Number(data?.y),width=Number(data?.width),height=Number(data?.height);
     const selected=String(data?.selectedText||"").trim();
-    if(!Number.isInteger(page)||page<1||!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(width)||!Number.isFinite(height)||x<0||y<0||width<=0||height<=0||x+width>1.001||y+height>1.001||!selected||selected.length>8000)return out({error:"PDF sayfasındaki işaretleme alanı geçersiz."},400);
+    if(!Number.isInteger(page)||page<1||!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(width)||!Number.isFinite(height)||x<0||y<0||width<=0||height<=0||x+width>1.001||y+height>1.001||selected.length>8000)return out({error:"PDF sayfasındaki işaretleme alanı geçersiz."},400);
     const color=["yellow","pink","blue"].includes(data?.color)?data.color:"yellow";
     const annotationId=makeId();
     await db.prepare("INSERT INTO article_page_annotations(id,article_id,user_id,page_number,x,y,width,height,selected_text,color) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(annotationId,articleId,user.user_id,page,x,y,width,height,selected,color).run();
