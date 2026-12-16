@@ -7,13 +7,13 @@ function showAuth(){let el=$("#authPanel");if(!el){el=document.createElement("se
 function hideAuth(){const el=$("#authPanel");if(el)el.hidden=true;document.body.classList.remove("auth-required");}
 async function login(e){e.preventDefault();try{await api("/api/auth/login",{method:"POST",body:JSON.stringify({email:$("#authEmail").value,password:$("#authPassword").value})});await start();}catch(err){$("#authMessage").textContent=err.message;}}
 async function register(){const name=$("#authName");name.parentElement.hidden=false;try{await api("/api/auth/register",{method:"POST",body:JSON.stringify({email:$("#authEmail").value,password:$("#authPassword").value,fullName:name.value})});await start();}catch(err){$("#authMessage").textContent=err.message;}}
-async function load(){const f=await api("/api/folders?refresh="+Date.now());if(!Array.isArray(f.folders))throw new Error("Klasör listesi sunucudan beklenen biçimde alınamadı.");state.folders=f.folders;render();return {folderCount:state.folders.length};}
+async function load(){const [f,ar]=await Promise.all([api("/api/folders?refresh="+Date.now()),api("/api/articles?refresh="+Date.now())]);if(!Array.isArray(f.folders)||!Array.isArray(ar.articles))throw new Error("Kütüphane bilgileri alınamadı.");state.folders=f.folders;state.articles=ar.articles;render();return {folderCount:state.folders.length,articleCount:state.articles.length};}
 function render(){
-  const count=$("#folderCount"); if(count) count.textContent=state.folders.length;
+  const count=$("#folderCount"); if(count) count.textContent=state.folders.length;const articleCount=$("#articleCount");if(articleCount)articleCount.textContent=state.articles.length;
   const folderList=$("#folderList");
   if(folderList) folderList.innerHTML=state.folders.length?state.folders.map(f=>`<article class="folder-card"><h3>${esc(f.name)}</h3><p>Çalışma klasörü</p><button class="remove-button" data-folder-delete="${esc(f.id)}">Sil</button></article>`).join(""):'<div class="empty-state"><h3>Henüz klasör yok</h3></div>';
 }
-async function start(){const check=await api("/api/health");if(!check.databaseConnected||!check.writeVerified)throw new Error(check.error||"D1 bağlantısı veya yazma testi başarısız.");const me=await api("/api/auth/me");state.user=me.user;hideAuth();try{const result=await load();notice("D1 bağlantısı doğrulandı. "+result.folderCount+" çalışma klasörü yüklendi. Makale kayıtları ayrı sayfada görüntülenir.");const requestedView=new URLSearchParams(location.search).get("view");if(requestedView==="folders"||requestedView==="processing"){document.querySelector(`[data-view="${requestedView}"]`)?.click();}}catch(err){notice("Kütüphane kayıtları alınamadı: "+err.message,true);}}
+async function start(){const check=await api("/api/health");if(!check.databaseConnected||!check.writeVerified)throw new Error(check.error||"D1 bağlantısı veya yazma testi başarısız.");const me=await api("/api/auth/me");state.user=me.user;hideAuth();try{const result=await load();notice(result.articleCount+" makale ve "+result.folderCount+" çalışma klasörü yüklendi.");const translationStatus=$("#translationStatus");if(translationStatus)translationStatus.textContent=check.aiConfigured?"Hazır":"Şu anda kullanılamıyor";const requestedView=new URLSearchParams(location.search).get("view");if(requestedView==="folders"||requestedView==="processing"){document.querySelector(`[data-view="${requestedView}"]`)?.click();}}catch(err){notice("Kütüphane kayıtları alınamadı: "+err.message,true);}}
 let selectedPdfFile=null;
 const openArticleForm=$("#openArticleForm"),uploadDetails=$("#uploadDetails");
 openArticleForm?.addEventListener("click",()=>{const opening=uploadDetails.hidden;uploadDetails.hidden=!opening;openArticleForm.setAttribute("aria-expanded",String(opening));openArticleForm.textContent=opening?"Formu kapat":"Makale ekle";if(opening)uploadDetails.scrollIntoView({behavior:"smooth",block:"start"});});
@@ -40,7 +40,7 @@ $("#articleUploadForm").addEventListener("submit",async e=>{
   const uploadForm=e.currentTarget;
   if(!selectedPdfFile){notice("Önce PDF dosyası seçin.",true);return;}
   const button=$("#saveArticleUpload");button.disabled=true;button.textContent="PDF ve bilgiler kaydediliyor…";
-  $("#uploadProgress").textContent="Dosya güvenli bağlantıyla D1 arşivine gönderiliyor. Lütfen sayfayı kapatmayın.";
+  $("#uploadProgress").textContent="Makale ve PDF güvenli biçimde kaydediliyor. Lütfen sayfayı kapatmayın.";
   try{
     const form=new FormData(e.currentTarget);form.set("pdf",selectedPdfFile);
     const response=await fetch("/api/articles/upload",{method:"POST",credentials:"same-origin",body:form});
@@ -49,13 +49,13 @@ $("#articleUploadForm").addEventListener("submit",async e=>{
     uploadForm.reset();selectedPdfFile=null;$("#selectedPdf").hidden=true;
     $("#pdfSelectionStatus").textContent="Henüz PDF seçilmedi.";
     $("#uploadProgress").textContent="";
-    await load();notice("Makale bilgileri ve PDF D1 veritabanına kaydedildi.");
+    await load();notice("Makale ve PDF başarıyla kaydedildi.");
   }catch(err){$("#uploadProgress").textContent=err.message;notice(err.message,true);}
   finally{button.disabled=!selectedPdfFile;button.textContent="Makale bilgilerini ve PDF'yi kaydet";}
 });
 
 function openFolder(){const d=$("#folderDialog");d.showModal();$("#folderName").focus();}
-$("#cancelFolder").addEventListener("click",()=>$("#folderDialog").close());
+$("#cancelFolder").addEventListener("click",()=>$("#folderDialog").close("cancel"));
 $("#newFolder").addEventListener("click",openFolder);$("#newFolderTop").addEventListener("click",openFolder);
 $("#folderForm").addEventListener("submit",async e=>{if(e.submitter?.value!=="save")return;e.preventDefault();try{await api("/api/folders",{method:"POST",body:JSON.stringify({name:$("#folderName").value.trim()})});$("#folderName").value="";$("#folderDialog").close();await load();notice("Klasör oluşturuldu.");}catch(err){notice(err.message,true);}});
 $("#folderList").addEventListener("click",async e=>{const id=e.target.dataset.folderDelete;if(!id)return;if(!confirm("Klasör silinsin mi?"))return;try{await api("/api/folders?id="+encodeURIComponent(id),{method:"DELETE"});await load();}catch(err){notice(err.message,true);}});
