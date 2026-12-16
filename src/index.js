@@ -131,7 +131,7 @@ async function api(request,env) {
     await ensureClipsTable();
     const data=await bodyJSON(request),articleId=String(data?.articleId||"");
     const source=String(data?.sourceText||"").trim(),translated=String(data?.translatedText||"").trim();
-    if(!articleId||!source||!translated||source.length>8000||translated.length>16000)return json({error:"Kesme için kaynak ve Türkçe metin gerekli; kaynak metin en fazla 8.000 karakter olabilir."},400);
+    if(!articleId||!source||!translated||source.length>40000||translated.length>80000)return json({error:"Kesme için kaynak ve Türkçe metin gerekli; kaynak metin en fazla 40.000, çeviri en fazla 80.000 karakter olabilir."},400);
     const article=await env.DB.prepare("SELECT id,title,authors,journal,publication_year,doi FROM articles WHERE id=? AND user_id=?").bind(articleId,user.user_id).first();
     if(!article)return json({error:"Makale bulunamadı veya erişim izniniz yok."},404);
     const clipId=id(),page=Number(data.pageNumber),chunk=Number(data.chunkIndex);
