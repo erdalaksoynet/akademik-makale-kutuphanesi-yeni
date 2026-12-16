@@ -61,7 +61,7 @@ export async function handleArticleText(request,env,user,url){
       for(const annotation of annotations){
         const selected=String(annotation.selected_text||"");
         if(!selected)continue;
-        const candidates=normalized.filter(item=>item.page===Number(annotation.page_number)&&item.text_variant!=="translated"&&item.text.includes(selected));
+        const candidates=normalized.filter(item=>item.page===Number(annotation.page_number)&&item.text.includes(selected));
         candidates.sort((a,b)=>Math.abs(a.index-Number(annotation.chunk_index))-Math.abs(b.index-Number(annotation.chunk_index)));
         const target=candidates[0];
         if(target){
