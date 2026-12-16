@@ -316,7 +316,7 @@ function renderStudyArea(articleId,title,data,annotations,pageAnnotations=[]){
   const hasTable=Boolean(structured.tablesDetected);
   const firstGraphicForPage=!renderedGraphicPages.has(Number(c.page_number));
   renderedGraphicPages.add(Number(c.page_number));
-  const graphButton=firstGraphicForPage?'<button class="button secondary show-page-graphic" data-graphic-page="'+c.page_number+'" data-has-table="'+(hasTable?'true':'false')+'">'+(hasTable?'Tabloyu orijinal sayfa düzeninde göster':'Orijinal sayfa görselini göster (grafik / şekil)')+'</button><div class="page-graphic" id="graphic-'+c.page_number+'" hidden></div>':"";
+  const graphButton=firstGraphicForPage?'<button class="button secondary show-page-graphic" data-graphic-page="'+c.page_number+'" data-has-table="'+(hasTable?'true':'false')+'">'+(hasTable?'Orijinal tablo sayfasında işaretle':'Orijinal PDF sayfasında işaretle')+'</button><div class="page-graphic" id="graphic-'+c.page_number+'" hidden></div>':"";
   return sectionHeader+'<article class="translation-unit" data-page="'+c.page_number+'"><h3>Sayfa '+c.page_number+' · '+esc(section.label||"Makale metni")+'</h3><section class="original-text-section"><h4>İngilizce metin</h4><div class="study-text" data-page="'+c.page_number+'" data-chunk="'+c.chunk_index+'" data-variant="original">'+markedText(c.original_text,original)+'</div></section>'+graphButton+'</article>';
  }).join("");
  })():'<div class="empty-state"><h3>Henüz kaydedilmiş metin yok</h3><p>PDF metnini bir kez çıkarıp kaydedebilirsin. Çeviri zorunlu değil.</p><button class="button primary" id="extractAndSave">PDF’den metni çıkar ve kaydet</button></div>')+
@@ -342,7 +342,7 @@ function renderStudyArea(articleId,title,data,annotations,pageAnnotations=[]){
  }
  panel.querySelectorAll(".show-page-graphic").forEach(button=>button.addEventListener("click",async()=>{
   const pageNumber=Number(button.dataset.graphicPage),box=$("#graphic-"+pageNumber);
-  if(!box.hidden){box.hidden=true;button.textContent=button.dataset.hasTable==="true"?"Tabloyu orijinal sayfa düzeninde göster":"Orijinal sayfa görselini göster (grafik / şekil)";return;}
+  if(!box.hidden){box.hidden=true;button.textContent=button.dataset.hasTable==="true"?"Orijinal tablo sayfasında işaretle":"Orijinal PDF sayfasında işaretle";return;}
   button.disabled=true;button.textContent="Orijinal sayfa hazırlanıyor…";
   try{
    const article=articles.find(a=>a.id===articleId),response=await fetch("/api/files/"+encodeURIComponent(article.original_file_id),{credentials:"same-origin",cache:"no-store"});
