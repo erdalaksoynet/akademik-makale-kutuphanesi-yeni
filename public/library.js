@@ -463,7 +463,7 @@ function renderStudyArea(articleId,title,data,annotations,pageAnnotations=[]){
        status.textContent="Kesme Kesmeler sayfasına kaydedildi.";save.textContent="Kaydedildi";
        preview.textContent="Çeviri hazırlandı. Kesme Kesmeler sayfasına kaydedildi.";
        clearSelection();message("Seçilen PDF alanı ve Türkçe çevirisi Kesmeler'e kaydedildi.");
-       setTimeout(()=>{dialog.close();GenUI?void 0:void 0;},650);
+       setTimeout(()=>{dialog.close();window.location.href="/clips.html";},650);
       }catch(error){status.textContent=error.message;save.disabled=false;save.textContent="Yeniden dene";}
      });
     }catch(error){translationBox.textContent="Çeviri yapılamadı.";status.textContent=error.message;save.disabled=true;}
