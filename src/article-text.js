@@ -66,7 +66,12 @@ export async function handleArticleText(request,env,user,url){
           original_text=excluded.original_text,structured_json=excluded.structured_json,updated_at=CURRENT_TIMESTAMP`)
         .bind(makeId(),articleId,user.user_id,page,index,text,item.structured?JSON.stringify(item.structured):null));
     }
-    await db.batch(statements);return out({ok:true,saved:statements.length});
+    await db.batch(statements);
+    const pageCount=Number(data?.pageCount);
+    if(Number.isInteger(pageCount)&&pageCount>0&&pageCount<=5000){
+      await db.prepare("UPDATE articles SET page_count=? WHERE id=? AND user_id=?").bind(pageCount,articleId,user.user_id).run();
+    }
+    return out({ok:true,saved:statements.length,pageCount:Number.isInteger(pageCount)?pageCount:null});
   }
 
   if(action==="translate"&&method==="POST"){
@@ -123,7 +128,12 @@ export async function handleArticleText(request,env,user,url){
 
   if(action==="results"&&method==="GET"){
     const {results}=await db.prepare("SELECT page_number,chunk_index,original_text,translated_text,status,error_message,structured_json FROM article_text_chunks WHERE article_id=? AND user_id=? ORDER BY page_number,chunk_index").bind(articleId,user.user_id).all();
-    return out({articleId,title:article.title,chunks:results,extractedCount:results.length,translatedCount:results.filter(x=>x.status==="translated").length});
+    const articleInfo=await db.prepare("SELECT page_count FROM articles WHERE id=? AND user_id=?").bind(articleId,user.user_id).first();
+    const pageCount=Number(articleInfo?.page_count)||0;
+    const pagesWithText=[...new Set(results.map(x=>Number(x.page_number)).filter(n=>n>0))].length;
+    const translatedCount=results.filter(x=>x.status==="translated").length;
+    const failedCount=results.filter(x=>x.status==="failed"||x.status==="needs_review").length;
+    return out({articleId,title:article.title,pageCount,pagesWithText,chunks:results,extractedCount:results.length,translatedCount,failedCount,pendingCount:results.length-translatedCount-failedCount});
   }
   return out({error:"Bu işlem için HTTP yöntemi desteklenmiyor."},405);
 }
