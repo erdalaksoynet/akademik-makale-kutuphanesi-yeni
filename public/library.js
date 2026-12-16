@@ -2,7 +2,7 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let articles=[],folders=[],busy=false;
 function message(text,error=false){const n=$("#libraryNotice");n.textContent=text;n.style.borderLeftColor=error?"#a33":"#9b7a34";}
-async function get(url,options={}){const r=await fetch(url,{credentials:"same-origin",cache:"no-store",...options,headers:{...(options.body?{"Content-Type":"application/json"}:{}),...(options.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||("İstek başarısız: "+r.status));return d;}
+async function get(url,options={}){const r=await fetch(url,{credentials:"same-origin",cache:"no-store",...options,headers:{...(options.body?{"Content-Type":"application/json"}:{}),...(options.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok){const detail=d.detail?(" Ayrıntı: "+d.detail):"";throw new Error((d.error||("İstek başarısız: "+r.status))+detail);}return d;}
 async function init(){
  try{
   const me=await get("/api/auth/me");if(!me.authenticated){location.replace("/");return;}
@@ -289,11 +289,28 @@ function renderStudyArea(articleId,title,data,annotations){
  });
  const translate=$("#translatePending");if(translate)translate.addEventListener("click",async()=>{
   translate.disabled=true;
+  const originalLabel=translate.textContent;
   try{
    const latest=await get("/api/articles/"+encodeURIComponent(articleId)+"/text/results"),pending=latest.chunks.filter(c=>c.status!=="translated");
-   for(let i=0;i<pending.length;i++){message("Çeviri yapılıyor: "+(i+1)+"/"+pending.length);await get("/api/articles/"+encodeURIComponent(articleId)+"/text/translate",{method:"POST",body:JSON.stringify({pageNumber:pending[i].page_number,chunkIndex:pending[i].chunk_index})});}
-   await openStudyArea(articleId,title);message("Çeviri işlemi tamamlandı.");
-  }catch(e){message(e.message,true);}finally{translate.disabled=false;}
+   if(!pending.length){message("Çevrilecek bölüm bulunmuyor.");return;}
+   let completed=0;
+   for(let i=0;i<pending.length;i++){
+    const chunk=pending[i];
+    translate.textContent="Çevriliyor "+(i+1)+"/"+pending.length;
+    message("Sayfa "+chunk.page_number+" · Bölüm "+(chunk.chunk_index+1)+" çevriliyor ("+(i+1)+"/"+pending.length+")");
+    try{
+     await get("/api/articles/"+encodeURIComponent(articleId)+"/text/translate",{method:"POST",body:JSON.stringify({pageNumber:chunk.page_number,chunkIndex:chunk.chunk_index})});
+     completed++;
+    }catch(err){
+     await openStudyArea(articleId,title,{preserveViewport:true});
+     message("Çeviri "+completed+" bölüm tamamlandıktan sonra durdu. Hata: Sayfa "+chunk.page_number+", bölüm "+(chunk.chunk_index+1)+". "+err.message,true);
+     return;
+    }
+   }
+   await openStudyArea(articleId,title,{preserveViewport:true});
+   message(completed+" bölüm başarıyla çevrildi.");
+  }catch(e){message("Çeviri işlemi başlatılamadı: "+e.message,true);}
+  finally{translate.disabled=false;translate.textContent=originalLabel;}
  });
  const refresh=$("#refreshStudy");if(refresh)refresh.addEventListener("click",()=>openStudyArea(articleId,title));
 
