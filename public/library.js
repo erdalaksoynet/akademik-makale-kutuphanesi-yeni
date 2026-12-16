@@ -129,7 +129,7 @@ async function extractPdf(articleId,fileId,progress){
  if(!all.length)throw new Error("PDF'de seçilebilir metin bulunamadı. Dosya taranmış görüntü olabilir; OCR henüz etkin değil.");
  for(let i=0;i<all.length;i+=20){
   progress.textContent="Metin kaydediliyor: "+Math.min(i+20,all.length)+"/"+all.length;
-  await get("/api/articles/"+encodeURIComponent(articleId)+"/text/extract",{method:"POST",body:JSON.stringify({chunks:all.slice(i,i+20)})});
+  await get("/api/articles/"+encodeURIComponent(articleId)+"/text/extract",{method:"POST",body:JSON.stringify({chunks:all.slice(i,i+20),pageCount:pdf.numPages})});
  }
  return all;
 }
@@ -152,7 +152,9 @@ function renderStudyArea(articleId,title,data,annotations){
  let panel=$("#translationPanel");if(!panel){panel=document.createElement("section");panel.id="translationPanel";panel.className="translation-panel study-panel";$("#libraryRecords").before(panel);}
  const oldNav=panel.querySelector("#articlePageNav");if(oldNav?._cleanup)oldNav._cleanup();
  const chunks=data.chunks||[];
- panel.innerHTML='<div class="section-title"><div><h2>'+esc(title)+' · Akademik çalışma alanı</h2><p class="translation-count">Kaydedilmiş metin: '+data.extractedCount+' bölüm · Çeviri: '+data.translatedCount+' bölüm</p></div><button class="button secondary" id="closeTranslation">Kapat</button></div>'+
+ const qualityPages=data.pagesWithText||0,qualityTotal=data.pageCount||0,qualityFailed=data.failedCount||0,qualityPending=data.pendingCount||0;
+ const qualityHtml='<section class="translation-quality" aria-label="Belge işleme raporu"><h3>Belge işleme durumu</h3><div class="quality-grid"><div><span>PDF sayfası</span><strong>'+qualityTotal+'</strong></div><div><span>Metin bulunan sayfa</span><strong>'+qualityPages+'</strong></div><div><span>Çevrilen bölüm</span><strong>'+data.translatedCount+'</strong></div><div><span>Bekleyen bölüm</span><strong>'+qualityPending+'</strong></div><div><span>Kontrol gereken bölüm</span><strong>'+qualityFailed+'</strong></div></div><p>'+(qualityTotal&&qualityPages<qualityTotal?'Bazı sayfalarda makale gövdesi metni çıkarılmadı. Bu sayfalar boş, görsel tabanlı veya kaynakça içeriği olabilir; tek başına OCR hatası anlamına gelmez. ':'')+'Kaynakça, özgün bibliyografik biçimini korumak için varsayılan olarak çevrilmez. Taranmış PDF için OCR henüz etkin değildir.</p></section>';
+ panel.innerHTML='<div class="section-title"><div><h2>'+esc(title)+' · Akademik çalışma alanı</h2><p class="translation-count">Kaydedilmiş metin: '+data.extractedCount+' bölüm · Çeviri: '+data.translatedCount+' bölüm</p></div><button class="button secondary" id="closeTranslation">Kapat</button></div>'+qualityHtml+
  '<div class="study-toolbar" role="group" aria-label="Fosfor kalemleri">'+
  '<button class="highlight-swatch active" type="button" data-color="yellow" aria-label="Sarı fosfor" aria-pressed="true" title="Sarı"></button>'+
  '<button class="highlight-swatch" type="button" data-color="blue" aria-label="Açık mavi fosfor" aria-pressed="false" title="Açık mavi"></button>'+
