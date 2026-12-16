@@ -421,13 +421,13 @@ function renderStudyArea(articleId,title,data,annotations,pageAnnotations=[]){
     if(rect.width<8||rect.height<5){clearSelection();return;}
     try{
      selectedText=await extractSelectedText(rect);
-     if(!selectedText){preview.textContent="Bu alanda seçilebilir PDF metni bulunamadı. Bu sayfa taranmış görüntü olabilir.";highlight.disabled=true;clip.disabled=true;return;}
+     if(!selectedText){preview.textContent="Bu alanda seçilebilir metin bulunamadı. Görsel fosforlama yapılabilir; kesme için OCR gerekir.";highlight.disabled=false;clip.disabled=true;return;}
      preview.textContent=selectedText.length>260?selectedText.slice(0,260)+"…":selectedText;
      highlight.disabled=false;clip.disabled=false;
     }catch(error){preview.textContent="Metin alınamadı: "+error.message;}
    });
    highlight.addEventListener("click",async()=>{
-    if(!selectedText||!activeRect||busy)return;busy=true;highlight.disabled=true;clip.disabled=true;
+    if(!activeRect||busy)return;busy=true;highlight.disabled=true;clip.disabled=true;
     try{
      const x=Number(activeRect.getAttribute("x"))/viewport.width,y=Number(activeRect.getAttribute("y"))/viewport.height;
      const width=Number(activeRect.getAttribute("width"))/viewport.width,height=Number(activeRect.getAttribute("height"))/viewport.height;
