@@ -197,3 +197,26 @@ body.site-menu-open{overflow:hidden}
 .site-menu-links .nav-item{display:block;width:100%;padding:13px 14px;border:1px solid #d5dfe3;border-radius:9px;background:#f8fafb;color:#193342;text-align:left;font:inherit;font-weight:700}
 .site-menu-links .nav-item:hover,.site-menu-links .nav-item.active{background:#eaf1f2;border-color:#aebfc4;color:#124e55}
 .sidebar{display:none!important}
+
+/* Sade uygulama kabugu: sabit ust baslik kaldirildi. */
+.topbar{display:none!important}
+.layout{display:block;max-width:1200px;min-height:100vh;margin:0 auto;padding:clamp(18px,3vw,34px)}
+.workspace,.library-page{width:100%;max-width:1100px;margin:0 auto}
+.page-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin:0 0 24px;padding:10px 0 18px;border-bottom:1px solid var(--line)}
+.page-heading h1{margin:4px 0 8px}
+.heading-actions{display:flex;gap:10px;flex-wrap:wrap}
+.upload-details{margin:20px 0;padding:clamp(18px,3vw,28px);background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 5px 18px rgba(25,50,60,.05)}
+.upload-details[hidden]{display:none!important}
+#openArticleForm{white-space:nowrap}
+.stats{margin:18px 0 26px}
+.toolbar{margin:20px 0}
+.library-shortcut{margin:22px 0;padding:22px;background:#fff;border:1px solid var(--line);border-radius:14px}
+.site-menu-links{gap:9px}
+.site-menu-section{margin-top:16px}
+@media(max-width:620px){
+ .layout{padding:16px 14px 30px}
+ .page-heading{align-items:flex-start;flex-direction:column}
+ .heading-actions{width:100%}
+ .heading-actions .button{flex:1}
+ .stats{gap:12px}
+}
