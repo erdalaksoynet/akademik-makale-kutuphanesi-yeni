@@ -190,3 +190,10 @@ body.site-menu-open{overflow:hidden}
 /* Tek ana navigasyon: yandaki acilir menu; dikey etiket dogru okuma yonunde. */
 .main-navigation{display:none!important}
 .site-menu-toggle{writing-mode:vertical-rl;transform:none;}
+
+/* Çalışma alanı bağlantıları yalnızca sol açılır menüde. */
+.layout{display:block;min-height:calc(100vh - 68px)}
+.site-menu-section{margin:14px 4px 2px;padding:12px 10px 4px;border-top:1px solid var(--line);font-size:.72rem;font-weight:800;letter-spacing:.1em;color:var(--teal)}
+.site-menu-links .nav-item{display:block;width:100%;padding:13px 14px;border:1px solid #d5dfe3;border-radius:9px;background:#f8fafb;color:#193342;text-align:left;font:inherit;font-weight:700}
+.site-menu-links .nav-item:hover,.site-menu-links .nav-item.active{background:#eaf1f2;border-color:#aebfc4;color:#124e55}
+.sidebar{display:none!important}
