@@ -103,7 +103,7 @@ function isReferencesHeading(paragraph){
  return /^(references|references and notes|bibliography|works cited|literature cited|cited literature|reference list|kaynakça|kaynaklar|yararlanılan kaynaklar|başvurulan kaynaklar)$/.test(heading);
 }
 async function extractPdf(articleId,fileId,progress){
- const r=await fetch("/api/files/"+encodeURIComponent(fileId),{credentials:"same-origin",cache:"no-store"});if(!r.ok)throw new Error("PDF D1 arşivinden okunamadı.");
+ const r=await fetch("/api/files/"+encodeURIComponent(fileId),{credentials:"same-origin",cache:"no-store"});if(!r.ok)throw new Error("PDF dosyası arşivden okunamadı.");
  const bytes=await r.arrayBuffer();
  const pdfjs=await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");
  pdfjs.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
@@ -128,7 +128,7 @@ async function extractPdf(articleId,fileId,progress){
  }
  if(!all.length)throw new Error("PDF'de seçilebilir metin bulunamadı. Dosya taranmış görüntü olabilir; OCR henüz etkin değil.");
  for(let i=0;i<all.length;i+=20){
-  progress.textContent="Metin D1'e kaydediliyor: "+Math.min(i+20,all.length)+"/"+all.length;
+  progress.textContent="Metin kaydediliyor: "+Math.min(i+20,all.length)+"/"+all.length;
   await get("/api/articles/"+encodeURIComponent(articleId)+"/text/extract",{method:"POST",body:JSON.stringify({chunks:all.slice(i,i+20)})});
  }
  return all;
