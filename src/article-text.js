@@ -34,10 +34,18 @@ async function ensureTables(db){
     CHECK(start_offset >= 0 AND end_offset > start_offset)
   )`).run();
   await db.prepare("CREATE INDEX IF NOT EXISTS idx_article_text_annotations_owner ON article_text_annotations(user_id,article_id,page_number,chunk_index)").run();
+  await db.prepare(`CREATE TABLE IF NOT EXISTS article_page_annotations (
+    id TEXT PRIMARY KEY, article_id TEXT NOT NULL, user_id TEXT NOT NULL,
+    page_number INTEGER NOT NULL, x REAL NOT NULL, y REAL NOT NULL,
+    width REAL NOT NULL, height REAL NOT NULL, selected_text TEXT NOT NULL,
+    color TEXT NOT NULL DEFAULT 'yellow', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CHECK(x>=0 AND y>=0 AND width>0 AND height>0 AND x+width<=1.001 AND y+height<=1.001)
+  )`).run();
+  await db.prepare("CREATE INDEX IF NOT EXISTS idx_article_page_annotations_owner ON article_page_annotations(user_id,article_id,page_number)").run();
 }
 export async function handleArticleText(request,env,user,url){
   const db=env.DB,path=url.pathname,method=request.method;
-  const match=path.match(/^\/api\/articles\/([^/]+)\/text\/(extract|translate|results|annotations)$/);
+  const match=path.match(/^\/api\/articles\/([^/]+)\/text\/(extract|translate|results|annotations|page-annotations)$/);
   if(!match)return out({error:"Metin işlem yolu bulunamadı."},404);
   const articleId=decodeURIComponent(match[1]),action=match[2];
   const article=await db.prepare("SELECT id,title FROM articles WHERE id=? AND user_id=?").bind(articleId,user.user_id).first();
@@ -161,6 +169,27 @@ export async function handleArticleText(request,env,user,url){
     const data=await request.json().catch(()=>null);
     if(!data?.id)return out({error:"İşaretleme kimliği gerekli."},400);
     await db.prepare("DELETE FROM article_text_annotations WHERE id=? AND article_id=? AND user_id=?").bind(String(data.id),articleId,user.user_id).run();
+    return out({ok:true});
+  }
+
+  if(action==="page-annotations"&&method==="GET"){
+    const {results}=await db.prepare("SELECT id,page_number,x,y,width,height,selected_text,color,created_at FROM article_page_annotations WHERE article_id=? AND user_id=? ORDER BY page_number,created_at").bind(articleId,user.user_id).all();
+    return out({annotations:results});
+  }
+  if(action==="page-annotations"&&method==="POST"){
+    const data=await request.json().catch(()=>null);
+    const page=Number(data?.pageNumber),x=Number(data?.x),y=Number(data?.y),width=Number(data?.width),height=Number(data?.height);
+    const selected=String(data?.selectedText||"").trim();
+    if(!Number.isInteger(page)||page<1||!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(width)||!Number.isFinite(height)||x<0||y<0||width<=0||height<=0||x+width>1.001||y+height>1.001||!selected||selected.length>8000)return out({error:"PDF sayfasındaki işaretleme alanı geçersiz."},400);
+    const color=["yellow","pink","blue"].includes(data?.color)?data.color:"yellow";
+    const annotationId=makeId();
+    await db.prepare("INSERT INTO article_page_annotations(id,article_id,user_id,page_number,x,y,width,height,selected_text,color) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(annotationId,articleId,user.user_id,page,x,y,width,height,selected,color).run();
+    return out({ok:true,id:annotationId,selectedText:selected},201);
+  }
+  if(action==="page-annotations"&&method==="DELETE"){
+    const data=await request.json().catch(()=>null);
+    if(!data?.id)return out({error:"İşaretleme kimliği gerekli."},400);
+    await db.prepare("DELETE FROM article_page_annotations WHERE id=? AND article_id=? AND user_id=?").bind(String(data.id),articleId,user.user_id).run();
     return out({ok:true});
   }
 
