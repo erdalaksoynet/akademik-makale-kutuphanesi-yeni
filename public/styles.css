@@ -238,3 +238,13 @@ body.site-menu-open{overflow:hidden}
 .record-action-delete:hover{background:#fbf0f0;border-color:#d9bcbc}
 @media(min-width:760px){.library-record{flex-direction:row;align-items:center;gap:18px}.library-record .article-info{flex:1;min-width:0}.record-actions{width:min(330px,42%);border-top:0;border-left:1px solid #e6ecee;padding:0 0 0 14px}}
 @media(max-width:380px){.record-actions{gap:6px}.record-action{font-size:.72rem;min-height:58px}}
+
+
+/* Belge işleme ve çeviri kalite raporu */
+.translation-quality{margin:14px 0 20px;padding:16px 18px;border:1px solid #d8e1e3;border-radius:14px;background:#f8fafb;color:#203744}
+.translation-quality h3{margin:0 0 12px;font-size:1rem}
+.quality-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:9px}
+.quality-grid>div{display:flex;flex-direction:column;gap:4px;padding:10px 11px;border:1px solid #e1e8e9;border-radius:10px;background:#fff}
+.quality-grid span{font-size:.78rem;color:#5d7078}
+.quality-grid strong{font-size:1.18rem;color:#193744}
+.translation-quality p{margin:12px 0 0;font-size:.83rem;line-height:1.55;color:#586b72}
