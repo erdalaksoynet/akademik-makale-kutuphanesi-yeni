@@ -2,7 +2,7 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let articles=[],folders=[],busy=false;
 function message(text,error=false){const n=$("#libraryNotice");n.textContent=text;n.style.borderLeftColor=error?"#a33":"#9b7a34";}
-async function get(url,options={}){const r=await fetch(url,{credentials:"same-origin",cache:"no-store",...options,headers:{...(options.body?{"Content-Type":"application/json"}:{}),...(options.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok){const detail=d.detail?(" Ayrıntı: "+d.detail):"";throw new Error((d.error||("İstek başarısız: "+r.status))+detail);}return d;}
+async function get(url,options={}){const r=await fetch(url,{credentials:"same-origin",cache:"no-store",...options,headers:{...(options.body?{"Content-Type":"application/json"}:{}),...(options.headers||{})}});const d=await r.json().catch(()=>({}));if(r.status===401){location.replace("/");throw new Error("Oturum süresi doldu. Giriş sayfasına yönlendiriliyorsunuz.");}if(!r.ok){const detail=d.detail?(" Ayrıntı: "+d.detail):"";throw new Error((d.error||("İstek başarısız: "+r.status))+detail);}return d;}
 async function init(){
  try{
   const me=await get("/api/auth/me");if(!me.authenticated){location.replace("/");return;}
