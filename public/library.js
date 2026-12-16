@@ -123,18 +123,18 @@ const SECTION_LABELS=[
 ];
 function cleanHeading(value){
  return String(value||"").trim()
-  .replace(/^\\d+(?:\\.\\d+)*[.)]?\\s*/,"")
-  .replace(/[.:：\\s]+$/g,"")
-  .replace(/\\s+/g," ")
-  .replace(/^\\(?[A-Z]\\)?\\s+/,"")
+  .replace(/^\d+(?:\.\d+)*[.)]?\s*/,"")
+  .replace(/[.:：\s]+$/g,"")
+  .replace(/\s+/g," ")
+  .replace(/^\(?[A-Z]\)?\s+/,"")
   .trim();
 }
 function classifySectionHeading(paragraph){
- const raw=String(paragraph||"").replace(/\\s+/g," ").trim(),clean=cleanHeading(raw);
+ const raw=String(paragraph||"").replace(/\s+/g," ").trim(),clean=cleanHeading(raw);
  if(!clean||raw.length>120||/[.!?]{1,}/.test(clean))return null;
  for(const section of SECTION_LABELS)if(section.patterns.some(pattern=>pattern.test(clean)))return {key:section.key,label:section.label,title:raw};
- if(/^\\d+(?:\\.\\d+)*[.)]?\\s+.{2,90}$/.test(raw)&&raw.split(/\\s+/).length<=12)return {key:"subsection",label:clean,title:raw};
- if(raw===raw.toLocaleUpperCase("en")&&/[A-Z]/.test(raw)&&raw.length<100&&raw.split(/\\s+/).length<=12)return {key:"other",label:clean,title:raw};
+ if(/^\d+(?:\.\d+)*[.)]?\s+.{2,90}$/.test(raw)&&raw.split(/\s+/).length<=12)return {key:"subsection",label:clean,title:raw};
+ if(raw===raw.toLocaleUpperCase("en")&&/[A-Z]/.test(raw)&&raw.length<100&&raw.split(/\s+/).length<=12)return {key:"other",label:clean,title:raw};
  return null;
 }
 function chunkParagraphs(paragraphs,pageNumber,activeSection){
