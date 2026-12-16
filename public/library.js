@@ -399,7 +399,7 @@ function renderStudyArea(articleId,title,data,annotations,pageAnnotations=[]){
      line.parts.push(hit);
     }
     lines.sort((a,b)=>a.y-b.y);
-    return lines.map(line=>line.parts.sort((a,b)=>a.x-b.x).map(item=>item.text).join(" ").replace(/\\s+/g," ").trim()).filter(Boolean).join("\\n").trim();
+    return lines.map(line=>line.parts.sort((a,b)=>a.x-b.x).map(item=>item.text).join(" ").replace(/\s+/g," ").trim()).filter(Boolean).join("\n").trim();
    };
    const clearSelection=()=>{if(activeRect){activeRect.remove();activeRect=null;}selectedText="";preview.textContent="";highlight.disabled=true;clip.disabled=true;};
    svg.addEventListener("pointerdown",event=>{
