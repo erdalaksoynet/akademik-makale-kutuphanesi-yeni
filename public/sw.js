@@ -1,5 +1,5 @@
-const CACHE_NAME = "akademik-kutuphane-v10";
-const APP_FILES = ["/", "/index.html", "/styles.css", "/app.js", "/pdf-text.js", "/library.html", "/library.js", "/manifest.webmanifest", "/clips.html", "/clips.js", "/navigation.js"];
+const CACHE_NAME = "akademik-kutuphane-v11";
+const APP_FILES = ["/", "/index.html", "/styles.css", "/app.js", "/pdf-text.js", "/library.html", "/library.js", "/manifest.webmanifest", "/favicon.svg", "/clips.html", "/clips.js", "/navigation.js"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_FILES)));
   self.skipWaiting();
