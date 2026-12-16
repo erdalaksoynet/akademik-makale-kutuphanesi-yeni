@@ -27,20 +27,6 @@ async function ensureTables(db){
   )`).run();
   await db.prepare("CREATE INDEX IF NOT EXISTS idx_article_text_annotations_owner ON article_text_annotations(user_id,article_id,page_number,chunk_index)").run();
 }
-function protectTokens(source){
-  const pairs=[];let text=source;
-  const patterns=[
-    /\[[^\]\n]{1,60}\]/g,
-    /\b(?:CO\s*2(?:\s*\^?\s*[0-9⁰-⁹]+)?|CO₂|H₂O|O₂|N₂|CH₄|C₃|C₄|C\s*3|C\s*4|pH)\b/gi,
-    /\b\d+(?:[.,]\d+)?\s*(?:%|ppm|ppb|°C|°F|mmol|mol|kg|ha⁻¹|m⁻²)\b/gi,
-    /\b(?:DSSAT|EPIC|FACE|IPCC|DOI)\b/g
-  ];
-  for(const re of patterns)text=text.replace(re,m=>{const t="⟦LOCK_"+pairs.length+"_⟧";pairs.push([t,m]);return t;});
-  return {text,pairs};
-}
-function restoreTokens(text,pairs){let out=String(text||"");for(const [token,value] of pairs)out=out.replaceAll(token,value);return out;}
-function modelText(r){return typeof r?.response==="string"?r.response:typeof r?.output==="string"?r.output:Array.isArray(r?.choices)?r.choices[0]?.message?.content||"":"";}
-
 export async function handleArticleText(request,env,user,url){
   const db=env.DB,path=url.pathname,method=request.method;
   const match=path.match(/^\/api\/articles\/([^/]+)\/text\/(extract|translate|results|annotations)$/);
@@ -82,25 +68,25 @@ export async function handleArticleText(request,env,user,url){
     if(!row)return out({error:"Önce PDF metnini çıkarın."},404);
     if(row.status==="translated")return out({ok:true,alreadyTranslated:true});
     try{
-      // Makale çevirisi, Kesmeler özelliğinde çalışan ve sahada doğrulanmış
-      // aynı model talimatını ve çıktı biçimini kullanır.
+      // Makale metni, Kesmeler sayfasında çalışan model, talimat ve çıktı
+      // sınırlarıyla çevrilir. İki özellik aynı çeviri davranışını kullanır.
       const result=await env.AI.run(MODEL,{messages:[
-        {role:"system",content:"Sen akademik yayınlarda uzman bir çevirmen olarak çalışıyorsun. Yalnızca kullanıcının verdiği kaynak metni eksiksiz ve anlamına sadık kalarak TÜRKÇEYE çevir. Kaynak İngilizceyse İngilizce cümleleri İngilizce bırakma; bütün cümleleri Türkçeye aktar. Özetleme, açıklama veya yorum ekleme. Bilimsel terimleri, kişi adlarını, sayıları, sembolleri, kısaltmaları, atıfları ve birimleri koru. Kaynakta olmayan hiçbir bilgi ekleme. Özel isimler, kurum/dergi adları ve DOI özgün biçiminde kalabilir. Yalnızca Türkçe çeviriyi döndür."},
+        {role:"system",content:"Sen akademik yayınlarda uzman bir çevirmen olarak çalışıyorsun. Yalnızca kullanıcının seçtiği kaynak metni eksiksiz ve anlamına sadık kalarak Türkçeye çevir. Özetleme, açıklama veya yorum ekleme. Bilimsel terimleri, kişi adlarını, sayıları, sembolleri, kısaltmaları, atıfları ve birimleri koru. Kaynakta olmayan hiçbir bilgi ekleme. Sadece Türkçe çeviriyi döndür."},
         {role:"user",content:row.original_text}
       ],max_tokens:3000,temperature:0.05});
       const translated=String(typeof result?.response==="string"?result.response:typeof result?.output==="string"?result.output:"").trim();
       if(!translated)throw new Error("Çeviri modeli boş yanıt verdi.");
+      if(/[\\u4e00-\\u9fff]/u.test(translated))throw new Error("Model Türkçe yerine farklı bir yazı sistemi üretti. Hatalı çeviri kaydedilmedi; yeniden deneyin.");
       if(row.original_text.length>350&&translated.length<Math.min(120,row.original_text.length*.22))throw new Error("Çeviri kaynak metne göre olağan dışı kısa; eksik çeviri kaydedilmedi.");
-      const normalize=value=>String(value).toLocaleLowerCase("tr").replace(/[\s\p{P}\p{N}]+/gu,"");
-      const sourceNorm=normalize(row.original_text),translatedNorm=normalize(translated);
+      const sourceNorm=row.original_text.toLocaleLowerCase("tr").replace(/[\\s\\p{P}\\p{N}]+/gu,"");
+      const translatedNorm=translated.toLocaleLowerCase("tr").replace(/[\\s\\p{P}\\p{N}]+/gu,"");
       if(sourceNorm.length>120&&translatedNorm.length>120){
         let same=0;const sample=sourceNorm.slice(0,Math.min(sourceNorm.length,translatedNorm.length,2000));
         for(let i=0;i<sample.length;i++)if(sample[i]===translatedNorm[i])same++;
-        if(same/sample.length>0.94)throw new Error("Model Türkçe çeviri yerine kaynak metni büyük ölçüde aynen döndürdü. Bu bölüm kaydedilmedi.");
+        if(same/sample.length>0.94)throw new Error("Model kaynak metni Türkçeye çevirmeden döndürdü. Hatalı çeviri kaydedilmedi.");
       }
       await db.prepare("UPDATE article_text_chunks SET translated_text=?,status='translated',error_message=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=? AND user_id=?").bind(translated,row.id,user.user_id).run();
       return out({ok:true,pageNumber:page,chunkIndex:index,translation:translated,model:MODEL});
-
     }catch(e){
       const detail=String(e?.message||e).slice(0,500);
       await db.prepare("UPDATE article_text_chunks SET status='failed',error_message=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND user_id=?").bind(detail,row.id,user.user_id).run();
