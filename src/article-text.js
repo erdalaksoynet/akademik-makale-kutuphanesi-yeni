@@ -14,6 +14,14 @@ async function ensureTables(db){
     UNIQUE(article_id,page_number,chunk_index)
   )`).run();
   await db.prepare("CREATE INDEX IF NOT EXISTS idx_article_text_chunks_owner ON article_text_chunks(user_id,article_id,page_number,chunk_index)").run();
+  await db.prepare(`CREATE TABLE IF NOT EXISTS article_text_legacy_translations (
+    id TEXT PRIMARY KEY, article_id TEXT NOT NULL, user_id TEXT NOT NULL,
+    page_number INTEGER NOT NULL, chunk_index INTEGER NOT NULL,
+    original_text TEXT NOT NULL, translated_text TEXT NOT NULL,
+    status TEXT NOT NULL, error_message TEXT, structured_json TEXT,
+    created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+    archived_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  )`).run();
   const cols=await db.prepare("PRAGMA table_info(article_text_chunks)").all();
   if(!cols.results.some(c=>c.name==="structured_json"))await db.prepare("ALTER TABLE article_text_chunks ADD COLUMN structured_json TEXT").run();
   await db.prepare(`CREATE TABLE IF NOT EXISTS article_text_annotations (
@@ -51,6 +59,10 @@ export async function handleArticleText(request,env,user,url){
     if(replacing){
       const old=await db.prepare("SELECT id,page_number,chunk_index,text_variant,selected_text FROM article_text_annotations WHERE article_id=? AND user_id=?").bind(articleId,user.user_id).all();
       annotations=old.results||[];
+      await db.prepare(`INSERT OR IGNORE INTO article_text_legacy_translations
+        (id,article_id,user_id,page_number,chunk_index,original_text,translated_text,status,error_message,structured_json,created_at,updated_at)
+        SELECT id,article_id,user_id,page_number,chunk_index,original_text,translated_text,status,error_message,structured_json,created_at,updated_at
+        FROM article_text_chunks WHERE article_id=? AND user_id=? AND translated_text IS NOT NULL`).bind(articleId,user.user_id).run();
       const statements=[db.prepare("DELETE FROM article_text_chunks WHERE article_id=? AND user_id=?").bind(articleId,user.user_id)];
       for(const item of normalized){
         statements.push(db.prepare("INSERT INTO article_text_chunks(id,article_id,user_id,page_number,chunk_index,original_text,structured_json,status) VALUES(?,?,?,?,?,?,?,'extracted')")
@@ -89,7 +101,7 @@ export async function handleArticleText(request,env,user,url){
     if(Number.isInteger(pageCount)&&pageCount>0&&pageCount<=5000){
       await db.prepare("UPDATE articles SET page_count=? WHERE id=? AND user_id=?").bind(pageCount,articleId,user.user_id).run();
     }
-    return out({ok:true,saved:normalized.length,replaced:replacing,annotationsPreserved:annotations.length,pageCount:Number.isInteger(pageCount)?pageCount:null});
+    return out({ok:true,saved:normalized.length,replaced:replacing,annotationsPreserved:annotations.length,previousTranslationsArchived:true,pageCount:Number.isInteger(pageCount)?pageCount:null});
   }
 
   if(action==="translate"&&method==="POST"){
