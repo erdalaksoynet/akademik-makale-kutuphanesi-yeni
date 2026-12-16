@@ -180,15 +180,19 @@ function renderStudyArea(articleId,title,data,annotations){
  '<button class="highlight-apply" id="highlightSelection" type="button">Fosforla</button>'+
  '<button class="highlight-clear" id="clearTextSelection" type="button">Seçimi temizle</button>'+
  '<button class="highlight-clip" id="createClip" type="button">Kesme oluştur</button></div>'+
- (chunks.length?chunks.map(c=>{
+ (chunks.length?(()=>{
+  let lastSectionKey="";
+  return chunks.map(c=>{
   const original=annotations.filter(a=>a.page_number===c.page_number&&a.chunk_index===c.chunk_index&&a.text_variant==="original");
   const structured=(()=>{try{return JSON.parse(c.structured_json||"{}");}catch{return {};}})();
-  const tableHtml=rows=>'<div class="academic-table-wrap"><table class="academic-table"><tbody>'+rows.map((row,i)=>'<tr>'+row.map(cell=>i===0?'<th>'+esc(cell)+'</th>':'<td>'+esc(cell)+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';
-  const tables=structured.tables||[];
-  const tableView=tables.map(t=>tableHtml(t.rows)).join("");
-  const graphButton='<button class="button secondary show-page-graphic" data-graphic-page="'+c.page_number+'">Sayfa görselini göster (grafik / şekil)</button><div class="page-graphic" id="graphic-'+c.page_number+'" hidden></div>';
-  return '<article class="translation-unit" data-page="'+c.page_number+'"><h3>Sayfa '+c.page_number+' · Bölüm '+(c.chunk_index+1)+'</h3><section class="original-text-section"><h4>Çıkarılan İngilizce metin</h4><div class="study-text" data-page="'+c.page_number+'" data-chunk="'+c.chunk_index+'" data-variant="original">'+markedText(c.original_text,original)+'</div>'+tableView+'</section>'+graphButton+'</article>';
- }).join(""):'<div class="empty-state"><h3>Henüz kaydedilmiş metin yok</h3><p>PDF metnini bir kez çıkarıp kaydedebilirsin. Çeviri zorunlu değil.</p><button class="button primary" id="extractAndSave">PDF’den metni çıkar ve kaydet</button></div>')+
+  const section=structured.section||{key:"body",label:"Makale metni"};
+  const sectionHeader=section.key!==lastSectionKey?'<div class="article-section-heading" data-section="'+esc(section.key)+'"><span>'+esc(section.label||"Makale metni")+'</span></div>':"";
+  lastSectionKey=section.key;
+  const hasTable=Boolean(structured.tablesDetected);
+  const graphButton='<button class="button secondary show-page-graphic" data-graphic-page="'+c.page_number+'" data-has-table="'+(hasTable?'true':'false')+'">'+(hasTable?'Tabloyu orijinal sayfa düzeninde göster':'Orijinal sayfa görselini göster (grafik / şekil)')+'</button><div class="page-graphic" id="graphic-'+c.page_number+'" hidden></div>';
+  return sectionHeader+'<article class="translation-unit" data-page="'+c.page_number+'"><h3>Sayfa '+c.page_number+' · '+esc(section.label||"Makale metni")+'</h3><section class="original-text-section"><h4>İngilizce metin</h4><div class="study-text" data-page="'+c.page_number+'" data-chunk="'+c.chunk_index+'" data-variant="original">'+markedText(c.original_text,original)+'</div></section>'+graphButton+'</article>';
+ }).join("");
+ })():'<div class="empty-state"><h3>Henüz kaydedilmiş metin yok</h3><p>PDF metnini bir kez çıkarıp kaydedebilirsin. Çeviri zorunlu değil.</p><button class="button primary" id="extractAndSave">PDF’den metni çıkar ve kaydet</button></div>')+
  (chunks.length?'<div class="study-actions"><button class="button secondary" id="refreshStudy">Kayıtları yenile</button></div>':'')+
  (chunks.length?'<div class="article-page-nav" id="articlePageNav" aria-label="Makale sayfa navigasyonu"><button type="button" class="page-nav-button" id="articlePrevPage" aria-label="Önceki sayfa">Önceki</button><label class="page-nav-current">Sayfa <strong id="articleCurrentPage">1</strong> / <strong id="articleTotalPages">1</strong></label><select id="articlePageSelect" aria-label="Sayfaya git"></select><button type="button" class="page-nav-button" id="articleNextPage" aria-label="Sonraki sayfa">Sonraki</button></div>':'');
  if(chunks.length){
@@ -211,8 +215,8 @@ function renderStudyArea(articleId,title,data,annotations){
  }
  panel.querySelectorAll(".show-page-graphic").forEach(button=>button.addEventListener("click",async()=>{
   const pageNumber=Number(button.dataset.graphicPage),box=$("#graphic-"+pageNumber);
-  if(!box.hidden){box.hidden=true;button.textContent="Sayfa görselini göster (grafik / şekil)";return;}
-  button.disabled=true;button.textContent="Sayfa hazırlanıyor…";
+  if(!box.hidden){box.hidden=true;button.textContent=button.dataset.hasTable==="true"?"Tabloyu orijinal sayfa düzeninde göster":"Orijinal sayfa görselini göster (grafik / şekil)";return;}
+  button.disabled=true;button.textContent="Orijinal sayfa hazırlanıyor…";
   try{
    const article=articles.find(a=>a.id===articleId),response=await fetch("/api/files/"+encodeURIComponent(article.original_file_id),{credentials:"same-origin",cache:"no-store"});
    if(!response.ok)throw new Error("Orijinal PDF okunamadı.");
@@ -220,11 +224,12 @@ function renderStudyArea(articleId,title,data,annotations){
    pdfjs.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
    const pdf=await pdfjs.getDocument({data:await response.arrayBuffer()}).promise,page=await pdf.getPage(pageNumber),viewport=page.getViewport({scale:1.25});
    const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");canvas.width=viewport.width;canvas.height=viewport.height;
-   await page.render({canvasContext:ctx,viewport}).promise;box.replaceChildren(canvas);box.hidden=false;button.textContent="Sayfa görselini gizle";
-  }catch(err){message("Sayfa görseli açılamadı: "+err.message,true);button.textContent="Sayfa görselini göster (grafik / şekil)";}
+   await page.render({canvasContext:ctx,viewport}).promise;box.replaceChildren(canvas);box.hidden=false;button.textContent="Orijinal sayfayı gizle";
+  }catch(err){message("Sayfa görseli açılamadı: "+err.message,true);button.textContent=button.dataset.hasTable==="true"?"Tabloyu orijinal sayfa düzeninde göster":"Orijinal sayfa görselini göster (grafik / şekil)";}
   finally{button.disabled=false;}
  }));
  $("#closeTranslation").addEventListener("click",()=>{const nav=$("#articlePageNav");if(nav?._cleanup)nav._cleanup();panel.remove();});
+ panel.querySelectorAll(".show-page-graphic[data-has-table=\"true\"]").forEach(button=>button.click());
  const searchInput=$("#articleFullTextSearch"),searchCount=$("#articleSearchCount"),searchResults=$("#articleSearchResults");
  const runArticleSearch=()=>{
   const q=searchInput.value.trim(),matches=[];
