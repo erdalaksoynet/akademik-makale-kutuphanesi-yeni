@@ -42,7 +42,10 @@ function smartJoinLine(items){
  return out.trim();
 }
 function pageLines(content){
- const items=content.items.filter(x=>typeof x.str==="string"&&x.str.trim()).map(x=>({str:x.str,x:Number(x.transform?.[4]||0),y:Number(x.transform?.[5]||0),width:Number(x.width||0),height:Math.abs(Number(x.height||x.transform?.[3]||10))||10}));
+ const items=content.items.filter(x=>typeof x.str==="string"&&x.str.trim()).map(x=>{
+  const style=content.styles?.[x.fontName]||{},font=String(x.fontName||"")+" "+String(style.fontFamily||"");
+  return {str:x.str,x:Number(x.transform?.[4]||0),y:Number(x.transform?.[5]||0),width:Number(x.width||0),height:Math.abs(Number(x.height||x.transform?.[3]||10))||10,bold:/bold|black|heavy|demi/i.test(font),italic:/italic|oblique/i.test(font)};
+ });
  items.sort((a,b)=>b.y-a.y||a.x-b.x);
  const lines=[];
  for(const item of items){
@@ -51,7 +54,10 @@ function pageLines(content){
   line.items.push(item);line.height=Math.max(line.height,item.height);
  }
  lines.sort((a,b)=>b.y-a.y);
- return lines.map(l=>({y:l.y,height:l.height,text:smartJoinLine(l.items),cells:[...l.items].sort((a,b)=>a.x-b.x)})).filter(l=>l.text);
+ return lines.map(l=>{
+  const count=l.items.length||1;
+  return {y:l.y,height:l.height,text:smartJoinLine(l.items),cells:[...l.items].sort((a,b)=>a.x-b.x),bold:l.items.filter(x=>x.bold).length/count>=.7,italic:l.items.filter(x=>x.italic).length/count>=.7};
+ }).filter(l=>l.text);
 }
 function normalizeLineBreaks(lines){
  const result=[];
@@ -109,10 +115,10 @@ function splitSectionHeadingLine(value){
  }
  return null;
 }
-function makeSectionAwareParagraphs(lines){
+function makeSectionAwareParagraphs(lines,pageNumber=1,totalPages=1){
  const heights=lines.map(line=>line.height).sort((a,b)=>a-b);
  const median=heights[Math.floor(heights.length/2)]||10;
- const entries=[];let bodyLines=[];
+ const entries=[];let bodyLines=[],referencesStarted=false;
  const flush=()=>{
   if(!bodyLines.length)return;
   const text=bodyLines.map(line=>line.text).join(" ").replace(/\\s+/g," ").trim();
@@ -122,13 +128,30 @@ function makeSectionAwareParagraphs(lines){
  for(const line of lines){
   const text=String(line.text||"").replace(/\\s+/g," ").trim();
   if(!text)continue;
+  const referenceStart=pageNumber>=Math.max(1,totalPages-2)&&/^\\d{1,2}\\.\\s+[A-Z][A-Za-z-]+,/.test(text)&&/\\b(?:19|20)\\d{2}\\b/.test(text);
+  if(referenceStart&&!referencesStarted){
+   flush();entries.push({text:"Kaynakça",bodyText:"",heading:{key:"references",label:"Kaynakça",title:"References"}});referencesStarted=true;
+  }
   const split=splitSectionHeadingLine(text);
   if(split){flush();entries.push({text:split.text,bodyText:split.bodyText,heading:split.heading});continue;}
+  if(line.italic&&!/[.!?]$/.test(text)&&text.length<=180&&text.split(/\\s+/).length>=3){
+   flush();entries.push({text,bodyText:"",heading:{key:"subsection",label:cleanHeading(text),title:text}});continue;
+  }
   const previous=bodyLines[bodyLines.length-1];
   if(previous&&Math.abs(previous.y-line.y)>median*1.9)flush();
   bodyLines.push(line);
  }
  flush();
+ const introductionIndex=entries.findIndex(entry=>entry.heading?.key==="introduction");
+ const hasAbstract=entries.some(entry=>entry.heading?.key==="abstract");
+ const hasEarlierNamedSection=entries.slice(0,introductionIndex<0?entries.length:introductionIndex).some(entry=>entry.heading);
+ if(introductionIndex>0&&!hasAbstract&&!hasEarlierNamedSection){
+  const candidates=entries.slice(0,introductionIndex).map((entry,index)=>({entry,index})).filter(x=>!x.entry.heading&&x.entry.text.length>=350);
+  if(candidates.length){
+   const chosen=candidates[candidates.length-1];
+   entries.splice(0,introductionIndex,{text:chosen.entry.text,bodyText:chosen.entry.text,heading:{key:"abstract",label:"Özet",title:"Özet"}});
+  }
+ }
  return entries;
 }
 function detectTableGroups(lines){
@@ -205,33 +228,38 @@ async function extractPdf(articleId,fileId,progress){
  const pdfjs=await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");
  pdfjs.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
  const pdf=await pdfjs.getDocument({data:bytes}).promise,all=[];
- let referencesStarted=false,activeSection={key:"body",label:"Makale metni"};
+ let activeSection={key:"body",label:"Makale metni"};
  for(let p=1;p<=pdf.numPages;p++){
   progress.textContent="PDF sayfa yapısı inceleniyor: "+p+"/"+pdf.numPages;
   const page=await pdf.getPage(p),content=await page.getTextContent({includeMarkedContent:true});
-  const lines=pageLines(content);
-  const tableGroups=detectTableGroups(lines);
-  const structuredParagraphs=makeSectionAwareParagraphs(lines);
-  if(structuredParagraphs.some(entry=>entry.heading?.key==="references"))referencesStarted=true;
+  const lines=pageLines(content),tableGroups=detectTableGroups(lines);
+  const hasTableCaption=lines.some(line=>/^\\s*(?:table|tablo)\\s+\\d+[A-Za-z]?\\b/i.test(line.text));
+  const structuredParagraphs=makeSectionAwareParagraphs(lines,p,pdf.numPages);
   const built=chunkParagraphs(structuredParagraphs,p,activeSection);
   activeSection=built.activeSection;
   const pageChunks=built.chunks;
   if(pageChunks.length){
-   if(tableGroups.length)pageChunks[0].structured={tablesDetected:true,graphicsPage:p};
-   for(const chunk of pageChunks)chunk.structured={...(chunk.structured||{}),section:chunk.section};
+   if(tableGroups.length||hasTableCaption)pageChunks[0].structured={tablesDetected:true,graphicsPage:p,tableDetection:hasTableCaption?"caption":"layout"};
+   for(const chunk of pageChunks)chunk.structured={...(chunk.structured||{}),parserVersion:4,section:chunk.section};
    all.push(...pageChunks);
   }
  }
  if(!all.length)throw new Error("PDF'de seçilebilir metin bulunamadı. Dosya taranmış görüntü olabilir; OCR henüz etkin değil.");
- for(let i=0;i<all.length;i+=20){
-  progress.textContent="Metin kaydediliyor: "+Math.min(i+20,all.length)+"/"+all.length;
-  await get("/api/articles/"+encodeURIComponent(articleId)+"/text/extract",{method:"POST",body:JSON.stringify({chunks:all.slice(i,i+20).map(({pageNumber,chunkIndex,text,structured})=>({pageNumber,chunkIndex,text,structured})),pageCount:pdf.numPages})});
- }
+ if(all.length>90)throw new Error("Bu PDF tek seferde güvenli biçimde yeniden işlenemeyecek kadar çok metin bölümüne ayrıldı ("+all.length+"). Veri kaybı olmaması için kayıt değiştirilmedi.");
+ progress.textContent="Yeni bölüm düzeni kaydediliyor: "+all.length+" metin bölümü";
+ await get("/api/articles/"+encodeURIComponent(articleId)+"/text/extract",{method:"POST",body:JSON.stringify({replaceAll:true,chunks:all.map(({pageNumber,chunkIndex,text,structured})=>({pageNumber,chunkIndex,text,structured})),pageCount:pdf.numPages})});
  return all;
 }
-
 async function openStudyArea(articleId,title,options={}){
- const data=await get("/api/articles/"+encodeURIComponent(articleId)+"/text/results");
+ let data=await get("/api/articles/"+encodeURIComponent(articleId)+"/text/results");
+ const needsReprocess=data.chunks?.length&&data.chunks.some(chunk=>{try{return JSON.parse(chunk.structured_json||"{}").parserVersion!==4;}catch{return true;}});
+ if(needsReprocess){
+  const article=articles.find(item=>item.id===articleId);
+  if(!article?.original_file_id)throw new Error("Bu makalenin orijinal PDF dosyası bulunamadı; metin yeniden işlenemedi.");
+  message("Önceden kaydedilmiş metin yeni bölüm düzeniyle yeniden işleniyor…");
+  await extractPdf(articleId,article.original_file_id,{set textContent(value){message(value);}});
+  data=await get("/api/articles/"+encodeURIComponent(articleId)+"/text/results");
+ }
  const ann=await get("/api/articles/"+encodeURIComponent(articleId)+"/text/annotations");
  renderStudyArea(articleId,title,data,ann.annotations||[]);
  if(!options.preserveViewport) $("#translationPanel")?.scrollIntoView({behavior:"smooth",block:"start"});
