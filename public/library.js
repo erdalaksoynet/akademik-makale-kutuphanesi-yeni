@@ -199,6 +199,7 @@ const SECTION_LABELS=[
  {key:"discussion",label:"Tartışma",patterns:[/^(discussion|discussion of results|results and discussion|bulguların tartışılması|tartışma)$/i]},
  {key:"conclusion",label:"Sonuç",patterns:[/^(conclusions?|concluding remarks|conclusion and recommendations|summary and conclusions|sonuç|sonuç ve öneriler|genel değerlendirme|sonuç ve değerlendirme|öneriler)$/i]},
  {key:"limitations",label:"Sınırlılıklar",patterns:[/^(limitations?|study limitations|research limitations|sınırlılıklar|araştırmanın sınırlılıkları)$/i]},
+ {key:"statistics",label:"İstatistiksel Analiz",patterns:[/^(statistics|statistical analysis|data analysis|statistical methods|istatistik|istatistiksel analiz)$/i]},
  {key:"acknowledgements",label:"Teşekkür",patterns:[/^(acknowledg?ments?|thanks|teşekkür|teşekkürler)$/i]},
  {key:"funding",label:"Finansman",patterns:[/^(funding|funding statement|financial support|grant support|finansman|mali destek|proje desteği)$/i]},
  {key:"contributions",label:"Yazar Katkıları",patterns:[/^(author contributions?|contributions of authors|yazar katkıları|yazarların katkısı)$/i]},
@@ -250,7 +251,7 @@ async function extractPdf(articleId,fileId,progress){
   const pageChunks=built.chunks;
   if(pageChunks.length){
    if(tableGroups.length||hasTableCaption)pageChunks[0].structured={tablesDetected:true,graphicsPage:p,tableDetection:hasTableCaption?"caption":"layout"};
-   for(const chunk of pageChunks)chunk.structured={...(chunk.structured||{}),parserVersion:6,section:chunk.section};
+   for(const chunk of pageChunks)chunk.structured={...(chunk.structured||{}),parserVersion:7,section:chunk.section};
    all.push(...pageChunks);
   }
  }
@@ -262,7 +263,7 @@ async function extractPdf(articleId,fileId,progress){
 }
 async function openStudyArea(articleId,title,options={}){
  let data=await get("/api/articles/"+encodeURIComponent(articleId)+"/text/results");
- const needsReprocess=data.chunks?.length&&data.chunks.some(chunk=>{try{return JSON.parse(chunk.structured_json||"{}").parserVersion!==6;}catch{return true;}});
+ const needsReprocess=data.chunks?.length&&data.chunks.some(chunk=>{try{return JSON.parse(chunk.structured_json||"{}").parserVersion!==7;}catch{return true;}});
  if(needsReprocess){
   const article=articles.find(item=>item.id===articleId);
   if(!article?.original_file_id)throw new Error("Bu makalenin orijinal PDF dosyası bulunamadı; metin yeniden işlenemedi.");
