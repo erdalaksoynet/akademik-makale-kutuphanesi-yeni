@@ -60,17 +60,3 @@ $("#folderForm").addEventListener("submit",async e=>{if(e.submitter?.value!=="sa
 $("#folderList").addEventListener("click",async e=>{const id=e.target.dataset.folderDelete;if(!id)return;if(!confirm("Klasör silinsin mi?"))return;try{await api("/api/folders?id="+encodeURIComponent(id),{method:"DELETE"});await load();}catch(err){notice(err.message,true);}});
 document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".nav-item").forEach(x=>x.classList.toggle("active",x===b));const v=b.dataset.view;$("#folderView").hidden=v!=="folders";$("#processingView").hidden=v!=="processing";$("#pageTitle").textContent=v==="folders"?"Çalışma klasörleri":"İşlem kuyruğu";}));
 (async()=>{try{await start();}catch(e){if(e.message.includes("Oturum")||e.message.includes("401"))showAuth();else{showAuth();$("#authMessage").textContent=e.message;}}})();
-if("serviceWorker"in navigator){
- navigator.serviceWorker.addEventListener("controllerchange",()=>{
-  if(sessionStorage.getItem("akademik-sw-reloaded")==="1")return;
-  sessionStorage.setItem("akademik-sw-reloaded","1");
-  location.reload();
- });
- addEventListener("load",async()=>{
-  if(sessionStorage.getItem("akademik-sw-reloaded")==="1")sessionStorage.removeItem("akademik-sw-reloaded");
-  try{
-   const registration=await navigator.serviceWorker.register("/sw.js?v=20261216-22",{updateViaCache:"none"});
-   await registration.update();
-  }catch(error){console.error("Uygulama güncellemesi kontrol edilemedi:",error);}
- });
-}
