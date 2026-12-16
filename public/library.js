@@ -87,20 +87,34 @@ function detectTableGroups(lines){
 function makeTableRows(lines){
  return lines.map(line=>{const cells=[];let text="",last=null;for(const item of line.cells){const gap=last?item.x-(last.x+last.width):0;if(last&&gap>18){cells.push(text.trim());text="";}else if(text&&!/[\\s([{\\u2013-]$/.test(text)&&!/^[,.;:!?)}\\]]/.test(item.str))text+=" ";text+=item.str;last=item;}if(text.trim())cells.push(text.trim());return cells;});
 }
-function chunkParagraphs(paragraphs,pageNumber){
- const out=[];let current="";
- for(const p of paragraphs){
-  const next=current?current+"\n\n"+p:p;
-  if(next.length>3600&&current){out.push({pageNumber,chunkIndex:out.length,text:current});current=p;}
-  else current=next;
-  if(current.length>7000){out.push({pageNumber,chunkIndex:out.length,text:current});current="";}
- }
- if(current.trim())out.push({pageNumber,chunkIndex:out.length,text:current});
- return out;
+const SECTION_LABELS=[
+ {key:"abstract",label:"Özet",patterns:[/^abstract$/i,/^summary$/i,/^özet$/i]},
+ {key:"objective",label:"Amaç",patterns:[/^(aim|objective|purpose|study objective|research objective)s?$/i,/^amaç$/i,/^çalışmanın amacı$/i]},
+ {key:"introduction",label:"Giriş",patterns:[/^introduction$/i,/^background$/i,/^giriş$/i]},
+ {key:"method",label:"Yöntem",patterns:[/^(materials? and methods?|methods?|methodology|study design|data and methods?)$/i,/^(yöntem|yöntem ve gereçler|gereç ve yöntem|materyal ve yöntem)$/i]},
+ {key:"results",label:"Bulgular",patterns:[/^(results?|findings?)$/i,/^(bulgular|sonuçlar)$/i]},
+ {key:"discussion",label:"Tartışma",patterns:[/^discussion$/i,/^tartışma$/i]},
+ {key:"conclusion",label:"Sonuç",patterns:[/^(conclusions?|concluding remarks)$/i,/^(sonuç|sonuç ve öneriler|genel değerlendirme)$/i]},
+ {key:"references",label:"Kaynakça",patterns:[/^(references|references and notes|bibliography|works cited|literature cited|cited literature|reference list|kaynakça|kaynaklar|yararlanılan kaynaklar|başvurulan kaynaklar)$/i]},
+ {key:"appendix",label:"Ekler",patterns:[/^(appendix|appendices|supplementary material|supplementary information|ek|ekler|ek materyal)$/i]}
+];
+function cleanHeading(value){return String(value||"").trim().replace(/^\d+(?:\.\d+)*[.)]?\s*/,"").replace(/[.:：\s]+$/g,"").replace(/\\s+/g," ");}
+function classifySectionHeading(paragraph){
+ const raw=String(paragraph||"").trim(),clean=cleanHeading(raw);
+ if(!clean||raw.length>100||/[.!?]{1,}/.test(clean))return null;
+ for(const section of SECTION_LABELS)if(section.patterns.some(pattern=>pattern.test(clean)))return {key:section.key,label:section.label,title:raw};
+ if(/^\d+(?:\.\d+)*[.)]?\s+.{2,80}$/.test(raw)&&raw.split(/\s+/).length<=10)return {key:"subsection",label:raw,title:raw};
+ if(raw===raw.toLocaleUpperCase("en")&&/[A-Z]/.test(raw)&&raw.length<90&&raw.split(/\s+/).length<=10)return {key:"other",label:raw,title:raw};
+ return null;
 }
-function isReferencesHeading(paragraph){
- const heading=String(paragraph||"").trim().toLocaleLowerCase("en").replace(/[.:：\s]+$/g,"").replace(/\\s+/g," ");
- return /^(references|references and notes|bibliography|works cited|literature cited|cited literature|reference list|kaynakça|kaynaklar|yararlanılan kaynaklar|başvurulan kaynaklar)$/.test(heading);
+function chunkParagraphs(paragraphs,pageNumber,activeSection){
+ const out=[];let current="",section=activeSection||{key:"body",label:"Makale metni"};
+ const push=()=>{if(current.trim())out.push({pageNumber,chunkIndex:out.length,text:current,section:{...section}});current="";};
+ for(const entry of paragraphs){
+  if(entry.heading){push();section=entry.heading;current=entry.text;}
+  else{const next=current?current+"\n\n"+entry.text:entry.text;if(next.length>3600&&current)push();current=current?current+"\n\n"+entry.text:entry.text;if(current.length>7000)push();}
+ }
+ push();return {chunks:out,activeSection:section};
 }
 async function extractPdf(articleId,fileId,progress){
  const r=await fetch("/api/files/"+encodeURIComponent(fileId),{credentials:"same-origin",cache:"no-store"});if(!r.ok)throw new Error("PDF dosyası arşivden okunamadı.");
@@ -108,28 +122,28 @@ async function extractPdf(articleId,fileId,progress){
  const pdfjs=await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");
  pdfjs.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
  const pdf=await pdfjs.getDocument({data:bytes}).promise,all=[];
- let referencesStarted=false;
+ let referencesStarted=false,activeSection={key:"body",label:"Makale metni"};
  for(let p=1;p<=pdf.numPages;p++){
   progress.textContent="PDF sayfa yapısı inceleniyor: "+p+"/"+pdf.numPages;
   const page=await pdf.getPage(p),content=await page.getTextContent({includeMarkedContent:true});
   const lines=pageLines(content);
   const tableGroups=detectTableGroups(lines);
   const paragraphs=makeParagraphs(lines);
-  const translatable=[];
-  for(const paragraph of paragraphs){
-   if(isReferencesHeading(paragraph)){referencesStarted=true;break;}
-   if(!referencesStarted)translatable.push(paragraph);
-  }
-  if(!referencesStarted||translatable.length){
-   const pageChunks=chunkParagraphs(translatable,p);
-   if(pageChunks.length&&tableGroups.length)pageChunks[0].structured={tables:tableGroups,graphicsPage:p};
+  const structuredParagraphs=paragraphs.map(text=>({text,heading:classifySectionHeading(text)}));
+  if(structuredParagraphs.some(entry=>entry.heading?.key==="references"))referencesStarted=true;
+  const built=chunkParagraphs(structuredParagraphs,p,activeSection);
+  activeSection=built.activeSection;
+  const pageChunks=built.chunks;
+  if(pageChunks.length){
+   if(tableGroups.length)pageChunks[0].structured={tablesDetected:true,graphicsPage:p};
+   for(const chunk of pageChunks)chunk.structured={...(chunk.structured||{}),section:chunk.section};
    all.push(...pageChunks);
   }
  }
  if(!all.length)throw new Error("PDF'de seçilebilir metin bulunamadı. Dosya taranmış görüntü olabilir; OCR henüz etkin değil.");
  for(let i=0;i<all.length;i+=20){
   progress.textContent="Metin kaydediliyor: "+Math.min(i+20,all.length)+"/"+all.length;
-  await get("/api/articles/"+encodeURIComponent(articleId)+"/text/extract",{method:"POST",body:JSON.stringify({chunks:all.slice(i,i+20),pageCount:pdf.numPages})});
+  await get("/api/articles/"+encodeURIComponent(articleId)+"/text/extract",{method:"POST",body:JSON.stringify({chunks:all.slice(i,i+20).map(({pageNumber,chunkIndex,text,structured})=>({pageNumber,chunkIndex,text,structured})),pageCount:pdf.numPages})});
  }
  return all;
 }
