@@ -44,7 +44,7 @@ function smartJoinLine(items){
 function pageLines(content){
  const items=content.items.filter(x=>typeof x.str==="string"&&x.str.trim()).map(x=>{
   const style=content.styles?.[x.fontName]||{},font=String(x.fontName||"")+" "+String(style.fontFamily||"");
-  return {str:x.str,x:Number(x.transform?.[4]||0),y:Number(x.transform?.[5]||0),width:Number(x.width||0),height:Math.abs(Number(x.height||x.transform?.[3]||10))||10,bold:/bold|black|heavy|demi/i.test(font),italic:/italic|oblique/i.test(font)};
+  return {str:x.str,x:Number(x.transform?.[4]||0),y:Number(x.transform?.[5]||0),width:Number(x.width||0),height:Math.abs(Number(x.height||x.transform?.[3]||10))||10,bold:/bold|black|heavy|demi/i.test(font),italic:/itali|italic|oblique/i.test(font)};
  });
  items.sort((a,b)=>b.y-a.y||a.x-b.x);
  const lines=[];
@@ -132,9 +132,19 @@ function makeSectionAwareParagraphs(lines,pageNumber=1,totalPages=1){
   if(referenceStart&&!referencesStarted){
    flush();entries.push({text:"Kaynakça",bodyText:"",heading:{key:"references",label:"Kaynakça",title:"References"}});referencesStarted=true;
   }
+  const cells=[...(line.cells||[])].sort((a,b)=>a.x-b.x);
+  const italicPrefix=[];let prefixOpen=true;
+  for(const cell of cells){if(prefixOpen&&cell.italic)italicPrefix.push(cell);else prefixOpen=false;}
+  const italicTitle=smartJoinLine(italicPrefix).replace(/[.:：\\s]+$/g,"").trim();
+  if(italicPrefix.length&&italicTitle.length>=30&&italicTitle.length<=180&&italicPrefix.length<cells.length){
+   const remainder=smartJoinLine(cells.slice(italicPrefix.length)).replace(/^[.:：\\s]+/,"").trim();
+   flush();entries.push({text:italicTitle,bodyText:"",heading:{key:"subsection",label:cleanHeading(italicTitle),title:italicTitle}});
+   if(remainder)bodyLines.push({...line,text:remainder,cells:cells.slice(italicPrefix.length),italic:false});
+   continue;
+  }
   const split=splitSectionHeadingLine(text);
   if(split){flush();entries.push({text:split.text,bodyText:split.bodyText,heading:split.heading});continue;}
-  if(line.italic&&!/[.!?]$/.test(text)&&text.length<=180&&text.split(/\s+/).length>=3){
+  if(line.italic&&!/[.!?]$/.test(text)&&text.length<=180&&(text.split(/\s+/).length>=3||/^(statistics|statistical analysis|data analysis|statistical methods)$/i.test(text))){
    flush();entries.push({text,bodyText:"",heading:{key:"subsection",label:cleanHeading(text),title:text}});continue;
   }
   const previous=bodyLines[bodyLines.length-1];
@@ -240,7 +250,7 @@ async function extractPdf(articleId,fileId,progress){
   const pageChunks=built.chunks;
   if(pageChunks.length){
    if(tableGroups.length||hasTableCaption)pageChunks[0].structured={tablesDetected:true,graphicsPage:p,tableDetection:hasTableCaption?"caption":"layout"};
-   for(const chunk of pageChunks)chunk.structured={...(chunk.structured||{}),parserVersion:5,section:chunk.section};
+   for(const chunk of pageChunks)chunk.structured={...(chunk.structured||{}),parserVersion:6,section:chunk.section};
    all.push(...pageChunks);
   }
  }
@@ -252,7 +262,7 @@ async function extractPdf(articleId,fileId,progress){
 }
 async function openStudyArea(articleId,title,options={}){
  let data=await get("/api/articles/"+encodeURIComponent(articleId)+"/text/results");
- const needsReprocess=data.chunks?.length&&data.chunks.some(chunk=>{try{return JSON.parse(chunk.structured_json||"{}").parserVersion!==5;}catch{return true;}});
+ const needsReprocess=data.chunks?.length&&data.chunks.some(chunk=>{try{return JSON.parse(chunk.structured_json||"{}").parserVersion!==6;}catch{return true;}});
  if(needsReprocess){
   const article=articles.find(item=>item.id===articleId);
   if(!article?.original_file_id)throw new Error("Bu makalenin orijinal PDF dosyası bulunamadı; metin yeniden işlenemedi.");
