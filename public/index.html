@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#ffffff">
 <meta name="description" content="Kişisel akademik makale kütüphanesi ve çalışma alanı.">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/styles.css?v=20261216-2">
+<link rel="stylesheet" href="/styles.css?v=20261216-3">
 <title>Akademik Makale Kütüphanesi</title>
 </head>
 <body>
@@ -19,29 +19,23 @@
     <a href="/library.html" data-menu-page="library">Makalelerim</a>
     <a href="/clips.html" data-menu-page="clips">Kesmeler</a>
     <div class="site-menu-section">ÇALIŞMA ALANI</div>
-    <a href="/library.html">Kütüphanem</a>
-    <button type="button" class="nav-item" data-view="folders">Klasörler</button>
-    <button type="button" class="nav-item" data-view="processing">İşlem kuyruğu</button>
+    <a href="/?view=folders">Klasörler</a>
+    <a href="/?view=processing">İşlem kuyruğu</a>
   </nav>
 </aside>
-<script src="/navigation.js?v=20261216-2" defer></script>
-
-<header class="topbar">
-  <a class="brand" href="/" aria-label="Akademik Makale Kütüphanesi ana sayfa">Akademik Makale Kütüphanesi</a>
-  
-</header>
+<script src="/navigation.js?v=20261216-3" defer></script>
 <main class="layout">
   <section class="workspace">
     <div class="page-heading">
       <div><p class="eyebrow">AKADEMİK ÇALIŞMA ALANI</p><h1 id="pageTitle">Kişisel kütüphanem</h1><p class="lead" id="pageLead">Makalelerini düzenle, çalışma klasörlerine ayır ve okuma sürecini takip et.</p></div>
-      <button id="newFolderTop" class="button secondary">Yeni klasör</button>
+      <div class="heading-actions"><button id="newFolderTop" class="button secondary">Yeni klasör</button><button id="openArticleForm" class="button primary" type="button" aria-expanded="false" aria-controls="uploadDetails">Makale ekle</button></div>
     </div>
     <section class="stats" aria-label="Kütüphane özeti">
       <article class="stat-card"><span>Listelenen makale</span><strong id="articleCount">0</strong></article>
       <article class="stat-card"><span>Çalışma klasörü</span><strong id="folderCount">0</strong></article>
       <article class="stat-card"><span>Çeviri durumu</span><strong>Bağlı değil</strong></article>
     </section>
-    <section class="upload-details">
+    <section class="upload-details" id="uploadDetails" hidden>
       <h2>Makale ve PDF ekle</h2>
       <p>Önce PDF dosyasını seç. Dosya adı burada gösterilir; sen kaydet düğmesine basmadan sunucuya veya veritabanına gönderilmez.</p>
       <form id="articleUploadForm">
@@ -92,7 +86,7 @@
 <div class="dialog-actions"><button class="button secondary" value="cancel">Vazgeç</button><button class="button primary" id="saveFolder" value="save">Oluştur</button></div>
 </form>
 </dialog>
-<script src="/app.js?v=20261215-4" defer></script>
+<script src="/app.js?v=20261216-3" defer></script>
 <script src="/pdf-text.js" defer></script>
 </body></html>
 <!-- deployment trigger: 2026-12-15 -->
