@@ -91,7 +91,7 @@ export async function handleArticleText(request,env,user,url){
       const translated=String(typeof result?.response==="string"?result.response:typeof result?.output==="string"?result.output:"").trim();
       if(!translated)throw new Error("Çeviri modeli boş yanıt verdi.");
       if(row.original_text.length>350&&translated.length<Math.min(120,row.original_text.length*.22))throw new Error("Çeviri kaynak metne göre olağan dışı kısa; eksik çeviri kaydedilmedi.");
-      const normalize=value=>String(value).toLocaleLowerCase("tr").replace(/[\\s\\p{P}\\p{N}]+/gu,"");
+      const normalize=value=>String(value).toLocaleLowerCase("tr").replace(/[\s\p{P}\p{N}]+/gu,"");
       const sourceNorm=normalize(row.original_text),translatedNorm=normalize(translated);
       if(sourceNorm.length>120&&translatedNorm.length>120){
         let same=0;const sample=sourceNorm.slice(0,Math.min(sourceNorm.length,translatedNorm.length,2000));
