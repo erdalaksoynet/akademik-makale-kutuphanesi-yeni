@@ -17,7 +17,7 @@ async function init(){
    message("Makaleler yüklendi; klasör listesi alınamadı: "+folderError.message,true);
   }
   $("#libraryFolder").innerHTML='<option value="">Tüm klasörler</option>'+folders.map(f=>'<option value="'+esc(f.id)+'">'+esc(f.name)+'</option>').join("");
-  render();if(!$("#libraryNotice").textContent.startsWith("Makaleler yüklendi;"))message("D1 veritabanından "+articles.length+" makale kaydı getirildi.");
+  render();if(!$("#libraryNotice").textContent.startsWith("Makaleler yüklendi;"))message(articles.length+" makale kaydı yüklendi.");
  }catch(e){message("Kayıtlar yüklenemedi: "+e.message,true);$("#libraryCount").textContent="Yüklenemedi";$("#libraryRecords").innerHTML='<div class="empty-state"><h3>Kayıtlar alınamadı</h3><p>'+esc(e.message)+'</p><button class="button secondary" id="retryLibrary">Yeniden dene</button></div>';$("#retryLibrary").addEventListener("click",init);}
 }
 function render(){
