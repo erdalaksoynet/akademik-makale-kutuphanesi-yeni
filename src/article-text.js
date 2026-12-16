@@ -38,26 +38,58 @@ export async function handleArticleText(request,env,user,url){
 
   if(action==="extract"&&method==="POST"){
     const data=await request.json().catch(()=>null);
-    if(!Array.isArray(data?.chunks)||data.chunks.length<1||data.chunks.length>25)return out({error:"1-25 metin bölümü gönderilmelidir."},400);
-    const statements=[];
+    const replacing=data?.replaceAll===true;
+    const maxChunks=replacing?90:25;
+    if(!Array.isArray(data?.chunks)||data.chunks.length<1||data.chunks.length>maxChunks)return out({error:"Metin bölümü sayısı geçersiz. Yeniden işlemede en fazla 90 bölüm kabul edilir."},400);
+    const normalized=[];
     for(const item of data.chunks){
       const page=Number(item.pageNumber),index=Number(item.chunkIndex),text=String(item.text||"");
       if(!Number.isInteger(page)||page<1||!Number.isInteger(index)||index<0||!text.trim()||text.length>12000)return out({error:"Metin bölümü geçersiz veya 12.000 karakterden uzun."},400);
-      statements.push(db.prepare(`INSERT INTO article_text_chunks(id,article_id,user_id,page_number,chunk_index,original_text,structured_json,status)
+      normalized.push({page,index,text,structured:item.structured?JSON.stringify(item.structured):null});
+    }
+    let annotations=[];
+    if(replacing){
+      const old=await db.prepare("SELECT id,page_number,chunk_index,text_variant,selected_text FROM article_text_annotations WHERE article_id=? AND user_id=?").bind(articleId,user.user_id).all();
+      annotations=old.results||[];
+      const statements=[db.prepare("DELETE FROM article_text_chunks WHERE article_id=? AND user_id=?").bind(articleId,user.user_id)];
+      for(const item of normalized){
+        statements.push(db.prepare("INSERT INTO article_text_chunks(id,article_id,user_id,page_number,chunk_index,original_text,structured_json,status) VALUES(?,?,?,?,?,?,?,'extracted')")
+          .bind(makeId(),articleId,user.user_id,item.page,item.index,item.text,item.structured));
+      }
+      await db.batch(statements);
+      const remaps=[];
+      for(const annotation of annotations){
+        const selected=String(annotation.selected_text||"");
+        if(!selected)continue;
+        const candidates=normalized.filter(item=>item.page===Number(annotation.page_number)&&item.text_variant!=="translated"&&item.text.includes(selected));
+        candidates.sort((a,b)=>Math.abs(a.index-Number(annotation.chunk_index))-Math.abs(b.index-Number(annotation.chunk_index)));
+        const target=candidates[0];
+        if(target){
+          const start=target.text.indexOf(selected);
+          remaps.push(db.prepare("UPDATE article_text_annotations SET chunk_index=?,text_variant='original',start_offset=?,end_offset=? WHERE id=? AND article_id=? AND user_id=?")
+            .bind(target.index,start,start+selected.length,annotation.id,articleId,user.user_id));
+        }else{
+          remaps.push(db.prepare("UPDATE article_text_annotations SET start_offset=2147483000,end_offset=2147483001 WHERE id=? AND article_id=? AND user_id=?")
+            .bind(annotation.id,articleId,user.user_id));
+        }
+      }
+      for(let i=0;i<remaps.length;i+=25)await db.batch(remaps.slice(i,i+25));
+    }else{
+      const statements=normalized.map(item=>db.prepare(`INSERT INTO article_text_chunks(id,article_id,user_id,page_number,chunk_index,original_text,structured_json,status)
         VALUES(?,?,?,?,?,?,?,'extracted')
         ON CONFLICT(article_id,page_number,chunk_index) DO UPDATE SET
           translated_text=CASE WHEN article_text_chunks.original_text=excluded.original_text THEN article_text_chunks.translated_text ELSE NULL END,
           status=CASE WHEN article_text_chunks.original_text=excluded.original_text THEN article_text_chunks.status ELSE 'extracted' END,
           error_message=CASE WHEN article_text_chunks.original_text=excluded.original_text THEN article_text_chunks.error_message ELSE NULL END,
           original_text=excluded.original_text,structured_json=excluded.structured_json,updated_at=CURRENT_TIMESTAMP`)
-        .bind(makeId(),articleId,user.user_id,page,index,text,item.structured?JSON.stringify(item.structured):null));
+        .bind(makeId(),articleId,user.user_id,item.page,item.index,item.text,item.structured));
+      await db.batch(statements);
     }
-    await db.batch(statements);
     const pageCount=Number(data?.pageCount);
     if(Number.isInteger(pageCount)&&pageCount>0&&pageCount<=5000){
       await db.prepare("UPDATE articles SET page_count=? WHERE id=? AND user_id=?").bind(pageCount,articleId,user.user_id).run();
     }
-    return out({ok:true,saved:statements.length,pageCount:Number.isInteger(pageCount)?pageCount:null});
+    return out({ok:true,saved:normalized.length,replaced:replacing,annotationsPreserved:annotations.length,pageCount:Number.isInteger(pageCount)?pageCount:null});
   }
 
   if(action==="translate"&&method==="POST"){
