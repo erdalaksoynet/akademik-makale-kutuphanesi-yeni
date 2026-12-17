@@ -166,12 +166,12 @@ function runPageTurn(direction,changePage){
    if(changed)return;changed=true;
    try{await changePage();}
    finally{
-    window.setTimeout(()=>{surface.classList.remove(out);resolve();},420);
+    window.setTimeout(()=>{surface.classList.remove(out);resolve();},650);
    }
   };
   // Turn the page halfway through the curl so the reverse side appears to reveal the next page.
-  window.setTimeout(change,390);
-  window.setTimeout(()=>{if(!changed)change();},1100);
+  window.setTimeout(change,590);
+  window.setTimeout(()=>{if(!changed)change();},1500);
  });
 }
 async function api(url){const response=await fetch(url,{credentials:"same-origin",cache:"no-store"});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||("İstek başarısız: "+response.status));return data;}
