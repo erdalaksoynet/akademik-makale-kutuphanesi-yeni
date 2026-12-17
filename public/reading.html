@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#ffffff"><meta name="description" content="Kitap okuma planı, günlük kayıtlar, notlar ve hedefler."><link rel="manifest" href="/manifest.webmanifest?v=reading1"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="stylesheet" href="/styles.css?v=20261217-quality1"><link rel="stylesheet" href="/reading.css?v=1"><title>Kitap Okuma Günlüğü · Akademik Kütüphane</title></head>
+<body>
+<div class="site-menu-backdrop" id="siteMenuBackdrop" hidden></div><button class="site-menu-toggle" id="siteMenuToggle" type="button" aria-expanded="false" aria-controls="siteSideMenu">Ana Menü</button>
+<aside class="site-side-menu" id="siteSideMenu" aria-label="Ana navigasyon" aria-hidden="true" inert><div class="site-menu-heading"><strong>Akademik Makale Kütüphanesi</strong><button type="button" class="site-menu-close" id="siteMenuClose">Kapat</button></div><nav class="site-menu-links">
+<a href="/" data-menu-page="home">Ana Sayfa</a><a href="/library.html" data-menu-page="library">Makalelerim</a><a href="/clips.html" data-menu-page="clips">Kesmeler</a><a href="/books.html" data-menu-page="books">Kitaplığım</a><a href="/reading.html" data-menu-page="reading">Kitap Okuma Günlüğü</a><div class="site-menu-section">ÇALIŞMA ALANI</div><a href="/?view=folders">Klasörler</a></nav></aside>
+<script src="/navigation.js?v=20261217-reader1" defer></script>
+<main class="reading-page">
+<header class="reading-hero"><p class="reading-eyebrow">KİŞİSEL OKUMA ALANI</p><h1>Kitap Okuma Günlüğü</h1><p>Okuma planınızı, günlük ilerlemenizi, notlarınızı ve hedeflerinizi tek yerde takip edin.</p><a class="reading-library-link" href="/books.html">Kitaplığıma dön</a></header>
+<div id="readingNotice" class="reading-notice" role="status">Okuma verileri yükleniyor…</div>
+<section class="reading-stats" aria-label="Okuma istatistikleri">
+<article><span>Okunan kitap</span><strong id="statBooks">0</strong></article><article><span>Toplam okunan sayfa</span><strong id="statPages">0</strong></article><article><span>Okuma oturumu</span><strong id="statSessions">0</strong></article><article><span>Okuma süresi</span><strong id="statMinutes">0 dk</strong></article>
+</section>
+<section class="reading-section">
+<div class="reading-section-heading"><div><p class="reading-eyebrow">PLANLAMA</p><h2>Okuma planım</h2></div></div>
+<form id="planForm" class="reading-form">
+<label>Kitap<select id="planBook" required><option value="">Kütüphaneden kitap seçin</option></select></label>
+<label>Toplam sayfa<input id="planTotalPages" type="number" min="1" max="100000" placeholder="Örn. 320"></label>
+<label>Öncelik<select id="planPriority"><option value="normal">Normal</option><option value="high">Yüksek</option><option value="low">Düşük</option></select></label>
+<label>Başlangıç tarihi<input id="planStart" type="date"></label>
+<label>Hedef bitiş tarihi<input id="planEnd" type="date"></label>
+<label>Haftalık sayfa hedefi<input id="planWeekly" type="number" min="1" max="5000" placeholder="İsteğe bağlı"></label>
+<div class="reading-form-actions"><button class="reading-button primary" type="submit">Okuma planına ekle</button></div>
+</form>
+<div id="planList" class="reading-book-list"><p class="reading-empty">Henüz okuma planı oluşturulmadı.</p></div>
+</section>
+<section class="reading-section">
+<div class="reading-section-heading"><div><p class="reading-eyebrow">GÜNLÜK TAKİP</p><h2>Yeni okuma kaydı</h2></div></div>
+<form id="sessionForm" class="reading-form">
+<label>Kitap<select id="sessionBook" required><option value="">Okuma planından kitap seçin</option></select></label>
+<label>Okuma tarihi<input id="sessionDate" type="date" required></label>
+<label>Başlangıç sayfası<input id="sessionStart" type="number" min="1" required placeholder="Örn. 45"></label>
+<label>Bitiş sayfası<input id="sessionEnd" type="number" min="1" required placeholder="Örn. 72"></label>
+<label>Okuma süresi (dakika)<input id="sessionMinutes" type="number" min="0" max="1440" placeholder="İsteğe bağlı"></label>
+<label class="reading-wide">Günlük değerlendirme<textarea id="sessionNote" rows="2" maxlength="2000" placeholder="Bugünkü okumanızla ilgili kısa not…"></textarea></label>
+<div id="sessionCalculation" class="reading-calculation reading-wide">Okunan sayfa: —</div>
+<div class="reading-form-actions"><button class="reading-button primary" type="submit">Okuma kaydını ekle</button></div>
+</form>
+<div class="reading-section-heading compact"><h3>Son okuma kayıtları</h3></div><div id="sessionList" class="reading-record-list"><p class="reading-empty">Henüz okuma kaydı yok.</p></div>
+</section>
+<section class="reading-section">
+<div class="reading-section-heading"><div><p class="reading-eyebrow">KİŞİSEL ARŞİV</p><h2>Notlarım ve alıntılarım</h2></div></div>
+<form id="noteForm" class="reading-form">
+<label>Kitap<select id="noteBook" required><option value="">Kütüphaneden kitap seçin</option></select></label>
+<label>Kayıt türü<select id="noteKind"><option value="note">Kişisel not</option><option value="quote">Alıntı</option></select></label>
+<label>Sayfa numarası<input id="notePage" type="number" min="1" placeholder="İsteğe bağlı"></label>
+<label class="reading-wide">Metin<textarea id="noteContent" rows="4" maxlength="12000" required placeholder="Notunuzu veya alıntıyı yazın…"></textarea></label>
+<div class="reading-form-actions"><button class="reading-button primary" type="submit">Kaydet</button></div>
+</form>
+<div id="noteList" class="reading-record-list"><p class="reading-empty">Henüz not veya alıntı yok.</p></div>
+</section>
+<section class="reading-section">
+<div class="reading-section-heading"><div><p class="reading-eyebrow">HEDEFLER</p><h2>Yıllık okuma hedefi</h2></div></div>
+<form id="goalForm" class="reading-form">
+<label>Yıl<input id="goalYear" type="number" min="2000" max="2100" required></label>
+<label>Yıllık kitap hedefi<input id="goalBooks" type="number" min="1" max="500" required></label>
+<label>Yıllık sayfa hedefi<input id="goalPages" type="number" min="1" max="1000000" required></label>
+<label>Günlük sayfa hedefi<input id="goalDaily" type="number" min="1" max="10000" required></label>
+<label>Aylık sayfa hedefi<input id="goalMonthly" type="number" min="1" max="100000" required></label>
+<div class="reading-form-actions"><button class="reading-button primary" type="submit">Hedefleri kaydet</button></div>
+</form>
+<div id="goalProgress" class="reading-goal-progress"></div>
+</section>
+</main>
+<script src="/reading.js?v=1" defer></script></body></html>
