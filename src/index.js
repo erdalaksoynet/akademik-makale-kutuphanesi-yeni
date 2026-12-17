@@ -479,6 +479,9 @@ async function api(request,env) {
     const bookId=decodeURIComponent(bookMatch[1]);
     const owned=await env.DB.prepare("SELECT id FROM books WHERE id=? AND user_id=?").bind(bookId,user.user_id).first();
     if(!owned)return json({error:"Kitap bulunamadı."},404);
+    await ensureReadingJournalTables();
+    const journalUse=await env.DB.prepare("SELECT (SELECT COUNT(*) FROM reading_plans WHERE book_id=? AND user_id=?)+(SELECT COUNT(*) FROM reading_sessions WHERE book_id=? AND user_id=?)+(SELECT COUNT(*) FROM reading_notes WHERE book_id=? AND user_id=?) AS n").bind(bookId,user.user_id,bookId,user.user_id,bookId,user.user_id).first();
+    if(Number(journalUse?.n||0)>0)return json({error:"Bu kitapta okuma planı, günlük kayıt veya notlar bulunuyor. Önce Kitap Okuma Günlüğü bölümünden bu kayıtları yönetin; verilerinizin kaybolmaması için kitap silinmedi."},409);
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS book_reading_progress (book_id TEXT NOT NULL,user_id TEXT NOT NULL,format TEXT NOT NULL,page_number INTEGER,position TEXT,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(book_id,user_id))").run();
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS book_annotations (id TEXT PRIMARY KEY,book_id TEXT NOT NULL,user_id TEXT NOT NULL,format TEXT NOT NULL,page_number INTEGER,anchor TEXT NOT NULL,quote TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
     await env.DB.batch([
