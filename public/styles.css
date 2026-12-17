@@ -829,3 +829,15 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
  .books-delete-button{min-width:58px;min-height:38px;padding:6px 7px;font-size:.78rem}
 }
 @media(max-width:360px){.book-grid{grid-template-columns:1fr}.book-card{min-height:220px}}
+
+
+/* PDF selectable text overlay and saved underline highlights */
+.pdf-page-surface{position:relative;flex:none;margin:0 auto;background:#fff;box-shadow:0 3px 16px rgba(0,0,0,.18)}
+.pdf-page-surface canvas{position:absolute;inset:0;display:block}
+.pdf-page-surface .textLayer{position:absolute;inset:0;overflow:hidden;opacity:1;line-height:1;z-index:2;user-select:text;-webkit-user-select:text}
+.pdf-page-surface .textLayer span,.pdf-page-surface .textLayer br{position:absolute;color:transparent;white-space:pre;transform-origin:0 0;cursor:text}
+.pdf-page-surface .textLayer ::selection{background:rgba(255,220,80,.45)}
+::highlight(book-underline){text-decoration:underline 2px #d49a24;text-decoration-skip-ink:none;background:rgba(255,220,80,.22)}
+#readerUnderline{border-color:#c9d8d8;color:#245b61;background:#f0f6f5}
+#readerAnnotationStatus{display:block;font-size:.76rem;color:#587078}
+@media(max-width:650px){#readerUnderline{min-height:35px;padding:6px 8px;font-size:.76rem}}
