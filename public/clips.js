@@ -3,20 +3,22 @@ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 let clips=[],expanded=new Set(),selected=new Set(),clipStore=new Map(),pdfjsPromise=null,exportBusy=false;
 const pdfCache=new Map(),cropCache=new Map();
 async function api(path,options={}){
- const r=await fetch(path,{credentials:"same-origin",cache:"no-store",...options,headers:{...(options.body?{"Content-Type":"application/json"}:{}),...(options.headers||{})}});
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
+ let r;try{r=await fetch(path,{credentials:"same-origin",cache:"no-store",...options,signal:controller.signal,headers:{...(options.body?{"Content-Type":"application/json"}:{}),...(options.headers||{})}});}catch(error){if(error.name==="AbortError")throw new Error("Sunucu 20 saniye içinde yanıt vermedi. Yeniden deneyin.");throw new Error("Sunucuya bağlanılamadı. İnternet bağlantısını kontrol edin.");}finally{clearTimeout(timer);}
  const d=await r.json().catch(()=>({}));if(r.status===401){location.replace("/");throw new Error("Oturum süresi doldu. Giriş sayfasına yönlendiriliyorsunuz.");}if(!r.ok)throw new Error(d.error||("İstek başarısız: "+r.status));return d;
 }
 function sentence(text){const s=String(text||"").replace(/\s+/g," ").trim();if(!s)return "";const m=s.match(/^.{1,260}?[.!?](?=\s|$)/);const out=m?m[0]:s.slice(0,180);return out.length<s.length?out+" …":out;}
 function hasCrop(c){return [c.crop_x,c.crop_y,c.crop_width,c.crop_height].every(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v)))&&Number(c.crop_width)>0&&Number(c.crop_height)>0&&!!c.original_file_id&&Number(c.page_number)>0;}
 function dateLabel(value){if(!value)return "Tarih bilgisi yok";const d=new Date(String(value).replace(" ","T")+"Z");return Number.isNaN(d.getTime())?String(value):d.toLocaleString("tr-TR",{dateStyle:"long",timeStyle:"short"});}
 function updateSelectionUI(){
- const count=[...selected].filter(id=>clips.some(c=>c.id===id)).length;
- $("#clipExportBar").hidden=clips.length===0;
+ const count=selected.size;
+ $("#clipExportBar").hidden=clips.length===0&&count===0;
  $("#clipSelectedCount").textContent=count;
  $("#exportWord").disabled=count===0||exportBusy;
  $("#clearClipSelection").disabled=count===0||exportBusy;
- const all=clips.length>0&&clips.every(c=>selected.has(c.id));
- const master=$("#selectAllClips");if(master){master.checked=all;master.indeterminate=count>0&&!all;}
+ const visibleSelected=clips.filter(c=>selected.has(c.id)).length;
+ const all=clips.length>0&&visibleSelected===clips.length;
+ const master=$("#selectAllClips");if(master){master.checked=all;master.indeterminate=visibleSelected>0&&!all;}
  document.querySelectorAll("[data-clip-check]").forEach(input=>{input.checked=selected.has(input.dataset.clipCheck);input.closest(".clip-card")?.classList.toggle("is-selected",input.checked);});
 }
 function render(){
@@ -122,4 +124,4 @@ $("#clipList").addEventListener("click",async e=>{
 });
 $("#exportWord").addEventListener("click",exportWord);
 $("#clearClipSelection").addEventListener("click",()=>{selected.clear();updateSelectionUI();});
-(async()=>{try{const me=await api("/api/auth/me");if(!me.authenticated){location.replace("/");return;}await load();}catch(e){$("#clipNotice").textContent=e.message;}})();
+(async()=>{await load();})();
