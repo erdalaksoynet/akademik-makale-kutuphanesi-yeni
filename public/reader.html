@@ -25,15 +25,15 @@
 <span id="readerProgress" class="reader-progress" aria-live="polite">Sayfa — / —</span>
 <button id="readerNext" class="button secondary" type="button">Sonraki</button>
 </div>
-<div class="reader-tools-row">
-<button id="readerSmaller" class="button secondary" type="button" aria-label="Yazıyı küçült">A−</button>
-<button id="readerLarger" class="button secondary" type="button" aria-label="Yazıyı büyüt">A+</button>
-<button id="readerUnderline" class="button secondary" type="button">Altını çiz</button>
-<button id="readerBookMode" class="button secondary" type="button" aria-pressed="false">Kitap modu</button>
+<div class="reader-tools-row reader-icon-tools">
+<button id="readerSmaller" class="reader-icon-button" type="button" aria-label="Yazıyı küçült" title="Yazıyı küçült"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16"/></svg><span>Yazı küçült</span></button>
+<button id="readerLarger" class="reader-icon-button" type="button" aria-label="Yazıyı büyüt" title="Yazıyı büyüt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Yazı büyüt</span></button>
+<button id="readerUnderline" class="reader-icon-button" type="button" aria-label="Seçili metnin altını çiz" title="Altını çiz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v6a5 5 0 0 0 10 0V4M5 20h14"/></svg><span>Altını çiz</span></button>
+<button id="readerBookMode" class="reader-icon-button" type="button" aria-pressed="false" title="Kitap modu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5c3.5-1.5 6.5-.8 9 1.2v13c-2.5-2-5.5-2.7-9-1.2zM21 5.5c-3.5-1.5-6.5-.8-9 1.2v13c2.5-2 5.5-2.7 9-1.2z"/></svg><span>Kitap modu</span></button>
 <label class="reader-voice-label" for="readerVoice">Ses</label>
-<select id="readerVoice" class="reader-voice-select" aria-label="Sesli okuma sesi"><option value="">Sesler yükleniyor…</option></select>
-<button id="readerSpeak" class="button secondary" type="button">Sesli oku</button>
-<button id="readerStopSpeak" class="button secondary" type="button" disabled>Durdur</button>
+<select id="readerVoice" class="reader-voice-select" aria-label="Sesli okuma sesi"><option value="">Türkçe ses seçimi</option></select>
+<button id="readerSpeak" class="reader-icon-button reader-speak-button" type="button" title="Sesli oku"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4zM16 9a5 5 0 0 1 0 6M18.5 6.5a9 9 0 0 1 0 11"/></svg><span>Sesli oku</span></button>
+<button id="readerStopSpeak" class="reader-icon-button" type="button" disabled title="Sesli okumayı durdur"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg><span>Durdur</span></button>
 </div>
 <span id="readerSpeechStatus" class="reader-progress" aria-live="polite"></span><span id="readerAnnotationStatus" class="reader-progress" aria-live="polite"></span>
 </div>
@@ -56,6 +56,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/epubjs@0.3.93/dist/epub.min.js" defer></script>
-<script src="/reader.js?v=20261217-reader19" defer></script>
+<script src="/reader.js?v=20261217-reader20" defer></script>
 </body>
 </html>
