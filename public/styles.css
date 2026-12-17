@@ -1058,3 +1058,32 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
  font-size:12px!important;
  line-height:1.35!important;
 }
+
+/* Two-line fit for the long view-mode label on narrow phones */
+.reader-icon-tools #readerBookMode{
+ box-sizing:border-box!important;
+ min-width:0!important;
+ width:100%!important;
+ height:48px!important;
+ min-height:48px!important;
+ max-height:48px!important;
+ flex-direction:column!important;
+ gap:2px!important;
+ padding:3px 2px!important;
+ white-space:normal!important;
+}
+.reader-icon-tools #readerBookMode svg{
+ width:15px!important;height:15px!important;min-width:15px!important;
+}
+.reader-icon-tools #readerBookMode span{
+ display:block!important;
+ width:100%!important;
+ max-width:100%!important;
+ white-space:normal!important;
+ overflow:visible!important;
+ text-overflow:clip!important;
+ overflow-wrap:anywhere!important;
+ text-align:center!important;
+ font-size:9px!important;
+ line-height:1.05!important;
+}
