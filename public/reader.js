@@ -154,7 +154,8 @@ async function speakNext(run){
  window.speechSynthesis.speak(utterance);
 }
 function cleanup(){clearTimeout(progressTimer);saveReadingPosition();resetSpeech();try{if(rendition)rendition.destroy();}catch{}try{if(epubBook)epubBook.destroy();}catch{}}
-window.addEventListener("pagehide",cleanup);
+window.addEventListener("pagehide",()=>{saveReadingPosition();cleanup();});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")saveReadingPosition();});
 async function api(url){const response=await fetch(url,{credentials:"same-origin",cache:"no-store"});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||("İstek başarısız: "+response.status));return data;}
 async function readingRequest(method="GET",body){
  const response=await fetch("/api/books/"+encodeURIComponent(bookId)+"/reading",{method,credentials:"same-origin",cache:"no-store",headers:body?{"Content-Type":"application/json"}:{},body:body?JSON.stringify(body):undefined});
