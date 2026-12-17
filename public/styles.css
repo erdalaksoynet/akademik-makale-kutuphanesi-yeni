@@ -1087,3 +1087,85 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
  font-size:9px!important;
  line-height:1.05!important;
 }
+
+/* Physical diagonal page-curl: lift the lower-right corner toward the upper-left */
+.reader-book-mode .epub-viewport,
+.reader-book-mode .pdf-page-surface{
+ position:relative!important;
+ isolation:isolate;
+ perspective:1800px;
+ transform-style:preserve-3d;
+}
+.reader-book-mode .epub-viewport.reader-page-turn-next::after,
+.reader-book-mode .pdf-page-surface.reader-page-turn-next::after,
+.reader-book-mode .epub-viewport.reader-page-turn-prev::after,
+.reader-book-mode .pdf-page-surface.reader-page-turn-prev::after{
+ content:"";
+ position:absolute;
+ z-index:30;
+ inset:0;
+ display:block;
+ pointer-events:none;
+ opacity:1;
+ border-radius:2px;
+ transform-origin:100% 100%;
+ backface-visibility:visible;
+ background:
+  linear-gradient(135deg,rgba(255,255,255,.98) 0%,rgba(248,247,239,.98) 42%,rgba(225,222,209,.98) 78%,rgba(190,185,170,.98) 100%);
+ box-shadow:
+  -14px -12px 24px rgba(30,42,43,.13),
+  inset 1px 1px 5px rgba(255,255,255,.9),
+  inset -12px -10px 22px rgba(70,65,52,.16);
+}
+.reader-book-mode .epub-viewport.reader-page-turn-next::before,
+.reader-book-mode .pdf-page-surface.reader-page-turn-next::before,
+.reader-book-mode .epub-viewport.reader-page-turn-prev::before,
+.reader-book-mode .pdf-page-surface.reader-page-turn-prev::before{
+ content:"";
+ position:absolute;
+ z-index:29;
+ inset:0;
+ pointer-events:none;
+ opacity:0;
+ background:linear-gradient(135deg,transparent 35%,rgba(22,34,36,.26) 68%,rgba(22,34,36,.02) 100%);
+}
+.reader-book-mode .epub-viewport.reader-page-turn-next::after,
+.reader-book-mode .pdf-page-surface.reader-page-turn-next::after{
+ animation:diagonalPageCurlNext .82s cubic-bezier(.42,.04,.22,1) both;
+}
+.reader-book-mode .epub-viewport.reader-page-turn-prev::after,
+.reader-book-mode .pdf-page-surface.reader-page-turn-prev::after{
+ animation:diagonalPageCurlPrev .82s cubic-bezier(.42,.04,.22,1) both;
+}
+.reader-book-mode .epub-viewport.reader-page-turn-next::before,
+.reader-book-mode .pdf-page-surface.reader-page-turn-next::before{
+ animation:diagonalPageShadow .82s ease-in-out both;
+}
+.reader-book-mode .epub-viewport.reader-page-turn-prev::before,
+.reader-book-mode .pdf-page-surface.reader-page-turn-prev::before{
+ animation:diagonalPageShadow .82s ease-in-out both;
+}
+@keyframes diagonalPageCurlNext{
+ 0%{transform:perspective(1800px) rotate3d(1,-1,0,0deg) scale(1);filter:brightness(1);clip-path:inset(0)}
+ 18%{filter:brightness(.98)}
+ 48%{transform:perspective(1800px) rotate3d(1,-1,0,92deg) scale(.99);filter:brightness(.84)}
+ 78%{transform:perspective(1800px) rotate3d(1,-1,0,150deg) scale(.97);filter:brightness(.72)}
+ 100%{transform:perspective(1800px) rotate3d(1,-1,0,178deg) scale(.94);filter:brightness(.58);opacity:0}
+}
+@keyframes diagonalPageCurlPrev{
+ 0%{transform:perspective(1800px) rotate3d(1,-1,0,0deg) scale(1);filter:brightness(1);clip-path:inset(0)}
+ 18%{filter:brightness(.98)}
+ 48%{transform:perspective(1800px) rotate3d(1,-1,0,-92deg) scale(.99);filter:brightness(.84)}
+ 78%{transform:perspective(1800px) rotate3d(1,-1,0,-150deg) scale(.97);filter:brightness(.72)}
+ 100%{transform:perspective(1800px) rotate3d(1,-1,0,-178deg) scale(.94);filter:brightness(.58);opacity:0}
+}
+@keyframes diagonalPageShadow{
+ 0%{opacity:0}
+ 30%{opacity:.15}
+ 58%{opacity:.48}
+ 100%{opacity:0}
+}
+@media(prefers-reduced-motion:reduce){
+ .reader-book-mode .epub-viewport::after,.reader-book-mode .pdf-page-surface::after,
+ .reader-book-mode .epub-viewport::before,.reader-book-mode .pdf-page-surface::before{animation-duration:.01ms!important}
+}
