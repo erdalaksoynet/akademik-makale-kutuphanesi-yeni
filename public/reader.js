@@ -85,7 +85,7 @@ function replaceSpeechWithCurrentPage(keepPaused){
 }
 function currentEpubText(){
  const contents=rendition?.getContents?.()||[];
- return contents.map(item=>item?.document?.body?.innerText||item?.document?.body?.textContent||"").join("\\n").replace(/\\s+/g," ").trim();
+ return contents.map(item=>item?.document?.body?.innerText||item?.document?.body?.textContent||"").join("\n").replace(/\s+/g," ").trim();
 }
 function splitSpeechText(text,maxLength=1800){
  const sentences=String(text||"").match(/[^.!?。！？]+[.!?。！？]?/g)||[String(text||"")];
@@ -213,6 +213,7 @@ async function showEpub(blob){
  };
  const turn=async(direction,fromSpeech=false)=>{
   if(!rendition||navigationBusy)return;
+  const previousSpineIndex=currentSpineIndex();
   navigationBusy=true;
   const button=direction==="next"?$("readerNext"):$("readerPrev");
   button.disabled=true;
@@ -243,14 +244,15 @@ async function showEpub(blob){
    navigationBusy=false;
    button.disabled=false;
   }
-  if(!fromSpeech&&(speechActive||speechPaused)){
-   const wasPaused=speechPaused;
-   replaceSpeechWithCurrentPage(wasPaused);
+  if(!fromSpeech&&(speechActive||speechPaused)&&currentSpineIndex()!==previousSpineIndex){
+   replaceSpeechWithCurrentPage(speechPaused);
   }
  };
  window.__readerNextForSpeech=async()=>{
-  if(!$("readerNext")||$("readerNext").disabled)return "";
-  await turn("next",true);
+  const index=currentSpineIndex();
+  const nextItem=index>=0?spineItems[index+1]:null;
+  if(!nextItem)return "";
+  await rendition.display(nextItem.href);
   await new Promise(resolve=>setTimeout(resolve,250));
   return currentEpubText();
  };
