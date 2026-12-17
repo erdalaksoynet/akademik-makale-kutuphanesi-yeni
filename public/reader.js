@@ -36,17 +36,26 @@ async function renderPdfPage(){
 }
 async function showEpub(blob){
  if(typeof window.ePub!=="function")throw new Error("EPUB okuyucu bileşeni yüklenemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin.");
- objectUrl=URL.createObjectURL(blob);epubBook=window.ePub(objectUrl);
+ // EPUB.js must measure a visible, non-zero viewport before it can paginate.
+ $("readerWorkspace").hidden=false;
+ $("readerToolbar").hidden=false;
+ $("epubViewport").hidden=false;
+ $("readerNotice").hidden=true;
+ $("epubViewport").replaceChildren();
+ objectUrl=URL.createObjectURL(blob);
+ epubBook=window.ePub(objectUrl);
+ epubBook.on("openFailed",error=>message("EPUB dosyası açılamadı: "+(error?.message||String(error||"Dosya biçimi okunamadı.")),true));
  rendition=epubBook.renderTo("epubViewport",{width:"100%",height:"100%",spread:"none",flow:"paginated"});
  rendition.themes.default({"body":{"font-family":"Georgia,serif","color":"#243b46","line-height":"1.75","padding":"0 8px"},"p":{"text-align":"justify"}});
- await rendition.display();
- $("readerWorkspace").hidden=false;$("readerToolbar").hidden=false;$("epubViewport").hidden=false;$("readerNotice").hidden=true;
+ rendition.on("displayError",error=>message("Kitap sayfası oluşturulamadı: "+(error?.message||String(error||"EPUB içeriği okunamadı.")),true));
  rendition.on("relocated",location=>{const pct=location?.start?.percentage;if(typeof pct==="number")$("readerProgress").textContent=Math.round(pct*100)+"%";});
  $("readerPrev").addEventListener("click",()=>rendition.prev());
  $("readerNext").addEventListener("click",()=>rendition.next());
  $("readerSmaller").addEventListener("click",()=>{fontSize=Math.max(75,fontSize-10);rendition.themes.fontSize(fontSize+"%");});
  $("readerLarger").addEventListener("click",()=>{fontSize=Math.min(180,fontSize+10);rendition.themes.fontSize(fontSize+"%");});
  document.addEventListener("keydown",event=>{if(event.altKey||event.ctrlKey||event.metaKey)return;if(event.key==="ArrowLeft")rendition.prev();if(event.key==="ArrowRight")rendition.next();});
+ const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error("EPUB açılması zaman aşımına uğradı. Dosyanın EPUB yapısı bozuk veya okunamıyor olabilir.")),25000));
+ await Promise.race([rendition.display(),timeout]);
 }
 (async()=>{
  try{
@@ -63,6 +72,7 @@ async function showEpub(blob){
   const response=await fetch("/api/books/"+encodeURIComponent(bookId)+"/content",{credentials:"same-origin",cache:"no-store"});
   if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.error||("Kitap açılamadı: "+response.status));}
   const blob=await response.blob();
+  if(!blob.size)throw new Error("Kitap dosyası boş geldi. Kitabı yeniden yükleyin.");
   if(isPdf)await showPdf(blob);else await showEpub(blob);
  }catch(error){message(error.message||"Kitap açılırken beklenmeyen bir hata oluştu.",true);}
 })();
