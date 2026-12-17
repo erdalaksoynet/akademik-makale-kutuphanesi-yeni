@@ -45,7 +45,7 @@ if("serviceWorker" in navigator){
  addEventListener("load",async()=>{
   if(sessionStorage.getItem("akademik-sw-reloaded")==="1")sessionStorage.removeItem("akademik-sw-reloaded");
   try{
-   const registration=await navigator.serviceWorker.register("/sw.js?v=20261216-22",{updateViaCache:"none"});
+   const registration=await navigator.serviceWorker.register("/sw.js?v=20261217-1",{updateViaCache:"none"});
    await registration.update();
   }catch(error){console.error("Uygulama güncellemesi kontrol edilemedi:",error);}
  });
