@@ -530,3 +530,117 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 .clip-rail-button:disabled{opacity:.42;cursor:not-allowed}
 .clip-rail-clear{background:#fff}
 @media(max-width:560px){.clip-export-rail{right:7px;top:48%;gap:6px;padding:7px 5px;border-radius:14px}.clip-rail-button{width:42px;height:42px}.clip-rail-button svg{width:21px;height:21px}}
+
+
+/* Makalelerim — sade ve dengeli kart işlemleri */
+.library-page #libraryRecords .library-record{
+ display:grid!important;
+ grid-template-columns:minmax(0,1fr) auto!important;
+ align-items:stretch!important;
+ gap:0!important;
+ padding:0!important;
+ overflow:hidden;
+ border:1px solid #d9e3e5;
+ border-radius:17px;
+ background:#fff;
+ box-shadow:0 4px 16px rgba(24,55,67,.045);
+}
+.library-page #libraryRecords .library-record-main{
+ min-width:0;
+ display:flex;
+ flex-direction:column;
+ align-items:flex-start;
+ justify-content:space-between;
+ gap:13px;
+ padding:18px 18px 17px;
+ color:inherit;
+ text-decoration:none;
+}
+.library-page #libraryRecords .library-record-main:hover{background:#f9fbfb}
+.library-page #libraryRecords .library-record-main h3{
+ display:-webkit-box;
+ -webkit-box-orient:vertical;
+ -webkit-line-clamp:3;
+ overflow:hidden;
+ margin:0 0 7px;
+ color:#193743;
+ font-size:clamp(1rem,2.1vw,1.13rem);
+ font-weight:720;
+ line-height:1.42;
+ letter-spacing:-.012em;
+ overflow-wrap:anywhere;
+}
+.library-page #libraryRecords .library-record-main p{
+ display:-webkit-box;
+ -webkit-box-orient:vertical;
+ -webkit-line-clamp:2;
+ overflow:hidden;
+ margin:3px 0;
+ color:#687982;
+ font-size:.88rem;
+ line-height:1.45;
+ overflow-wrap:anywhere;
+}
+.library-page #libraryRecords .library-record-main .library-record-meta{
+ margin-top:7px;
+ color:#7b7256;
+ font-size:.8rem;
+}
+.library-page #libraryRecords .library-open-label{
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ min-height:39px;
+ margin-top:1px;
+ padding:8px 14px;
+ border:1px solid #17636a;
+ border-radius:10px;
+ background:#17636a;
+ color:#fff;
+ font-size:.84rem;
+ font-weight:700;
+ line-height:1.2;
+ white-space:normal;
+ transition:background .15s ease,border-color .15s ease;
+}
+.library-page #libraryRecords .library-record-main:hover .library-open-label{
+ background:#124f55;
+ border-color:#124f55;
+}
+.library-page #libraryRecords .library-record-main[aria-disabled="true"] .library-open-label{
+ background:#f1f4f4;
+ border-color:#dce4e5;
+ color:#74848a;
+}
+.library-page #libraryRecords .library-delete{
+ align-self:end;
+ min-width:58px;
+ min-height:36px;
+ margin:0 14px 17px 0;
+ padding:7px 11px;
+ border:1px solid #eadada;
+ border-radius:9px;
+ background:#fff;
+ color:#955555;
+ font:inherit;
+ font-size:.8rem;
+ font-weight:650;
+ cursor:pointer;
+ transition:background .15s ease,border-color .15s ease;
+}
+.library-page #libraryRecords .library-delete:hover{
+ background:#fbf2f2;
+ border-color:#d9bcbc;
+}
+@media(max-width:560px){
+ .library-page #libraryRecords .library-record{grid-template-columns:minmax(0,1fr) auto!important}
+ .library-page #libraryRecords .library-record-main{padding:16px 14px;gap:11px}
+ .library-page #libraryRecords .library-record-main h3{font-size:1rem;line-height:1.4;-webkit-line-clamp:3}
+ .library-page #libraryRecords .library-open-label{min-height:37px;padding:8px 11px;font-size:.8rem}
+ .library-page #libraryRecords .library-delete{min-width:52px;margin:0 10px 14px 0;padding:7px 9px;font-size:.78rem}
+}
+@media(max-width:360px){
+ .library-page #libraryRecords .library-record{grid-template-columns:minmax(0,1fr) auto!important}
+ .library-page #libraryRecords .library-record-main{padding:14px 11px}
+ .library-page #libraryRecords .library-delete{min-width:46px;margin-right:7px;padding:6px 7px}
+}
