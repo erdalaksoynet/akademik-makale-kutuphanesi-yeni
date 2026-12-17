@@ -33,6 +33,30 @@ function sameOrigin(request) {
 }
 async function bodyJSON(request) { try { return await request.json(); } catch { return null; } }
 
+async function ensureColumn(env,table,column,definition){
+  const info=await env.DB.prepare("PRAGMA table_info("+table+")").all();
+  const columns=new Set((info.results||[]).map(row=>row.name));
+  if(!columns.has(column)) await env.DB.prepare("ALTER TABLE "+table+" ADD COLUMN "+column+" "+definition).run();
+}
+async function ensureOwnershipSchema(env){
+  const userCount=Number((await env.DB.prepare("SELECT COUNT(*) AS n FROM users").first())?.n||0);
+  const owner=(await env.DB.prepare("SELECT id FROM users ORDER BY rowid LIMIT 1").first())?.id||null;
+  for(const table of ["articles","folders","file_objects"]){
+    const exists=await env.DB.prepare("SELECT 1 AS ok FROM sqlite_master WHERE type='table' AND name=?").bind(table).first();
+    if(!exists) continue;
+    await ensureColumn(env,table,"user_id","TEXT");
+    if(userCount===1 && owner) await env.DB.prepare("UPDATE "+table+" SET user_id=? WHERE user_id IS NULL").bind(owner).run();
+    await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_"+table+"_user_id ON "+table+"(user_id)").run();
+  }
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS article_folders (
+    article_id TEXT NOT NULL,folder_id TEXT NOT NULL,user_id TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY(article_id,folder_id)
+  )`).run();
+  await ensureColumn(env,"article_folders","user_id","TEXT");
+  await env.DB.prepare("UPDATE article_folders SET user_id=(SELECT user_id FROM articles WHERE articles.id=article_folders.article_id) WHERE user_id IS NULL").run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_article_folders_user ON article_folders(user_id,folder_id)").run();
+}
+
 async function api(request,env) {
   const url=new URL(request.url), p=url.pathname, method=request.method;
   if(method==="OPTIONS") return new Response(null,{status:204,headers:{"Access-Control-Allow-Methods":"GET,POST,PUT,DELETE,OPTIONS","Access-Control-Allow-Headers":"Content-Type","Access-Control-Allow-Origin":url.origin,"Vary":"Origin"}});
@@ -335,11 +359,11 @@ async function api(request,env) {
     return json({ok:true});
   }
 
-  if(p==="/api/folders" && method==="GET") {
+  if(p==="/api/folders" && method==="GET") {\n    await ensureOwnershipSchema(env);
     const {results}=await env.DB.prepare("SELECT id,name,parent_id,created_at FROM folders WHERE user_id=? ORDER BY name COLLATE NOCASE").bind(user.user_id).all();
     return json({folders:results});
   }
-  if(p==="/api/folders" && method==="POST") {
+  if(p==="/api/folders" && method==="POST") {\n    await ensureOwnershipSchema(env);
     const data=await bodyJSON(request), name=String(data?.name||"").trim();
     if(!name || name.length>80) return json({error:"Klasör adı 1-80 karakter olmalı."},400);
     const folderId=id();
@@ -347,7 +371,7 @@ async function api(request,env) {
     catch { return json({error:"Klasör oluşturulamadı. Aynı isimde klasör olabilir."},409); }
     return json({id:folderId,name},201);
   }
-  if(p==="/api/folders" && method==="DELETE") {
+  if(p==="/api/folders" && method==="DELETE") {\n    await ensureOwnershipSchema(env);
     const folderId=url.searchParams.get("id");
     if(!folderId) return json({error:"Klasör kimliği gerekli."},400);
     await env.DB.batch([env.DB.prepare("DELETE FROM article_folders WHERE folder_id=? AND user_id=?").bind(folderId,user.user_id),env.DB.prepare("DELETE FROM folders WHERE id=? AND user_id=?").bind(folderId,user.user_id)]);
@@ -355,7 +379,7 @@ async function api(request,env) {
   }
 
   const articleFolderMatch=p.match(/^\/api\/articles\/([^/]+)\/folder$/);
-  if(articleFolderMatch&&(method==="PUT"||method==="DELETE")){
+  if(articleFolderMatch&&(method==="PUT"||method==="DELETE")){\n    await ensureOwnershipSchema(env);
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS article_folders (
     article_id TEXT NOT NULL,folder_id TEXT NOT NULL,user_id TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY(article_id,folder_id)
@@ -380,7 +404,7 @@ async function api(request,env) {
     return json({ok:true,folderId});
   }
 
-  if(p==="/api/articles" && method==="GET") {
+  if(p==="/api/articles" && method==="GET") {\n    await ensureOwnershipSchema(env);
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS article_folders (
     article_id TEXT NOT NULL,folder_id TEXT NOT NULL,user_id TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY(article_id,folder_id)
@@ -390,7 +414,7 @@ async function api(request,env) {
     return json({articles:results});
   }
 
-  if(p==="/api/articles" && method==="POST") {
+  if(p==="/api/articles" && method==="POST") {\n    await ensureOwnershipSchema(env);
     const data=await bodyJSON(request);
     const title=String(data?.title||"").trim().slice(0,500);
     const authors=String(data?.authors||"").trim().slice(0,1000);
@@ -407,7 +431,7 @@ async function api(request,env) {
   }
 
 
-  if(p==="/api/articles/upload" && method==="POST") {
+  if(p==="/api/articles/upload" && method==="POST") {\n    await ensureOwnershipSchema(env);
     const form=await request.formData();
     const file=form.get("pdf");
     if(!(file instanceof File)) return json({error:"Önce bir PDF dosyası seçin."},400);
@@ -453,7 +477,7 @@ async function api(request,env) {
     return new Response(output,{headers:{"content-type":"application/pdf","content-length":String(file.byte_size),"content-disposition":'attachment; filename="'+file.filename.replace(/["\\\\]/g,"_")+'"',"cache-control":"private, no-store"}});
   }
 
-  if(p.startsWith("/api/articles/") && method==="DELETE") {
+  if(p.startsWith("/api/articles/") && method==="DELETE") {\n    await ensureOwnershipSchema(env);
     const articleId=p.slice("/api/articles/".length);
     const article=await env.DB.prepare("SELECT original_file_id,translated_file_id FROM articles WHERE id=? AND user_id=?").bind(articleId,user.user_id).first();
     if(!article) return json({error:"Makale bulunamadı."},404);
