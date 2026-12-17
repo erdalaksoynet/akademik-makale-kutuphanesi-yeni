@@ -112,7 +112,7 @@ async function api(request,env) {
   if(p==="/api/auth/me" && method==="GET") return user ? json({authenticated:true,user:{email:user.email,fullName:user.full_name}}) : json({authenticated:false},401);
   if(!user) return json({error:"Oturum açmanız gerekiyor."},401);
 
-  const bookReadingMatch=p.match(/^\\/api\\/books\\/([^/]+)\\/reading$/);
+  const bookReadingMatch=p.match(/^\/api\/books\/([^/]+)\/reading$/);
   if(bookReadingMatch){
     await ensureBooksTables();
     const targetBookId=decodeURIComponent(bookReadingMatch[1]);
