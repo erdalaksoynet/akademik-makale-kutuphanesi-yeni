@@ -1,35 +1,42 @@
 # Akademik Makale Kütüphanesi
 
-Türkçe arayüzlü, mobil uyumlu kişisel akademik makale arşivi.
+Türkçe arayüzlü, mobil uyumlu kişisel akademik makale arşivi ve okuma çalışma alanı.
 
-## Altyapı
+## Güncel mimari
 - Cloudflare Workers + Static Assets
-- Cloudflare D1
+- Cloudflare D1 (mevcut veritabanı: akademik-makale-kutuphanesi-db)
 - Cloudflare Workers AI (AI binding)
-- PWA
-- Harici dosya depolama hizmeti kullanılmaz. PDF'ler D1 içinde 900 KB'lık BLOB parçaları olarak saklanır.
+- PWA / Service Worker
+- PDF ve EPUB dosyaları D1 üzerinde 900 KB'lık BLOB parçalarıyla saklanır; harici dosya depolama hizmeti kullanılmaz.
 
-## Uygulama durumu
-- D1 tabanlı kullanıcı hesabı ve oturum API'si eklendi.
-- İlk kullanıcı hesabı kayıt olabilir; sonraki hesap oluşturma istekleri kapalıdır.
-- Kişisel klasör oluşturma/listeleme/silme API'si eklendi.
-- PDF yükleme, D1'e parçalı kaydetme, indirme ve silme API'si eklendi.
-- Makale listesi ve Workers AI metin çeviri uç noktası eklendi.
-- Arayüz, giriş ve kalıcı PDF arşivi API'lerine bağlandı.
-- OCR, PDF metninin otomatik çıkarılması, tam belge çeviri kuyruğu, yan yana okuma, DOCX/PDF çeviri çıktısı ve gelişmiş not/etiket yönetimi henüz tamamlanmamıştır.
+## Modüller
+- İlk kullanıcı hesabı oluşturma, oturum açma/kapatma ve parola değiştirme.
+- Makale metaverisi, PDF yükleme, arşivleme, listeleme ve silme.
+- Çalışma klasörleri; makale başına tek klasör ataması.
+- Orijinal PDF üzerinde alan seçme, fosforlama, metin kesme ve çeviri.
+- Makale metin çıkarımı, bölümleme, çeviri ve metin/sayfa açıklamaları.
+- Kesmeleri arama, orijinal kırpıntıyla görüntüleme ve Word raporuna aktarma.
+- PDF/EPUB kitap yükleme, okuma konumu saklama, alt çizme ve sesli okuma.
 
-## Sınırlar
-- Uygulama tek kişilik kullanım için ilk hesabı açar.
-- Uygulama başına PDF yükleme üst sınırı 25 MB'dır. D1'in hesap ve veritabanı ücretsiz kota sınırları ayrıca geçerlidir.
-- Dosyalar D1'de tutulduğu için büyük arşivlerde ücretsiz depolama kotası hızla dolabilir. Kota aşımında yükleme durdurulmalıdır; otomatik ücretli yükseltme yapılmaz.
-- OCR ve PDF ayrıştırma olmadan yüklenen PDF'ler henüz otomatik olarak çevrilmez.
-- Workers AI çeviri API'si metin parçaları içindir; tam makale çeviri akışı henüz tamamlanmamıştır.
+## Bilinen sınırlar
+- OCR henüz yoktur; taranmış ve metin katmanı bulunmayan PDF'ler otomatik metin çıkarımına uygun değildir.
+- Tam belge çeviri için kalıcı arka plan iş kuyruğu ve kaldığı yerden devam mekanizması tamamlanmış kabul edilmemelidir.
+- Workers AI kapasitesi/kotası ve model yanıt kalitesi dış bağımlılıktır. Çeviriler akademik kullanım öncesi kaynak metinle karşılaştırılarak kontrol edilmelidir.
+- PDF/EPUB okuyucu davranışı farklı dosya yapıları ve mobil tarayıcılarda ayrıca uçtan uca sınanmalıdır.
+- D1 üzerinde depolama, sorgu ve işlem kotası sınırları geçerlidir. Otomatik ücretli yükseltme yapılmaz.
 
 ## Güvenlik
-- Oturum token'ları veritabanında SHA-256 özetiyle tutulur.
-- Parolalar PBKDF2-SHA-256 ile türetilmiş özet olarak saklanır.
-- PDF indirme ve API erişimi oturum gerektirir.
-- Orijinal PDF, çeviri dosyasından ayrı tutulacak şekilde modellenmiştir.
+- Oturum token'ları D1'de SHA-256 özetiyle saklanır; cookie HttpOnly, Secure ve SameSite=Strict kullanır.
+- Parolalar PBKDF2-SHA-256 ile türetilmiş özet olarak saklanır; ilk hesap için en az 10 karakter şartı uygulanır.
+- Kullanıcıya ait kayıtlar API sorgularında user_id ile sınırlandırılır.
+- Tanılama uç noktası oturum gerektirir. Sağlık kontrolü yalnızca salt okunur bağlantı kontrolüdür.
+- Üretim öncesinde ayrıca parola deneme hız sınırlaması, oturum temizliği ve Cloudflare güvenlik kuralları doğrulanmalıdır.
 
-## Dağıtım
-wrangler.jsonc içinde D1 binding adı DB, AI binding adı AI olarak tanımlıdır. Cloudflare Dashboard'da da aynı binding adları kullanılmalıdır.
+## Veri tabanı ve migration notu
+`migrations/0001_initial.sql` tarihsel ilk tasarım dosyasıdır ve R2 nesne anahtarı tabanlı eski modeli anlatır. Güncel çalışan Worker ise D1 BLOB parçaları (`file_objects`, `file_chunks`) ve çalışma sırasında oluşturulan kitaplık/okuyucu tablolarını kullanır. Bu nedenle ilk migration mevcut üretim veritabanının güncel şeması olarak kabul edilmemelidir.
+
+**Önemli:** Üretimdeki D1 şemasını canlı olarak incelemeden yeni ALTER/DROP işlemi veya migration çalıştırmayın. Mevcut D1 korunmalıdır. Yeni kurulum için güncel şemaya göre ayrı ve doğrulanmış bir başlangıç migration paketi hazırlanmalıdır.
+
+## Dağıtım ve doğrulama
+- GitHub `main` dalına yapılan commit tek başına Cloudflare dağıtımının tamamlandığını kanıtlamaz.
+- Cloudflare Pages/Workers dağıtımının başarılı olduğu, canlı sürümün commit'i içerdiği ve oturum açma, PDF/EPUB okuma, çeviri, kesme ve Word dışa aktarma işlemlerinin uçtan uca çalıştığı ayrıca doğrulanmalıdır.
