@@ -39,8 +39,10 @@ const BOOK_MODE_KEY="akademik-reader-book-mode";
 function setBookMode(enabled){
  const active=!!enabled;
  $("readerWorkspace")?.classList.toggle("reader-book-mode",active);
- const button=$("readerBookMode");
- if(button){button.setAttribute("aria-pressed",String(active));button.textContent=active?"Normal görünüm":"Kitap modu";}
+ ["readerBookMode","pdfBookMode"].forEach(id=>{
+  const button=$(id);
+  if(button){button.setAttribute("aria-pressed",String(active));button.textContent=active?"Normal görünüm":"Kitap modu";}
+ });
  try{localStorage.setItem(BOOK_MODE_KEY,active?"1":"0");}catch{}
 }
 function runPageTurn(direction,changePage){
@@ -226,7 +228,6 @@ function paintPdfAnnotations(){
  const ranges=savedAnnotations.filter(a=>a.format==="PDF"&&Number(a.page_number)===pdfPage).map(a=>textRangeForQuote(layer,a.quote)).filter(Boolean);
  CSS.highlights.set("book-underline",new Highlight(...ranges));
 }
-$("readerBookMode")?.addEventListener("click",()=>setBookMode(!$("readerWorkspace").classList.contains("reader-book-mode")));
 async function loadReadingData(){
  const data=await readingRequest("GET");
  savedAnnotations=Array.isArray(data.annotations)?data.annotations:[];
@@ -260,6 +261,8 @@ async function underlineSelection(){
 
 async function showPdf(blob,progress){
  setBookMode(localStorage.getItem(BOOK_MODE_KEY)==="1");
+ const pdfModeButton=$("pdfBookMode");
+ if(pdfModeButton)pdfModeButton.onclick=()=>setBookMode(!$("readerWorkspace").classList.contains("reader-book-mode"));
  if(!window.pdfjsLib)throw new Error("PDF okuyucu bileşeni yüklenemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin.");
  window.pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
  const bytes=await blob.arrayBuffer();
@@ -295,6 +298,8 @@ async function renderPdfPage(){
 }
 async function showEpub(blob,progress){
  setBookMode(localStorage.getItem(BOOK_MODE_KEY)==="1");
+ const epubModeButton=$("readerBookMode");
+ if(epubModeButton)epubModeButton.onclick=()=>setBookMode(!$("readerWorkspace").classList.contains("reader-book-mode"));
  if(typeof window.ePub!=="function")throw new Error("EPUB okuyucu bileşeni yüklenemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin.");
  // EPUB.js must measure a visible, non-zero viewport before it can paginate.
  $("readerWorkspace").hidden=false;
