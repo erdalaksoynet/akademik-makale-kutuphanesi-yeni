@@ -56,7 +56,48 @@ async function showEpub(blob){
  rendition.themes.default({"body":{"font-family":"Georgia,serif","color":"#243b46","line-height":"1.75","padding":"0 8px"},"p":{"text-align":"justify"}});
  rendition.on("displayError",error=>message("Kitap sayfası oluşturulamadı: "+(error?.message||String(error||"EPUB içeriği okunamadı.")),true));
  rendition.on("relocated",location=>{const pct=location?.start?.percentage;if(typeof pct==="number"&&Number.isFinite(pct))$("readerProgress").textContent=Math.round(pct*100)+"%";});
- const turn=async direction=>{try{if(!rendition)return;await rendition[direction]();}catch(error){message("Sayfa değiştirilemedi: "+(error?.message||String(error)),true);}};
+ const spineItems=Array.isArray(epubBook.spine?.items)?epubBook.spine.items:[];
+ if(!spineItems.length)throw new Error("EPUB içindeki okuma sırası (spine) boş. Dosya yapısı okunamadı.");
+ let navigationBusy=false;
+ const currentSpineIndex=()=>{
+  const href=rendition?.currentLocation?.()?.start?.href;
+  if(!href)return -1;
+  const clean=value=>String(value||"").split("#")[0].replace(/^\.\//,"");
+  return spineItems.findIndex(item=>clean(item.href)===clean(href));
+ };
+ const turn=async direction=>{
+  if(!rendition||navigationBusy)return;
+  navigationBusy=true;
+  const button=direction==="next"?$("readerNext"):$("readerPrev");
+  button.disabled=true;
+  try{
+   const before=rendition.currentLocation?.()?.start?.cfi||"";
+   await rendition[direction]();
+   await new Promise(resolve=>setTimeout(resolve,650));
+   const after=rendition.currentLocation?.()?.start?.cfi||"";
+   // Some EPUB 2 books contain a cover-only first document. If the page-turn
+   // engine does not move past that document, explicitly open the next spine item.
+   if(before&&after===before){
+    const index=currentSpineIndex();
+    const targetIndex=index+(direction==="next"?1:-1);
+    if(index>=0&&targetIndex>=0&&targetIndex<spineItems.length){
+     await rendition.display(spineItems[targetIndex].href);
+    }
+   }
+  }catch(error){
+   const index=currentSpineIndex();
+   const targetIndex=index+(direction==="next"?1:-1);
+   if(index>=0&&targetIndex>=0&&targetIndex<spineItems.length){
+    try{await rendition.display(spineItems[targetIndex].href);}
+    catch(fallbackError){message("Sayfa değiştirilemedi: "+(fallbackError?.message||String(fallbackError)),true);}
+   }else{
+    message("Kitabın "+(direction==="next"?"sonuna":"başına")+" ulaşıldı.",false);
+   }
+  }finally{
+   navigationBusy=false;
+   button.disabled=false;
+  }
+ };
  $("readerPrev").addEventListener("click",()=>turn("prev"));
  $("readerNext").addEventListener("click",()=>turn("next"));
  $("readerSmaller").addEventListener("click",()=>{fontSize=Math.max(75,fontSize-10);rendition.themes.fontSize(fontSize+"%");});
