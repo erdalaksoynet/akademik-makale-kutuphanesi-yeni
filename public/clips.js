@@ -1,6 +1,6 @@
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let clips=[],expanded=new Set(),selected=new Set(),pdfjsPromise=null,exportBusy=false;
+let clips=[],expanded=new Set(),selected=new Set(),clipStore=new Map(),pdfjsPromise=null,exportBusy=false;
 const pdfCache=new Map(),cropCache=new Map();
 async function api(path,options={}){
  const r=await fetch(path,{credentials:"same-origin",cache:"no-store",...options,headers:{...(options.body?{"Content-Type":"application/json"}:{}),...(options.headers||{})}});
@@ -52,7 +52,7 @@ async function hydrateCrops(){
   finally{delete el.dataset.loading;}
  }
 }
-function selectedClips(){return clips.filter(c=>selected.has(c.id));}
+function selectedClips(){return [...selected].map(id=>clipStore.get(id)).filter(Boolean);}
 function buildReportPage(c,imageData){
  const page=document.createElement("section");page.className="clip-report-page";
  const meta=[c.authors,c.journal,c.publication_year,c.doi].filter(Boolean).join(" · ");
@@ -117,7 +117,7 @@ async function exportWord(){
 }
 async function load(){
  const q=$("#clipSearch").value.trim();
- try{const data=await api("/api/clips"+(q?"?q="+encodeURIComponent(q):""));clips=data.clips||[];const valid=new Set(clips.map(c=>c.id));selected=new Set([...selected].filter(id=>valid.has(id)));render();$("#clipNotice").textContent=clips.length+" kayıt listelendi.";}
+ try{const data=await api("/api/clips"+(q?"?q="+encodeURIComponent(q):""));clips=data.clips||[];clips.forEach(c=>clipStore.set(c.id,c));render();$("#clipNotice").textContent=clips.length+" kayıt listelendi.";}
  catch(e){$("#clipNotice").textContent="Kesmeler yüklenemedi: "+e.message;$("#clipNotice").style.borderLeftColor="#a33";}
 }
 $("#clipSearch").addEventListener("input",load);
@@ -129,7 +129,7 @@ $("#clipList").addEventListener("click",async e=>{
  const expand=e.target.dataset.expand;
  if(expand){expanded.has(expand)?expanded.delete(expand):expanded.add(expand);render();return;}
  const id=e.target.dataset.delete;
- if(id){if(!confirm("Bu kesmeyi kalıcı olarak silmek istiyor musunuz?"))return;try{await api("/api/clips/"+encodeURIComponent(id),{method:"DELETE"});expanded.delete(id);selected.delete(id);await load();}catch(err){$("#clipNotice").textContent=err.message;}}
+ if(id){if(!confirm("Bu kesmeyi kalıcı olarak silmek istiyor musunuz?"))return;try{await api("/api/clips/"+encodeURIComponent(id),{method:"DELETE"});expanded.delete(id);selected.delete(id);clipStore.delete(id);await load();}catch(err){$("#clipNotice").textContent=err.message;}}
 });
 $("#exportPdf").addEventListener("click",exportPdf);
 $("#exportWord").addEventListener("click",exportWord);
