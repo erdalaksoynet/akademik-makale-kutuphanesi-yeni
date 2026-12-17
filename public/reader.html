@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="Kişisel e-kitap okuyucunuz.">
+<link rel="manifest" href="/manifest.webmanifest?v=20261217-3">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/styles.css?v=20261217-reader1">
+<title>Kitap Okuyucu · Akademik Kütüphane</title>
+</head>
+<body class="reader-body">
+<main class="reader-page">
+<header class="reader-header">
+<a class="reader-back" href="/books.html">Kitaplığıma dön</a>
+<div class="reader-heading"><h1 id="readerTitle">Kitap açılıyor…</h1><p id="readerAuthor"></p></div>
+<div id="readerFormat" class="reader-format"></div>
+</header>
+<div id="readerNotice" class="reader-notice" role="status" aria-live="polite">Kitap bilgileri yükleniyor…</div>
+<section id="readerWorkspace" class="reader-workspace" hidden>
+<div id="readerToolbar" class="reader-toolbar" hidden>
+<button id="readerPrev" class="button secondary" type="button">Önceki</button>
+<span id="readerProgress" class="reader-progress">—</span>
+<button id="readerNext" class="button secondary" type="button">Sonraki</button>
+<span class="reader-toolbar-spacer"></span>
+<button id="readerSmaller" class="button secondary" type="button" aria-label="Yazıyı küçült">A−</button>
+<button id="readerLarger" class="button secondary" type="button" aria-label="Yazıyı büyüt">A+</button>
+</div>
+<div id="epubViewport" class="epub-viewport" hidden></div>
+<iframe id="pdfViewport" class="pdf-viewport" title="PDF kitap görüntüleyici" hidden></iframe>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/epubjs@0.3.93/dist/epub.min.js" defer></script>
+<script src="/reader.js?v=20261217-reader1" defer></script>
+</body>
+</html>
