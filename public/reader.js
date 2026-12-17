@@ -115,7 +115,7 @@ async function showEpub(blob){
   }
   stopSpeech();
   const contents=rendition.getContents();
-  const text=contents.map(item=>item?.document?.body?.innerText||"").join("\\n").replace(/\\s+/g," ").trim();
+  const text=contents.map(item=>item?.document?.body?.innerText||"").join("\n").replace(/\s+/g," ").trim();
   if(!text){$("readerSpeechStatus").textContent="Bu bölümde okunabilir metin bulunamadı.";return;}
   speechUtterance=new SpeechSynthesisUtterance(text);
   speechUtterance.lang="tr-TR";speechUtterance.rate=1;
