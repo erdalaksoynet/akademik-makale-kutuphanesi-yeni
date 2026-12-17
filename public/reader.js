@@ -4,6 +4,29 @@ const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
 const bookId=params.get("id");
 let epubBook=null,rendition=null,fontSize=100,pdfDocument=null,pdfPage=1,pdfScale=1,speechUtterance=null,speechChunks=[],speechIndex=0,speechRun=0;
+let availableSpeechVoices=[],selectedSpeechVoiceURI="";
+const SPEECH_VOICE_KEY="akademik-reader-voice";
+function refreshSpeechVoices(){
+ if(!("speechSynthesis" in window))return;
+ availableSpeechVoices=window.speechSynthesis.getVoices()||[];
+ const select=$("readerVoice");if(!select)return;
+ const saved=selectedSpeechVoiceURI||localStorage.getItem(SPEECH_VOICE_KEY)||"";
+ const previous=select.value;
+ select.replaceChildren();
+ const automatic=document.createElement("option");automatic.value="";automatic.textContent="Otomatik Türkçe sesi";select.append(automatic);
+ const sorted=[...availableSpeechVoices].sort((a,b)=>{
+  const at=/^tr([-_]|$)/i.test(a.lang)?0:1,bt=/^tr([-_]|$)/i.test(b.lang)?0:1;
+  return at-bt||a.name.localeCompare(b.name,"tr");
+ });
+ sorted.forEach((voice,index)=>{const option=document.createElement("option");option.value=voice.voiceURI;option.textContent=voice.name+" ("+voice.lang+")";select.append(option);});
+ const valid=saved&&availableSpeechVoices.some(voice=>voice.voiceURI===saved)?saved:(previous&&availableSpeechVoices.some(voice=>voice.voiceURI===previous)?previous:"");
+ select.value=valid;selectedSpeechVoiceURI=valid;
+ if(valid)localStorage.setItem(SPEECH_VOICE_KEY,valid);
+}
+function selectedSpeechVoice(){
+ const wanted=$("readerVoice")?.value||selectedSpeechVoiceURI;
+ return availableSpeechVoices.find(voice=>voice.voiceURI===wanted)||availableSpeechVoices.find(voice=>/^tr([-_]|$)/i.test(voice.lang))||null;
+}
 function message(text,error=false){const el=$("readerNotice");el.textContent=text;el.classList.toggle("is-error",error);el.hidden=false;}
 function formatSize(bytes){return (Number(bytes||0)/1024/1024).toFixed(2)+" MB";}
 function stopSpeech(){
@@ -36,9 +59,8 @@ function speakNext(run){
  const part=speechChunks[speechIndex++];
  const utterance=new SpeechSynthesisUtterance(part);
  speechUtterance=utterance;utterance.lang="tr-TR";utterance.rate=1;
- const voices=window.speechSynthesis.getVoices();
- const voice=voices.find(item=>/^tr([-_]|$)/i.test(item.lang));
- if(voice)utterance.voice=voice;
+ const voice=selectedSpeechVoice();
+ if(voice){utterance.voice=voice;utterance.lang=voice.lang||"tr-TR";}else{utterance.lang="tr-TR";}
  utterance.onstart=()=>{if(run!==speechRun)return;$("readerSpeak").disabled=true;$("readerStopSpeak").disabled=false;$("readerSpeechStatus").textContent="Sesli okunuyor… ("+speechIndex+"/"+speechChunks.length+")";};
  utterance.onend=()=>{if(run!==speechRun)return;speechUtterance=null;speakNext(run);};
  utterance.onerror=event=>{
@@ -167,6 +189,13 @@ async function showEpub(blob){
   setTimeout(()=>{if(run===speechRun)speakNext(run);},120);
  });
  $("readerStopSpeak").addEventListener("click",()=>stopSpeech());
+ const voiceSelect=$("readerVoice");
+ if(voiceSelect){
+  selectedSpeechVoiceURI=localStorage.getItem(SPEECH_VOICE_KEY)||"";
+  refreshSpeechVoices();
+  voiceSelect.addEventListener("change",()=>{selectedSpeechVoiceURI=voiceSelect.value; if(selectedSpeechVoiceURI)localStorage.setItem(SPEECH_VOICE_KEY,selectedSpeechVoiceURI);else localStorage.removeItem(SPEECH_VOICE_KEY);});
+  if("speechSynthesis" in window)window.speechSynthesis.addEventListener("voiceschanged",refreshSpeechVoices);
+ }
  document.addEventListener("keydown",event=>{if(event.altKey||event.ctrlKey||event.metaKey)return;if(event.key==="ArrowLeft")turn("prev");if(event.key==="ArrowRight")turn("next");});
  await Promise.race([rendition.display(),timeout]);
  // Generate locations after the first render so progress is meaningful without delaying the first page.
