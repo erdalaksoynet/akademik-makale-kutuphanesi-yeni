@@ -38,8 +38,29 @@ function message(text,error=false){const el=$("readerNotice");el.textContent=tex
 function formatSize(bytes){const value=Number(bytes||0);return (value/1024/1024).toFixed(2)+" MB";}
 // Speech engine: define every function used by the reader controls.
 function currentEpubText(){
- const contents=rendition?.getContents?.()||[];
- return contents.map(item=>item?.document?.body?.innerText||item?.document?.body?.textContent||"").join("\\n").replace(/\\s+/g," ").trim();
+ if(!rendition)return "";
+ const location=rendition.currentLocation?.();
+ const startCfi=location?.start?.cfi,endCfi=location?.end?.cfi;
+ const contents=rendition.getContents?.()||[];
+ // Read only the currently visible EPUB page, bounded by its CFI start/end.
+ if(startCfi&&endCfi){
+  for(const contentsView of contents){
+   try{
+    const startPoint=contentsView.range(startCfi);
+    const endPoint=contentsView.range(endCfi);
+    if(!startPoint||!endPoint)continue;
+    const range=contentsView.document.createRange();
+    range.setStart(startPoint.startContainer,startPoint.startOffset);
+    range.setEnd(endPoint.endContainer,endPoint.endOffset);
+    const pageText=range.toString().replace(/\\s+/g," ").trim();
+    if(pageText)return pageText;
+   }catch(error){console.warn("Görünen sayfanın metni alınamadı:",error);}
+  }
+ }
+ // If CFI ranges are temporarily unavailable, prefer the current iframe selection
+ // rather than silently starting from the beginning of the whole book.
+ const selected=contents.map(item=>item?.window?.getSelection?.()?.toString()||"").join(" ").trim();
+ return selected.replace(/\\s+/g," ").trim();
 }
 function splitSpeechText(text,maxLength=210){
  const clean=String(text||"").replace(/\\s+/g," ").trim();
