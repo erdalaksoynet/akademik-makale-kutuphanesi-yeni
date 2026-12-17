@@ -3,10 +3,11 @@
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
 const bookId=params.get("id");
-let epubBook=null,rendition=null,fontSize=100,pdfDocument=null,pdfPage=1,pdfScale=1;
+let epubBook=null,rendition=null,fontSize=100,pdfDocument=null,pdfPage=1,pdfScale=1,speechUtterance=null;
 function message(text,error=false){const el=$("readerNotice");el.textContent=text;el.classList.toggle("is-error",error);el.hidden=false;}
 function formatSize(bytes){return (Number(bytes||0)/1024/1024).toFixed(2)+" MB";}
-function cleanup(){try{if(rendition)rendition.destroy();}catch{}try{if(epubBook)epubBook.destroy();}catch{}}
+function stopSpeech(){if("speechSynthesis" in window)window.speechSynthesis.cancel();speechUtterance=null;if($("readerSpeak"))$("readerSpeak").disabled=false;if($("readerStopSpeak"))$("readerStopSpeak").disabled=true;if($("readerSpeechStatus"))$("readerSpeechStatus").textContent="";}
+function cleanup(){stopSpeech();try{if(rendition)rendition.destroy();}catch{}try{if(epubBook)epubBook.destroy();}catch{}}
 window.addEventListener("pagehide",cleanup);
 async function api(url){const response=await fetch(url,{credentials:"same-origin",cache:"no-store"});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||("İstek başarısız: "+response.status));return data;}
 async function showPdf(blob){
@@ -55,7 +56,12 @@ async function showEpub(blob){
  rendition=epubBook.renderTo("epubViewport",{width:"100%",height:"100%",spread:"none",flow:"paginated",manager:"default"});
  rendition.themes.default({"body":{"font-family":"Georgia,serif","color":"#243b46","line-height":"1.75","padding":"0 8px"},"p":{"text-align":"justify"}});
  rendition.on("displayError",error=>message("Kitap sayfası oluşturulamadı: "+(error?.message||String(error||"EPUB içeriği okunamadı.")),true));
- rendition.on("relocated",location=>{const pct=location?.start?.percentage;if(typeof pct==="number"&&Number.isFinite(pct))$("readerProgress").textContent=Math.round(pct*100)+"%";});
+ rendition.on("relocated",location=>{
+  const page=Number(location?.start?.displayed?.page),total=Number(location?.start?.displayed?.total);
+  const pct=location?.start?.percentage;
+  const pageLabel=Number.isFinite(page)&&Number.isFinite(total)&&total>0?"Bölüm sayfası "+page+" / "+total:"Sayfa bilgisi hazırlanıyor";
+  $("readerProgress").textContent=pageLabel+(typeof pct==="number"&&Number.isFinite(pct)?" · Kitap %"+Math.round(pct*100):"");
+ });
  const spineItems=Array.isArray(epubBook.spine?.items)?epubBook.spine.items:[];
  if(!spineItems.length)throw new Error("EPUB içindeki okuma sırası (spine) boş. Dosya yapısı okunamadı.");
  let navigationBusy=false;
@@ -67,6 +73,7 @@ async function showEpub(blob){
  };
  const turn=async direction=>{
   if(!rendition||navigationBusy)return;
+  stopSpeech();
   navigationBusy=true;
   const button=direction==="next"?$("readerNext"):$("readerPrev");
   button.disabled=true;
@@ -102,10 +109,29 @@ async function showEpub(blob){
  $("readerNext").addEventListener("click",()=>turn("next"));
  $("readerSmaller").addEventListener("click",()=>{fontSize=Math.max(75,fontSize-10);rendition.themes.fontSize(fontSize+"%");});
  $("readerLarger").addEventListener("click",()=>{fontSize=Math.min(180,fontSize+10);rendition.themes.fontSize(fontSize+"%");});
+ $("readerSpeak").addEventListener("click",()=>{
+  if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window)){
+   $("readerSpeechStatus").textContent="Bu tarayıcı sesli okumayı desteklemiyor.";return;
+  }
+  stopSpeech();
+  const contents=rendition.getContents();
+  const text=contents.map(item=>item?.document?.body?.innerText||"").join("\\n").replace(/\\s+/g," ").trim();
+  if(!text){$("readerSpeechStatus").textContent="Bu bölümde okunabilir metin bulunamadı.";return;}
+  speechUtterance=new SpeechSynthesisUtterance(text);
+  speechUtterance.lang="tr-TR";speechUtterance.rate=1;
+  const voices=window.speechSynthesis.getVoices();
+  const turkishVoice=voices.find(voice=>/^tr(-|_)/i.test(voice.lang));
+  if(turkishVoice)speechUtterance.voice=turkishVoice;
+  speechUtterance.onstart=()=>{$("readerSpeak").disabled=true;$("readerStopSpeak").disabled=false;$("readerSpeechStatus").textContent="Bu bölüm sesli okunuyor…";};
+  speechUtterance.onend=()=>{$("readerSpeak").disabled=false;$("readerStopSpeak").disabled=true;$("readerSpeechStatus").textContent="Bölüm tamamlandı.";speechUtterance=null;};
+  speechUtterance.onerror=event=>{$("readerSpeak").disabled=false;$("readerStopSpeak").disabled=true;$("readerSpeechStatus").textContent=event.error==="canceled"?"Okuma durduruldu.":"Sesli okuma başlatılamadı.";speechUtterance=null;};
+  window.speechSynthesis.cancel();window.speechSynthesis.speak(speechUtterance);
+ });
+ $("readerStopSpeak").addEventListener("click",()=>stopSpeech());
  document.addEventListener("keydown",event=>{if(event.altKey||event.ctrlKey||event.metaKey)return;if(event.key==="ArrowLeft")turn("prev");if(event.key==="ArrowRight")turn("next");});
  await Promise.race([rendition.display(),timeout]);
  // Generate locations after the first render so progress is meaningful without delaying the first page.
- epubBook.locations.generate(1200).then(()=>{const current=rendition.currentLocation();const pct=current?.start?.percentage;if(typeof pct==="number")$("readerProgress").textContent=Math.round(pct*100)+"%";}).catch(()=>{});
+ epubBook.locations.generate(1200).then(()=>{const current=rendition.currentLocation();const page=Number(current?.start?.displayed?.page),total=Number(current?.start?.displayed?.total),pct=current?.start?.percentage;$("readerProgress").textContent=(Number.isFinite(page)&&Number.isFinite(total)&&total>0?"Bölüm sayfası "+page+" / "+total:"Sayfa bilgisi hazırlanıyor")+(typeof pct==="number"?" · Kitap %"+Math.round(pct*100):"");}).catch(()=>{});
 }
 (async()=>{
  try{
