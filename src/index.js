@@ -348,7 +348,7 @@ async function api(request,env) {
     return json({ok:true});
   }
 
-  const articleFolderMatch=p.match(/^\\/api\\/articles\\/([^/]+)\\/folder$/);
+  const articleFolderMatch=p.match(/^\/api\/articles\/([^/]+)\/folder$/);
   if(articleFolderMatch&&(method==="PUT"||method==="DELETE")){
     const articleId=decodeURIComponent(articleFolderMatch[1]);
     const article=await env.DB.prepare("SELECT id FROM articles WHERE id=? AND user_id=?").bind(articleId,user.user_id).first();
