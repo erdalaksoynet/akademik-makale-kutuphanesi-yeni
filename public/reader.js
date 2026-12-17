@@ -3,13 +3,37 @@
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
 const bookId=params.get("id");
-let epubBook=null,rendition=null,fontSize=100,objectUrl=null;
+let epubBook=null,rendition=null,fontSize=100,objectUrl=null,pdfDocument=null,pdfPage=1,pdfScale=1;
 function message(text,error=false){const el=$("readerNotice");el.textContent=text;el.classList.toggle("is-error",error);el.hidden=false;}
 function formatSize(bytes){return (Number(bytes||0)/1024/1024).toFixed(2)+" MB";}
 function cleanup(){try{if(rendition)rendition.destroy();}catch{}try{if(epubBook)epubBook.destroy();}catch{}if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null;}}
 window.addEventListener("pagehide",cleanup);
 async function api(url){const response=await fetch(url,{credentials:"same-origin",cache:"no-store"});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||("İstek başarısız: "+response.status));return data;}
-function showPdf(blob){objectUrl=URL.createObjectURL(blob);const frame=$("pdfViewport");frame.src=objectUrl;frame.hidden=false;$("readerWorkspace").hidden=false;$("readerNotice").hidden=true;}
+async function showPdf(blob){
+ if(!window.pdfjsLib)throw new Error("PDF okuyucu bileşeni yüklenemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin.");
+ window.pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+ const bytes=await blob.arrayBuffer();
+ pdfDocument=await window.pdfjsLib.getDocument({data:bytes}).promise;
+ $("readerWorkspace").hidden=false;$("pdfReader").hidden=false;$("readerNotice").hidden=true;
+ $("pdfPrev").addEventListener("click",()=>{if(pdfPage>1){pdfPage--;renderPdfPage();}});
+ $("pdfNext").addEventListener("click",()=>{if(pdfPage<pdfDocument.numPages){pdfPage++;renderPdfPage();}});
+ $("pdfZoomOut").addEventListener("click",()=>{pdfScale=Math.max(.6,pdfScale-.1);renderPdfPage();});
+ $("pdfZoomIn").addEventListener("click",()=>{pdfScale=Math.min(2.5,pdfScale+.1);renderPdfPage();});
+ await renderPdfPage();
+}
+async function renderPdfPage(){
+ const page=await pdfDocument.getPage(pdfPage),canvas=$("pdfCanvas"),context=canvas.getContext("2d");
+ const area=$("pdfPageArea"),base=page.getViewport({scale:1});
+ const fit=Math.min((area.clientWidth-24)/base.width,1.35);
+ const viewport=page.getViewport({scale:fit*pdfScale});
+ const ratio=window.devicePixelRatio||1;
+ canvas.width=Math.floor(viewport.width*ratio);canvas.height=Math.floor(viewport.height*ratio);
+ canvas.style.width=Math.floor(viewport.width)+"px";canvas.style.height=Math.floor(viewport.height)+"px";
+ await page.render({canvasContext:context,viewport,transform:ratio!==1?[ratio,0,0,ratio,0,0]:null}).promise;
+ $("pdfPageStatus").textContent=pdfPage+" / "+pdfDocument.numPages;
+ $("pdfZoomStatus").textContent=Math.round(fit*pdfScale*100)+"%";
+ $("pdfPrev").disabled=pdfPage<=1;$("pdfNext").disabled=pdfPage>=pdfDocument.numPages;
+}
 async function showEpub(blob){
  if(typeof window.ePub!=="function")throw new Error("EPUB okuyucu bileşeni yüklenemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin.");
  objectUrl=URL.createObjectURL(blob);epubBook=window.ePub(objectUrl);
@@ -39,7 +63,7 @@ async function showEpub(blob){
   const response=await fetch("/api/books/"+encodeURIComponent(bookId)+"/content",{credentials:"same-origin",cache:"no-store"});
   if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.error||("Kitap açılamadı: "+response.status));}
   const blob=await response.blob();
-  if(isPdf)showPdf(blob);else await showEpub(blob);
+  if(isPdf)await showPdf(blob);else await showEpub(blob);
  }catch(error){message(error.message||"Kitap açılırken beklenmeyen bir hata oluştu.",true);}
 })();
 })();
