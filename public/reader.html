@@ -7,7 +7,7 @@
 <meta name="description" content="Kişisel e-kitap okuyucunuz.">
 <link rel="manifest" href="/manifest.webmanifest?v=20261217-3">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-<link rel="stylesheet" href="/styles.css?v=20261217-reader1">
+<link rel="stylesheet" href="/styles.css?v=20261217-reader2">
 <title>Kitap Okuyucu · Akademik Kütüphane</title>
 </head>
 <body class="reader-body">
@@ -28,9 +28,21 @@
 <button id="readerLarger" class="button secondary" type="button" aria-label="Yazıyı büyüt">A+</button>
 </div>
 <div id="epubViewport" class="epub-viewport" hidden></div>
-<iframe id="pdfViewport" class="pdf-viewport" title="PDF kitap görüntüleyici" hidden></iframe>
+<div id="pdfReader" class="pdf-reader" hidden>
+  <div class="reader-toolbar pdf-toolbar">
+    <button id="pdfPrev" class="button secondary" type="button">Önceki sayfa</button>
+    <span id="pdfPageStatus" class="reader-progress">—</span>
+    <button id="pdfNext" class="button secondary" type="button">Sonraki sayfa</button>
+    <span class="reader-toolbar-spacer"></span>
+    <button id="pdfZoomOut" class="button secondary" type="button" aria-label="PDF'yi küçült">−</button>
+    <span id="pdfZoomStatus" class="reader-progress">100%</span>
+    <button id="pdfZoomIn" class="button secondary" type="button" aria-label="PDF'yi büyüt">+</button>
+  </div>
+  <div id="pdfPageArea" class="pdf-page-area"><canvas id="pdfCanvas"></canvas></div>
+</div>
 </section>
 </main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/epubjs@0.3.93/dist/epub.min.js" defer></script>
 <script src="/reader.js?v=20261217-reader1" defer></script>
 </body>
