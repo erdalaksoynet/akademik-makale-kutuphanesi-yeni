@@ -66,8 +66,22 @@ async function api(request,env) {
   if(p==="/api/auth/login" && method==="POST") {
     const data=await bodyJSON(request);
     if(!data || typeof data.email!=="string" || !data.email.trim() || typeof data.password!=="string") return json({error:"Kullanıcı adı ve parola gerekli."},400);
-    const user=await env.DB.prepare("SELECT id,email,password_hash FROM users WHERE email=?").bind(data.email.trim().toLowerCase()).first();
-    if(!user || !(await verifyPassword(data.password,user.password_hash))) return json({error:"E-posta veya parola hatalı."},401);
+    const email=data.email.trim().toLowerCase();
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS auth_login_attempts (attempt_key TEXT PRIMARY KEY,attempt_count INTEGER NOT NULL,window_started_at INTEGER NOT NULL,locked_until INTEGER)").run();
+    const ip=request.headers.get("CF-Connecting-IP")||"unknown",attemptKey=await digest(ip+"|"+email),now=Math.floor(Date.now()/1000);
+    const attempt=await env.DB.prepare("SELECT attempt_count,window_started_at,locked_until FROM auth_login_attempts WHERE attempt_key=?").bind(attemptKey).first();
+    if(Number(attempt?.locked_until||0)>now)return json({error:"Çok sayıda başarısız giriş denemesi yapıldı. 15 dakika sonra tekrar deneyin."},429);
+    const user=await env.DB.prepare("SELECT id,email,password_hash FROM users WHERE email=?").bind(email).first();
+    if(!user || !(await verifyPassword(data.password,user.password_hash))){
+      await env.DB.prepare(`INSERT INTO auth_login_attempts(attempt_key,attempt_count,window_started_at,locked_until) VALUES(?,1,?,NULL)
+        ON CONFLICT(attempt_key) DO UPDATE SET
+        attempt_count=CASE WHEN auth_login_attempts.window_started_at<=? THEN 1 ELSE auth_login_attempts.attempt_count+1 END,
+        window_started_at=CASE WHEN auth_login_attempts.window_started_at<=? THEN ? ELSE auth_login_attempts.window_started_at END,
+        locked_until=CASE WHEN (CASE WHEN auth_login_attempts.window_started_at<=? THEN 1 ELSE auth_login_attempts.attempt_count+1 END)>=5 THEN ? ELSE auth_login_attempts.locked_until END`)
+        .bind(attemptKey,now,now-900,now-900,now,now-900,now+900).run();
+      return json({error:"E-posta veya parola hatalı."},401);
+    }
+    await env.DB.prepare("DELETE FROM auth_login_attempts WHERE attempt_key=?").bind(attemptKey).run();
     const token=b64(crypto.getRandomValues(new Uint8Array(32))), expires=new Date(Date.now()+7*86400000).toISOString();
     await env.DB.prepare("INSERT INTO sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,?)").bind(id(),user.id,await digest(token),expires).run();
     return new Response(JSON.stringify({ok:true,user:{email:user.email}}),{headers:{...JSON_HEADERS,"Set-Cookie":setCookie(token)}});
