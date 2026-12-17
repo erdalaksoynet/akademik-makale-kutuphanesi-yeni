@@ -644,3 +644,21 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
  .library-page #libraryRecords .library-record-main{padding:14px 11px}
  .library-page #libraryRecords .library-delete{min-width:46px;margin-right:7px;padding:6px 7px}
 }
+
+
+/* Kişisel e-kitaplık */
+.books-page{max-width:1100px;margin:0 auto;padding:38px clamp(18px,4vw,48px)}
+.books-upload{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:20px;background:#fff;border:1px solid var(--line);border-radius:15px;margin:20px 0}
+.books-upload label{display:grid;gap:6px;font-weight:650}
+.books-upload input{width:100%;min-width:0;padding:11px;border:1px solid #bdcbd1;border-radius:9px;background:#fff;color:var(--ink);font:inherit}
+.books-upload .wide{grid-column:1/-1}
+.books-upload-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.book-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:15px}
+.book-card{display:flex;flex-direction:column;min-height:220px;padding:18px;background:#fff;border:1px solid var(--line);border-radius:15px;box-shadow:0 4px 14px rgba(25,50,60,.04)}
+.book-cover{display:grid;place-items:center;width:58px;height:72px;margin-bottom:14px;border-radius:7px;background:#edf3f4;border:1px solid #d5dfe3;color:#17636a;font-weight:800;letter-spacing:.04em}
+.book-card h3{margin:0;color:var(--ink);font-size:1rem;line-height:1.4;overflow-wrap:anywhere}
+.book-card p{margin:5px 0;color:var(--muted);font-size:.86rem;overflow-wrap:anywhere}
+.book-card .book-actions{display:flex;gap:8px;margin-top:auto;padding-top:14px}
+.book-card .book-actions button,.book-card .book-actions a{flex:1;text-align:center;text-decoration:none}
+.books-note{margin:14px 0;padding:12px 14px;border-left:3px solid #9b7a34;background:#fffaf0;color:#594b2d;border-radius:5px;font-size:.9rem}
+@media(max-width:600px){.books-upload{grid-template-columns:1fr;padding:16px}.books-upload .wide{grid-column:auto}.books-upload-actions{flex-direction:column;align-items:stretch}.books-upload-actions button{width:100%}.books-page{padding:28px 16px}}
