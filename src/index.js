@@ -156,8 +156,7 @@ async function api(request,env) {
   }
   if(p==="/api/clips" && method==="POST"){
     await ensureClipsTable();
-    const data=await bodyJSON(request),articleId=String(data?.articleId||"");
-    const source=String(data?.sourceText||"").trim(),translated=String(data?.translatedText||"").trim();
+    const data=await bodyJSON(request),articleId=String(data?.articleId||"");    const source=String(data?.sourceText||"").trim(),translated=String(data?.translatedText||"").trim();
     if(!articleId||!source||!translated||source.length>40000||translated.length>80000)return json({error:"Kesme için kaynak ve Türkçe metin gerekli; kaynak metin en fazla 40.000, çeviri en fazla 80.000 karakter olabilir."},400);
     const article=await env.DB.prepare("SELECT id,title,authors,journal,publication_year,doi FROM articles WHERE id=? AND user_id=?").bind(articleId,user.user_id).first();
     if(!article)return json({error:"Makale bulunamadı veya erişim izniniz yok."},404);
@@ -197,6 +196,72 @@ async function api(request,env) {
       if(!translation.trim())throw new Error("Çeviri modeli boş yanıt verdi.");
       return json({ok:true,translation:translation.trim()});
     }catch(e){return json({error:"Seçilen bölüm çevrilemedi. Ücretsiz AI kotası veya model yanıtı kontrol edilmeli; ücretli yükseltme yapılmadı.",detail:String(e?.message||e).slice(0,400)},502);}
+  }
+
+
+  async function ensureBooksTables(){
+    await env.DB.prepare(`CREATE TABLE IF NOT EXISTS books (
+      id TEXT PRIMARY KEY, user_id TEXT NOT NULL, title TEXT NOT NULL, author TEXT,
+      original_filename TEXT NOT NULL, mime_type TEXT NOT NULL, file_size INTEGER NOT NULL,
+      chunk_count INTEGER NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )`).run();
+    await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_books_user_created ON books(user_id,created_at DESC)").run();
+    await env.DB.prepare(`CREATE TABLE IF NOT EXISTS book_file_chunks (
+      book_id TEXT NOT NULL, chunk_index INTEGER NOT NULL, chunk_data BLOB NOT NULL,
+      chunk_size INTEGER NOT NULL, PRIMARY KEY(book_id,chunk_index)
+    )`).run();
+  }
+  if(p==="/api/books" && method==="GET"){
+    await ensureBooksTables();
+    const {results}=await env.DB.prepare("SELECT id,title,author,original_filename,mime_type,file_size,created_at FROM books WHERE user_id=? ORDER BY created_at DESC").bind(user.user_id).all();
+    return json({books:results});
+  }
+  if(p==="/api/books/upload" && method==="POST"){
+    await ensureBooksTables();
+    const form=await request.formData(), file=form.get("book");
+    if(!(file instanceof File))return json({error:"PDF veya EPUB dosyası seçin."},400);
+    if(file.size<8||file.size>25*1024*1024)return json({error:"Dosya boyutu 25 MB sınırını aşmamalı."},413);
+    const name=String(file.name||"kitap").toLowerCase();
+    const isPdf=file.type==="application/pdf"||name.endsWith(".pdf");
+    const isEpub=name.endsWith(".epub")||file.type==="application/epub+zip";
+    if(!isPdf&&!isEpub)return json({error:"Yalnızca PDF ve EPUB dosyaları kabul edilir."},415);
+    const bytes=new Uint8Array(await file.arrayBuffer());
+    if(isPdf&&new TextDecoder().decode(bytes.slice(0,5))!=="%PDF-")return json({error:"PDF dosyasının içeriği doğrulanamadı."},415);
+    if(isEpub&&!(bytes[0]===0x50&&bytes[1]===0x4b))return json({error:"EPUB dosyasının ZIP içeriği doğrulanamadı."},415);
+    const title=String(form.get("title")||"").trim().slice(0,500)||String(file.name||"İsimsiz kitap").replace(/\.(pdf|epub)$/i,"").slice(0,500);
+    const author=String(form.get("author")||"").trim().slice(0,300);
+    const bookId=id(), chunkSize=900*1024, chunkCount=Math.ceil(bytes.length/chunkSize);
+    const safeName=String(file.name||"kitap").replace(/[\\/\0-\x1f]/g,"_").slice(0,240);
+    const mime=isPdf?"application/pdf":"application/epub+zip";
+    const statements=[env.DB.prepare("INSERT INTO books(id,user_id,title,author,original_filename,mime_type,file_size,chunk_count) VALUES(?,?,?,?,?,?,?,?)").bind(bookId,user.user_id,title,author||null,safeName,mime,bytes.length,chunkCount)];
+    for(let i=0;i<chunkCount;i++){
+      const part=bytes.slice(i*chunkSize,Math.min((i+1)*chunkSize,bytes.length));
+      statements.push(env.DB.prepare("INSERT INTO book_file_chunks(book_id,chunk_index,chunk_data,chunk_size) VALUES(?,?,?,?)").bind(bookId,i,part,part.length));
+    }
+    await env.DB.batch(statements);
+    return json({ok:true,id:bookId,title,filename:safeName,mimeType:mime,fileSize:bytes.length,chunkCount},201);
+  }
+  const bookContentMatch=p.match(/^\/api\/books\/([^/]+)\/content$/);
+  if(bookContentMatch&&method==="GET"){
+    await ensureBooksTables();
+    const bookId=decodeURIComponent(bookContentMatch[1]);
+    const book=await env.DB.prepare("SELECT id,original_filename,mime_type,file_size,chunk_count FROM books WHERE id=? AND user_id=?").bind(bookId,user.user_id).first();
+    if(!book)return json({error:"Kitap bulunamadı."},404);
+    const {results}=await env.DB.prepare("SELECT chunk_data FROM book_file_chunks WHERE book_id=? ORDER BY chunk_index").bind(bookId).all();
+    if(results.length!==book.chunk_count)return json({error:"Kitap dosyasının tüm parçaları bulunamadı."},500);
+    const output=new Uint8Array(book.file_size);let offset=0;
+    for(const row of results){const part=row.chunk_data instanceof ArrayBuffer?new Uint8Array(row.chunk_data):new Uint8Array(row.chunk_data.buffer||row.chunk_data,row.chunk_data.byteOffset||0,row.chunk_data.byteLength);output.set(part,offset);offset+=part.length;}
+    if(offset!==book.file_size)return json({error:"Kitap dosyasının bütünlüğü doğrulanamadı."},500);
+    const safe=book.original_filename.replace(/["\\\\]/g,"_");
+    return new Response(output,{headers:{"content-type":book.mime_type,"content-length":String(book.file_size),"content-disposition":'inline; filename="'+safe+'"',"cache-control":"private, no-store"}});
+  }
+  const bookMatch=p.match(/^\/api\/books\/([^/]+)$/);
+  if(bookMatch&&method==="DELETE"){
+    await ensureBooksTables();
+    const bookId=decodeURIComponent(bookMatch[1]);
+    await env.DB.prepare("DELETE FROM book_file_chunks WHERE book_id=?").bind(bookId).run();
+    await env.DB.prepare("DELETE FROM books WHERE id=? AND user_id=?").bind(bookId,user.user_id).run();
+    return json({ok:true});
   }
 
   if(p==="/api/folders" && method==="GET") {
@@ -296,7 +361,6 @@ async function api(request,env) {
   }
 
   if(p.startsWith("/api/articles/") && p.includes("/text/")) return handleArticleText(request,env,user,url);
-
   if(p==="/api/ai/translate" && method==="POST") {
     if(!env.AI) return json({error:"Workers AI bağlantısı bulunamadı."},503);
     const data=await bodyJSON(request), text=String(data?.text||"");
