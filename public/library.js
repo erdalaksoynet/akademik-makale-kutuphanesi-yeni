@@ -25,11 +25,21 @@ function render(){
  const visible=articles.filter(a=>(!term||[a.title,a.authors,a.journal,a.filename,a.doi].some(v=>String(v||"").toLocaleLowerCase("tr").includes(term)))&&(!folder||a.folder_id===folder));
  $("#libraryCount").textContent=visible.length+" / "+articles.length+" makale";
  $("#libraryRecords").innerHTML=visible.length?visible.map(a=>{
-  const title=a.title||"Başlıksız makale",meta=[a.authors,a.journal,a.publication_year].filter(Boolean).join(" · "),pdf=a.original_file_id;
-  return '<article class="library-record'+(pdf?'':' library-record-no-pdf')+'"><a class="library-record-main" '+(pdf?'href="/original.html?id='+encodeURIComponent(a.id)+'"':'aria-disabled="true"')+'><div><h3 title="'+esc(title)+'">'+esc(title)+'</h3><p>'+esc(meta||"Ek bibliyografik bilgi yok")+'</p><p class="library-record-meta">'+(pdf?'PDF hazır · '+(Number(a.byte_size||0)/1048576).toFixed(2)+' MB':'Orijinal PDF bulunmuyor')+'</p></div><span class="library-open-label">'+(pdf?'Çalışma alanını aç':'PDF gerekli')+'</span></a><button class="library-delete" type="button" data-delete="'+esc(a.id)+'">Sil</button></article>';
+  const title=a.title||"Başlıksız makale",meta=[a.authors,a.journal,a.publication_year].filter(Boolean).join(" · "),pdf=a.original_file_id,folderOptions='<option value="">Klasörsüz</option>'+folders.map(f=>'<option value="'+esc(f.id)+'"'+(a.folder_id===f.id?" selected":"")+' >'+esc(f.name)+'</option>').join("");
+  return '<article class="library-record'+(pdf?'':' library-record-no-pdf')+'"><a class="library-record-main" '+(pdf?'href="/original.html?id='+encodeURIComponent(a.id)+'"':'aria-disabled="true"')+'><div><h3 title="'+esc(title)+'">'+esc(title)+'</h3><p>'+esc(meta||"Ek bibliyografik bilgi yok")+'</p><p class="library-record-meta">'+(pdf?'PDF hazır · '+(Number(a.byte_size||0)/1048576).toFixed(2)+' MB':'Orijinal PDF bulunmuyor')+'</p></div><span class="library-open-label">'+(pdf?'Çalışma alanını aç':'PDF gerekli')+'</span></a><label class="library-folder-assignment">Çalışma klasörü<select data-article-folder="'+esc(a.id)+'" aria-label="'+esc(title)+' çalışma klasörü">'+folderOptions+'</select></label><button class="library-delete" type="button" data-delete="'+esc(a.id)+'">Sil</button></article>';
  }).join(""):'<div class="empty-state"><h3>Bu ölçütlerde makale bulunamadı</h3><p>Arama veya klasör filtresini değiştirebilirsiniz.</p></div>';
 }
 $("#librarySearch").addEventListener("input",render);$("#libraryFolder").addEventListener("change",render);
+$("#libraryRecords").addEventListener("change",async event=>{
+ const select=event.target.closest("[data-article-folder]");if(!select)return;
+ const article=articles.find(item=>item.id===select.dataset.articleFolder);if(!article)return;
+ const folderId=select.value;select.disabled=true;
+ try{
+  await get("/api/articles/"+encodeURIComponent(article.id)+"/folder",{method:folderId?"PUT":"DELETE",...(folderId?{body:JSON.stringify({folderId})}:{})});
+  article.folder_id=folderId||null;message(folderId?"Makale çalışma klasörüne eklendi.":"Makale klasörden çıkarıldı.");render();
+ }catch(error){message("Klasör ataması yapılamadı: "+error.message,true);render();}
+});
+
 
 function smartJoinLine(items){
  const sorted=[...items].sort((a,b)=>a.x-b.x);let out="",prev=null;
