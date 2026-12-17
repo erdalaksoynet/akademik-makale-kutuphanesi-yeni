@@ -508,3 +508,14 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 .clip-report-missing{font-size:11px;color:#8a5a38;background:#fff8ed;padding:10px;border:1px solid #ead9bf}
 .clip-export-bar button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:650px){.clip-export-bar{top:6px;padding:12px}.clip-export-actions{width:100%}.clip-export-actions .button{flex:1;min-width:110px;font-size:.82rem}.clip-list-tools{align-items:flex-start}}
+
+/* Account password management */
+.site-menu-links .site-menu-account{display:block;width:100%;padding:12px 14px;border:0;border-radius:8px;background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.site-menu-links .site-menu-account:hover{background:#edf4f4}
+.account-password-dialog{width:min(560px,calc(100% - 28px));max-width:560px;max-height:calc(100% - 32px);padding:0;border:1px solid var(--line);border-radius:16px;background:#fff;color:var(--ink);box-shadow:0 20px 70px rgba(15,35,45,.25)}
+.account-password-dialog::backdrop{background:rgba(15,30,38,.48)}
+.account-password-card{padding:clamp(20px,4vw,30px)}
+.account-password-card label{display:block;margin:15px 0;font-weight:650;color:var(--ink)}
+.account-password-card .password-field{margin-top:7px}
+.account-password-card #accountPasswordMessage{min-height:1.4em;color:#17636a;font-size:.92rem}
+.account-password-card .dialog-actions{display:flex;justify-content:flex-end;margin-top:18px}
