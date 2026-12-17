@@ -3,10 +3,10 @@
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
 const bookId=params.get("id");
-let epubBook=null,rendition=null,fontSize=100,objectUrl=null,pdfDocument=null,pdfPage=1,pdfScale=1;
+let epubBook=null,rendition=null,fontSize=100,pdfDocument=null,pdfPage=1,pdfScale=1;
 function message(text,error=false){const el=$("readerNotice");el.textContent=text;el.classList.toggle("is-error",error);el.hidden=false;}
 function formatSize(bytes){return (Number(bytes||0)/1024/1024).toFixed(2)+" MB";}
-function cleanup(){try{if(rendition)rendition.destroy();}catch{}try{if(epubBook)epubBook.destroy();}catch{}if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null;}}
+function cleanup(){try{if(rendition)rendition.destroy();}catch{}try{if(epubBook)epubBook.destroy();}catch{}}
 window.addEventListener("pagehide",cleanup);
 async function api(url){const response=await fetch(url,{credentials:"same-origin",cache:"no-store"});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||("İstek başarısız: "+response.status));return data;}
 async function showPdf(blob){
@@ -42,8 +42,11 @@ async function showEpub(blob){
  $("epubViewport").hidden=false;
  $("readerNotice").hidden=true;
  $("epubViewport").replaceChildren();
- objectUrl=URL.createObjectURL(blob);
- epubBook=window.ePub(objectUrl);
+ const epubBytes=await blob.arrayBuffer();
+ const signature=new Uint8Array(epubBytes,0,Math.min(4,epubBytes.byteLength));
+ if(signature.length<2||signature[0]!==0x50||signature[1]!==0x4b)throw new Error("EPUB dosyasının ZIP içeriği geçerli değil. Dosyayı yeniden yükleyin.");
+ // Pass the binary data directly. epub.js cannot reliably XHR-load a blob: URL on Workers domains.
+ epubBook=window.ePub(epubBytes);
  epubBook.on("openFailed",error=>message("EPUB dosyası açılamadı: "+(error?.message||String(error||"Dosya biçimi okunamadı.")),true));
  rendition=epubBook.renderTo("epubViewport",{width:"100%",height:"100%",spread:"none",flow:"paginated"});
  rendition.themes.default({"body":{"font-family":"Georgia,serif","color":"#243b46","line-height":"1.75","padding":"0 8px"},"p":{"text-align":"justify"}});
