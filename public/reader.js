@@ -86,11 +86,12 @@ async function speakNext(run){
   $("readerSpeechStatus").textContent="Sesli okuma tamamlandı.";return;
  }
  const part=speechChunks[speechIndex];
- const utterance=new SpeechSynthesisUtterance(part.slice(speechCharOffset));
+ const resumeOffset=speechCharOffset;
+ const utterance=new SpeechSynthesisUtterance(part.slice(resumeOffset));
  speechUtterance=utterance;utterance.lang="tr-TR";utterance.rate=1;
  const voice=selectedSpeechVoice();
  if(voice){utterance.voice=voice;utterance.lang=voice.lang||"tr-TR";}else{utterance.lang="tr-TR";}
- utterance.onboundary=event=>{if(run===speechRun&&Number.isFinite(event.charIndex))speechCharOffset+=event.charIndex;};
+ utterance.onboundary=event=>{if(run===speechRun&&Number.isFinite(event.charIndex))speechCharOffset=resumeOffset+event.charIndex;};
  utterance.onstart=()=>{if(run!==speechRun)return;$("readerSpeak").disabled=true;$("readerStopSpeak").disabled=false;$("readerSpeechStatus").textContent="Sesli okunuyor…";};
  utterance.onend=()=>{if(run!==speechRun)return;speechUtterance=null;speechIndex++;speechCharOffset=0;speakNext(run);};
  utterance.onerror=event=>{
