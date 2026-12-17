@@ -101,7 +101,7 @@ async function exportWord(){
    String(c.translated_text||"").split(/\n/).forEach(line=>children.push(new Paragraph({children:[new TextRun({text:line||" "})],spacing:{after:80}})));
   }
   const doc=new Document({sections:[{properties:{page:{margin:{top:850,right:900,bottom:850,left:900}}},children}]});
-  const blob=await Packer.toBlob(doc),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="Akademik_Kesme_Raporu_"+new Date().toISOString().slice(0,10)+".docx";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  const blob=await Packer.toBlob(doc),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;const stamp=new Date().toISOString().replace(/[-:T.Z]/g,"").slice(0,17);a.download="Akademik_Kesme_Raporu_"+stamp+".docx";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
   $("#clipNotice").textContent=report.items.length+" kesme tek Word raporunda dışa aktarıldı.";
  }catch(e){$("#clipNotice").textContent="Word oluşturulamadı: "+e.message;$("#clipNotice").style.borderLeftColor="#a33";}
  finally{root?.remove();exportBusy=false;updateSelectionUI();}
