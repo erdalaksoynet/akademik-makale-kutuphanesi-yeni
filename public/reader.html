@@ -21,11 +21,14 @@
 <section id="readerWorkspace" class="reader-workspace" hidden>
 <div id="readerToolbar" class="reader-toolbar" hidden>
 <button id="readerPrev" class="button secondary" type="button">Önceki</button>
-<span id="readerProgress" class="reader-progress">—</span>
+<span id="readerProgress" class="reader-progress" aria-live="polite">Sayfa — / —</span>
 <button id="readerNext" class="button secondary" type="button">Sonraki</button>
 <span class="reader-toolbar-spacer"></span>
 <button id="readerSmaller" class="button secondary" type="button" aria-label="Yazıyı küçült">A−</button>
 <button id="readerLarger" class="button secondary" type="button" aria-label="Yazıyı büyüt">A+</button>
+<button id="readerSpeak" class="button secondary" type="button">Sesli oku</button>
+<button id="readerStopSpeak" class="button secondary" type="button" disabled>Durdur</button>
+<span id="readerSpeechStatus" class="reader-progress" aria-live="polite"></span>
 </div>
 <div id="epubViewport" class="epub-viewport" hidden></div>
 <div id="pdfReader" class="pdf-reader" hidden>
@@ -45,6 +48,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/epubjs@0.3.93/dist/epub.min.js" defer></script>
-<script src="/reader.js?v=20261217-reader6" defer></script>
+<script src="/reader.js?v=20261217-reader7" defer></script>
 </body>
 </html>
