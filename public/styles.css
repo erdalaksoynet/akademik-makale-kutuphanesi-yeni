@@ -1206,3 +1206,29 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
  78%{transform:perspective(1800px) rotate3d(1,-1,0,145deg) scale(.97);filter:brightness(.72)}
  100%{transform:perspective(1800px) rotate3d(1,-1,0,178deg) scale(.94);filter:brightness(.58);opacity:0}
 }
+
+/* Correct curl direction: the next page must rise from the lower edge toward the top */
+.reader-book-mode .epub-viewport.reader-page-turn-next::after,
+.reader-book-mode .pdf-page-surface.reader-page-turn-next::after{
+ transform-origin:100% 100%!important;
+ animation:diagonalPageCurlUp 1.25s cubic-bezier(.38,.06,.18,1) both!important;
+}
+.reader-book-mode .epub-viewport.reader-page-turn-prev::after,
+.reader-book-mode .pdf-page-surface.reader-page-turn-prev::after{
+ transform-origin:100% 100%!important;
+ animation:diagonalPageCurlDown 1.25s cubic-bezier(.38,.06,.18,1) both!important;
+}
+@keyframes diagonalPageCurlUp{
+ 0%{transform:perspective(1800px) rotate3d(1,-1,0,0deg) scale(1);filter:brightness(1);opacity:1}
+ 22%{filter:brightness(.96)}
+ 52%{transform:perspective(1800px) rotate3d(1,-1,0,88deg) scale(.99);filter:brightness(.84)}
+ 82%{transform:perspective(1800px) rotate3d(1,-1,0,150deg) scale(.97);filter:brightness(.72)}
+ 100%{transform:perspective(1800px) rotate3d(1,-1,0,178deg) scale(.94);filter:brightness(.58);opacity:0}
+}
+@keyframes diagonalPageCurlDown{
+ 0%{transform:perspective(1800px) rotate3d(1,-1,0,0deg) scale(1);filter:brightness(1);opacity:1}
+ 22%{filter:brightness(.96)}
+ 52%{transform:perspective(1800px) rotate3d(1,-1,0,-88deg) scale(.99);filter:brightness(.84)}
+ 82%{transform:perspective(1800px) rotate3d(1,-1,0,-150deg) scale(.97);filter:brightness(.72)}
+ 100%{transform:perspective(1800px) rotate3d(1,-1,0,-178deg) scale(.94);filter:brightness(.58);opacity:0}
+}
