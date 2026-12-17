@@ -235,8 +235,8 @@ async function showPdf(blob,progress){
  const bytes=await blob.arrayBuffer();
  pdfDocument=await window.pdfjsLib.getDocument({data:bytes}).promise;
  $("readerWorkspace").hidden=false;$("pdfReader").hidden=false;$("readerNotice").hidden=true;
- $("pdfPrev").addEventListener("click",()=>{if(pdfPage>1){pdfPage--;renderPdfPage();}});
- $("pdfNext").addEventListener("click",()=>{if(pdfPage<pdfDocument.numPages){pdfPage++;renderPdfPage();}});
+ $("pdfPrev").addEventListener("click",()=>{if(pdfPage>1){pdfPage--; $("pdfPageArea").scrollTop=0;renderPdfPage();}});
+ $("pdfNext").addEventListener("click",()=>{if(pdfPage<pdfDocument.numPages){pdfPage++; $("pdfPageArea").scrollTop=0;renderPdfPage();}});
  $("pdfZoomOut").addEventListener("click",()=>{pdfScale=Math.max(.6,pdfScale-.1);renderPdfPage();});
  $("pdfZoomIn").addEventListener("click",()=>{pdfScale=Math.min(2.5,pdfScale+.1);renderPdfPage();});
  pdfPage=Math.max(1,Math.min(Number(progress?.page_number)||1,pdfDocument.numPages));
