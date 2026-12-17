@@ -348,13 +348,14 @@ async function api(request,env) {
     return json({ok:true});
   }
 
+  const articleFolderMatch=p.match(/^\/api\/articles\/([^/]+)\/folder$/);
+  if(articleFolderMatch&&(method==="PUT"||method==="DELETE")){
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS article_folders (
     article_id TEXT NOT NULL,folder_id TEXT NOT NULL,user_id TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY(article_id,folder_id)
   )`).run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_article_folders_user ON article_folders(user_id,folder_id)").run();
-  const articleFolderMatch=p.match(/^\/api\/articles\/([^/]+)\/folder$/);
-  if(articleFolderMatch&&(method==="PUT"||method==="DELETE")){
+
     const articleId=decodeURIComponent(articleFolderMatch[1]);
     const article=await env.DB.prepare("SELECT id FROM articles WHERE id=? AND user_id=?").bind(articleId,user.user_id).first();
     if(!article)return json({error:"Makale bulunamadı."},404);
@@ -374,6 +375,11 @@ async function api(request,env) {
   }
 
   if(p==="/api/articles" && method==="GET") {
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS article_folders (
+    article_id TEXT NOT NULL,folder_id TEXT NOT NULL,user_id TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY(article_id,folder_id)
+  )`).run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_article_folders_user ON article_folders(user_id,folder_id)").run();
     const {results}=await env.DB.prepare("SELECT a.id,a.title,a.authors,a.journal,a.publication_year,a.doi,a.processing_status,a.page_count,a.created_at,a.original_file_id,fo.filename,fo.byte_size,(SELECT af.folder_id FROM article_folders af WHERE af.article_id=a.id AND af.user_id=a.user_id ORDER BY af.created_at LIMIT 1) AS folder_id FROM articles a LEFT JOIN file_objects fo ON fo.id=a.original_file_id WHERE a.user_id=? ORDER BY a.created_at DESC").bind(user.user_id).all();
     return json({articles:results});
   }
