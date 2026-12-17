@@ -3,7 +3,7 @@
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
 const bookId=params.get("id");
-let epubBook=null,rendition=null,fontSize=100,pdfDocument=null,pdfPage=1,pdfScale=1,speechUtterance=null,speechChunks=[],speechIndex=0,speechRun=0;
+let epubBook=null,rendition=null,fontSize=100,pdfDocument=null,pdfPage=1,pdfScale=1,speechUtterance=null,speechChunks=[],speechIndex=0,speechRun=0,speechPaused=false,speechCharOffset=0;
 let availableSpeechVoices=[],selectedSpeechVoiceURI="";
 const SPEECH_VOICE_KEY="akademik-reader-voice";
 function isTurkishVoice(voice){return /^tr(?:[-_]|$)/i.test(String(voice?.lang||""));}
@@ -37,12 +37,23 @@ function selectedSpeechVoice(){
 function message(text,error=false){const el=$("readerNotice");el.textContent=text;el.classList.toggle("is-error",error);el.hidden=false;}
 function formatSize(bytes){return (Number(bytes||0)/1024/1024).toFixed(2)+" MB";}
 function stopSpeech(){
- speechRun++;speechChunks=[];speechIndex=0;
+ // Durdur, okuma konumunu korur; yeniden başlatıldığında aynı yerden sürer.
+ speechPaused=true;
+ if("speechSynthesis" in window)window.speechSynthesis.pause();
+ if($("readerSpeak"))$("readerSpeak").disabled=false;
+ if($("readerStopSpeak"))$("readerStopSpeak").disabled=true;
+ if($("readerSpeechStatus"))$("readerSpeechStatus").textContent="Okuma duraklatıldı. Kaldığı yerden devam edebilirsiniz.";
+}
+function resetSpeech(){
+ speechRun++;speechChunks=[];speechIndex=0;speechCharOffset=0;speechPaused=false;
  if("speechSynthesis" in window)window.speechSynthesis.cancel();
  speechUtterance=null;
  if($("readerSpeak"))$("readerSpeak").disabled=false;
  if($("readerStopSpeak"))$("readerStopSpeak").disabled=true;
- if($("readerSpeechStatus"))$("readerSpeechStatus").textContent="";
+}
+function currentEpubText(){
+ const contents=rendition?.getContents?.()||[];
+ return contents.map(item=>item?.document?.body?.innerText||item?.document?.body?.textContent||"").join("\\n").replace(/\\s+/g," ").trim();
 }
 function splitSpeechText(text,maxLength=1800){
  const sentences=String(text||"").match(/[^.!?。！？]+[.!?。！？]?/g)||[String(text||"")];
@@ -57,28 +68,40 @@ function splitSpeechText(text,maxLength=1800){
  if(current)chunks.push(current);
  return chunks;
 }
-function speakNext(run){
- if(run!==speechRun)return;
+async function speakNext(run){
+ if(run!==speechRun||speechPaused)return;
  if(speechIndex>=speechChunks.length){
-  speechUtterance=null;$("readerSpeak").disabled=false;$("readerStopSpeak").disabled=true;
-  $("readerSpeechStatus").textContent="Bu bölümün sesli okunması tamamlandı.";return;
+  speechUtterance=null;
+  const advance=window.__readerNextForSpeech;
+  if(typeof advance==="function"){
+   $("readerSpeechStatus").textContent="Sonraki sayfaya geçiliyor…";
+   const nextText=await advance();
+   if(run!==speechRun||speechPaused)return;
+   if(nextText){
+    speechChunks=splitSpeechText(nextText);speechIndex=0;speechCharOffset=0;
+    if(speechChunks.length){speakNext(run);return;}
+   }
+  }
+  $("readerSpeak").disabled=false;$("readerStopSpeak").disabled=true;
+  $("readerSpeechStatus").textContent="Sesli okuma tamamlandı.";return;
  }
- const part=speechChunks[speechIndex++];
- const utterance=new SpeechSynthesisUtterance(part);
+ const part=speechChunks[speechIndex];
+ const utterance=new SpeechSynthesisUtterance(part.slice(speechCharOffset));
  speechUtterance=utterance;utterance.lang="tr-TR";utterance.rate=1;
  const voice=selectedSpeechVoice();
  if(voice){utterance.voice=voice;utterance.lang=voice.lang||"tr-TR";}else{utterance.lang="tr-TR";}
- utterance.onstart=()=>{if(run!==speechRun)return;$("readerSpeak").disabled=true;$("readerStopSpeak").disabled=false;$("readerSpeechStatus").textContent="Sesli okunuyor… ("+speechIndex+"/"+speechChunks.length+")";};
- utterance.onend=()=>{if(run!==speechRun)return;speechUtterance=null;speakNext(run);};
+ utterance.onboundary=event=>{if(run===speechRun&&Number.isFinite(event.charIndex))speechCharOffset+=event.charIndex;};
+ utterance.onstart=()=>{if(run!==speechRun)return;$("readerSpeak").disabled=true;$("readerStopSpeak").disabled=false;$("readerSpeechStatus").textContent="Sesli okunuyor…";};
+ utterance.onend=()=>{if(run!==speechRun)return;speechUtterance=null;speechIndex++;speechCharOffset=0;speakNext(run);};
  utterance.onerror=event=>{
   if(run!==speechRun||event.error==="canceled"||event.error==="interrupted")return;
   speechUtterance=null;$("readerSpeak").disabled=false;$("readerStopSpeak").disabled=true;
-  const reasons={"not-allowed":"Tarayıcı sesli okumaya izin vermedi. Düğmeye yeniden dokunun.","voice-unavailable":"Cihazda kullanılabilir ses bulunamadı. Android metin okuma/TTS sesini kontrol edin.","language-unavailable":"Türkçe ses paketi cihazda bulunamadı.","text-too-long":"Metin parçası cihazın okuma sınırını aştı.","network":"Cihazın ses hizmetine erişilemiyor."};
+  const reasons={"not-allowed":"Tarayıcı sesli okumaya izin vermedi. Düğmeye yeniden dokunun.","voice-unavailable":"Cihazda kullanılabilir Türkçe ses bulunamadı.","language-unavailable":"Türkçe ses paketi cihazda bulunamadı.","text-too-long":"Metin parçası cihazın okuma sınırını aştı.","network":"Cihazın ses hizmetine erişilemiyor."};
   $("readerSpeechStatus").textContent="Sesli okuma hatası: "+(reasons[event.error]||event.error||"bilinmeyen hata");
  };
  window.speechSynthesis.speak(utterance);
 }
-function cleanup(){stopSpeech();try{if(rendition)rendition.destroy();}catch{}try{if(epubBook)epubBook.destroy();}catch{}}
+function cleanup(){resetSpeech();try{if(rendition)rendition.destroy();}catch{}try{if(epubBook)epubBook.destroy();}catch{}}
 window.addEventListener("pagehide",cleanup);
 async function api(url){const response=await fetch(url,{credentials:"same-origin",cache:"no-store"});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||("İstek başarısız: "+response.status));return data;}
 async function showPdf(blob){
@@ -144,7 +167,6 @@ async function showEpub(blob){
  };
  const turn=async direction=>{
   if(!rendition||navigationBusy)return;
-  stopSpeech();
   navigationBusy=true;
   const button=direction==="next"?$("readerNext"):$("readerPrev");
   button.disabled=true;
@@ -176,6 +198,12 @@ async function showEpub(blob){
    button.disabled=false;
   }
  };
+ window.__readerNextForSpeech=async()=>{
+  if(!$("readerNext")||$("readerNext").disabled)return "";
+  await turn("next");
+  await new Promise(resolve=>setTimeout(resolve,250));
+  return currentEpubText();
+ };
  $("readerPrev").addEventListener("click",()=>turn("prev"));
  $("readerNext").addEventListener("click",()=>turn("next"));
  $("readerSmaller").addEventListener("click",()=>{fontSize=Math.max(75,fontSize-10);rendition.themes.fontSize(fontSize+"%");});
@@ -184,11 +212,19 @@ async function showEpub(blob){
   if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window)){
    $("readerSpeechStatus").textContent="Bu tarayıcı sesli okumayı desteklemiyor.";return;
   }
-  stopSpeech();
-  const contents=rendition.getContents();
-  const text=contents.map(item=>item?.document?.body?.innerText||item?.document?.body?.textContent||"").join("\n").replace(/\s+/g," ").trim();
-  if(!text){$("readerSpeechStatus").textContent="Bu bölümde okunabilir metin bulunamadı.";return;}
-  speechChunks=splitSpeechText(text);speechIndex=0;
+  if(speechPaused&&speechChunks.length){
+   speechPaused=false;window.speechSynthesis.resume();
+   $("readerSpeak").disabled=true;$("readerStopSpeak").disabled=false;
+   $("readerSpeechStatus").textContent="Okuma kaldığı yerden sürdürülüyor…";return;
+  }
+  if(speechUtterance&&window.speechSynthesis.paused){
+   speechPaused=false;window.speechSynthesis.resume();
+   $("readerSpeak").disabled=true;$("readerStopSpeak").disabled=false;return;
+  }
+  resetSpeech();
+  const text=currentEpubText();
+  if(!text){$("readerSpeechStatus").textContent="Bu sayfada okunabilir metin bulunamadı.";return;}
+  speechChunks=splitSpeechText(text);speechIndex=0;speechCharOffset=0;
   const run=speechRun;
   $("readerSpeak").disabled=true;$("readerStopSpeak").disabled=false;
   $("readerSpeechStatus").textContent="Sesli okuma hazırlanıyor…";
