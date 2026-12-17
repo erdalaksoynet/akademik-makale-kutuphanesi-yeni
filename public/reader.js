@@ -383,7 +383,7 @@ async function showEpub(blob,progress){
   voiceSelect.addEventListener("change",()=>{selectedSpeechVoiceURI=voiceSelect.value; if(selectedSpeechVoiceURI)localStorage.setItem(SPEECH_VOICE_KEY,selectedSpeechVoiceURI);else localStorage.removeItem(SPEECH_VOICE_KEY);});
   if("speechSynthesis" in window)window.speechSynthesis.addEventListener("voiceschanged",refreshSpeechVoices);
  }
- document.addEventListener("keydown",event=>{if(event.altKey||event.ctrlKey||event.metaKey)return;if(event.key==="ArrowLeft")turn("prev");if(event.key==="ArrowRight")turn("next");});
+ document.addEventListener("keydown",event=>{if(event.altKey||event.ctrlKey||event.metaKey||event.target?.closest?.("input,textarea,select,[contenteditable=true]"))return;if(event.key==="ArrowLeft"||event.key==="ArrowRight"){event.preventDefault();turn(event.key==="ArrowLeft"?"prev":"next");}});
  await Promise.race([rendition.display(progress?.position||undefined),timeout]);
  savedAnnotations.filter(a=>a.format==="EPUB").forEach(a=>{try{rendition.annotations.underline(a.anchor,{},null,"book-underline");}catch(error){console.warn("EPUB işaretlemesi yüklenemedi",error);}});
  rendition.on("selected",(cfiRange,contents)=>{annotationSelection={cfiRange,contents};});
