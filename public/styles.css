@@ -519,3 +519,14 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 .account-password-card .password-field{margin-top:7px}
 .account-password-card #accountPasswordMessage{min-height:1.4em;color:#17636a;font-size:.92rem}
 .account-password-card .dialog-actions{display:flex;justify-content:flex-end;margin-top:18px}
+
+/* Fixed, compact export controls for long clip lists */
+.clip-export-rail{position:fixed;right:10px;top:50%;transform:translateY(-50%);z-index:45;display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 6px;background:rgba(255,255,255,.97);border:1px solid #cbdcde;border-radius:16px;box-shadow:0 5px 20px rgba(25,51,66,.18);backdrop-filter:blur(8px)}
+.clip-export-rail[hidden]{display:none}
+.clip-export-count{min-width:25px;height:25px;padding:0 5px;display:grid;place-items:center;border-radius:999px;background:#17636a;color:#fff;font-size:.76rem;font-weight:750;line-height:1}
+.clip-rail-button{width:46px;height:46px;display:grid;place-items:center;padding:0;border:1px solid #c4d4d6;border-radius:12px;background:#f7fafa;color:#173b46;cursor:pointer}
+.clip-rail-button svg{width:23px;height:23px}
+.clip-rail-button:active{background:#e6f0f0}
+.clip-rail-button:disabled{opacity:.42;cursor:not-allowed}
+.clip-rail-clear{background:#fff}
+@media(max-width:560px){.clip-export-rail{right:7px;top:48%;gap:6px;padding:7px 5px;border-radius:14px}.clip-rail-button{width:42px;height:42px}.clip-rail-button svg{width:21px;height:21px}}
