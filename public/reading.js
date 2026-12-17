@@ -6,7 +6,7 @@ const today=()=>new Date().toISOString().slice(0,10);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const number=v=>new Intl.NumberFormat("tr-TR").format(Number(v||0));
 function notice(message,error=false){$("readingNotice").textContent=message;$("readingNotice").classList.toggle("error",error);}
-async function api(method="GET",data){const r=await fetch("/api/reading",{method,credentials:"same-origin",cache:"no-store",headers:data?{"Content-Type":"application/json"}:{},body:data?JSON.stringify(data):undefined});const out=await r.json().catch(()=>({}));if(!r.ok)throw new Error(out.error||"İşlem tamamlanamadı.");return out;}
+async function api(method="GET",data){const endpoint=method==="GET"&&data?.year?"/api/reading?year="+encodeURIComponent(data.year):"/api/reading";const r=await fetch(endpoint,{method,credentials:"same-origin",cache:"no-store",headers:data?{"Content-Type":"application/json"}:{},body:data?JSON.stringify(data):undefined});const out=await r.json().catch(()=>({}));if(!r.ok)throw new Error(out.error||"İşlem tamamlanamadı.");return out;}
 function options(books,filter){return books.filter(b=>filter==="planned"?b.plan_id:filter==="unplanned"?!b.plan_id:true).map(b=>'<option value="'+esc(b.id)+'">'+esc(b.title)+(b.author?" — "+esc(b.author):"")+'</option>').join("");}
 function render(){
  const b=state.books,s=state.stats,g=state.goal;
@@ -22,7 +22,7 @@ function render(){
  const bookPct=Math.min(100,Math.round(Number(s.completed_books||0)/(g.target_books||12)*100)),pagePct=Math.min(100,Math.round(Number(s.total_pages||0)/(g.target_pages||6000)*100));
  $("goalProgress").innerHTML='<div class="reading-goal-line"><strong>Kitap hedefi</strong><span>'+number(s.completed_books)+' / '+number(g.target_books||12)+'</span></div><div class="reading-progress-track"><span style="width:'+bookPct+'%"></span></div><div class="reading-goal-line"><strong>Sayfa hedefi</strong><span>'+number(s.total_pages)+' / '+number(g.target_pages||6000)+'</span></div><div class="reading-progress-track"><span style="width:'+pagePct+'%"></span></div><div class="reading-muted">Günlük hedef: '+number(g.daily_pages||20)+' sayfa · Aylık hedef: '+number(g.monthly_pages||500)+' sayfa</div>';
 }
-async function load(){try{state=await api();render();notice("Okuma günlüğünüz hazır.");}catch(e){notice(e.message,true);}}
+async function load(year=state.year){try{state=await api("GET",{year});render();notice("Okuma günlüğünüz hazır.");}catch(e){notice(e.message,true);}}
 function pageCalc(){const a=Number($("sessionStart").value),b=Number($("sessionEnd").value);$("sessionCalculation").textContent=Number.isInteger(a)&&Number.isInteger(b)&&a>0&&b>=a?"Okunan sayfa: "+number(b-a+1):"Okunan sayfa: —";}
 $("sessionStart").addEventListener("input",pageCalc);$("sessionEnd").addEventListener("input",pageCalc);
 $("planForm").addEventListener("submit",async e=>{e.preventDefault();try{await api("POST",{action:"plan",bookId:$("planBook").value,totalPages:$("planTotalPages").value,priority:$("planPriority").value,plannedStart:$("planStart").value,plannedEnd:$("planEnd").value,targetPagesWeek:$("planWeekly").value});e.target.reset();await load();notice("Kitap okuma planına eklendi.");}catch(x){notice(x.message,true);}});
@@ -31,5 +31,5 @@ $("noteForm").addEventListener("submit",async e=>{e.preventDefault();try{await a
 $("goalForm").addEventListener("submit",async e=>{e.preventDefault();try{await api("POST",{action:"goal",year:$("goalYear").value,targetBooks:$("goalBooks").value,targetPages:$("goalPages").value,dailyPages:$("goalDaily").value,monthlyPages:$("goalMonthly").value});await load();notice("Okuma hedefleri kaydedildi.");}catch(x){notice(x.message,true);}});
 document.addEventListener("change",async e=>{const id=e.target.dataset.status;if(!id)return;try{await api("PUT",{id,status:e.target.value});await load();notice("Kitap okuma durumu güncellendi.");}catch(x){notice(x.message,true);}});
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-delete-plan],[data-delete-session],[data-delete-note]");if(!b)return;const [kind,id]=b.hasAttribute("data-delete-plan")?["plan",b.dataset.deletePlan]:b.hasAttribute("data-delete-session")?["session",b.dataset.deleteSession]:["note",b.dataset.deleteNote];if(!confirm("Bu kayıt silinsin mi?"))return;try{await api("DELETE",{kind,id});await load();notice("Kayıt silindi.");}catch(x){notice(x.message,true);}});
-$("sessionDate").value=today();load();
+$("sessionDate").value=today();$("goalYear").addEventListener("change",()=>load(Number($("goalYear").value)||state.year));load();
 })();
