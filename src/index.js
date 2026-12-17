@@ -348,6 +348,11 @@ async function api(request,env) {
     return json({ok:true});
   }
 
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS article_folders (
+    article_id TEXT NOT NULL,folder_id TEXT NOT NULL,user_id TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY(article_id,folder_id)
+  )`).run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_article_folders_user ON article_folders(user_id,folder_id)").run();
   const articleFolderMatch=p.match(/^\/api\/articles\/([^/]+)\/folder$/);
   if(articleFolderMatch&&(method==="PUT"||method==="DELETE")){
     const articleId=decodeURIComponent(articleFolderMatch[1]);
