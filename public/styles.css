@@ -1165,3 +1165,6 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
  .reader-book-mode .epub-viewport::after,.reader-book-mode .pdf-page-surface::after,
  .reader-book-mode .epub-viewport::before,.reader-book-mode .pdf-page-surface::before{animation-duration:.01ms!important}
 }
+
+/* Keep the workspace hidden until the session check finishes; prevent auth flash. */
+.auth-pending .layout{visibility:hidden!important}
