@@ -6,7 +6,7 @@ const today=()=>new Date().toISOString().slice(0,10);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const number=v=>new Intl.NumberFormat("tr-TR").format(Number(v||0));
 function notice(message,error=false){$("readingNotice").textContent=message;$("readingNotice").classList.toggle("error",error);}
-async function api(method="GET",data){const endpoint=method==="GET"&&data?.year?"/api/reading?year="+encodeURIComponent(data.year):"/api/reading";const r=await fetch(endpoint,{method,credentials:"same-origin",cache:"no-store",headers:data?{"Content-Type":"application/json"}:{},body:data?JSON.stringify(data):undefined});const out=await r.json().catch(()=>({}));if(!r.ok)throw new Error(out.error||"İşlem tamamlanamadı.");return out;}
+async function api(method="GET",data){const endpoint=method==="GET"&&data?.year?"/api/reading?year="+encodeURIComponent(data.year):"/api/reading";const options={method,credentials:"same-origin",cache:"no-store"};if(method!=="GET"&&method!=="HEAD"&&data){options.headers={"Content-Type":"application/json"};options.body=JSON.stringify(data);}const r=await fetch(endpoint,options);const out=await r.json().catch(()=>({}));if(!r.ok)throw new Error(out.error||"İşlem tamamlanamadı.");return out;}
 function options(books,filter){return books.filter(b=>filter==="planned"?b.plan_id:filter==="unplanned"?!b.plan_id:true).map(b=>'<option value="'+esc(b.id)+'">'+esc(b.title)+(b.author?" — "+esc(b.author):"")+'</option>').join("");}
 function render(){
  const b=state.books,s=state.stats,g=state.goal;
