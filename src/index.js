@@ -24,7 +24,7 @@ function clearCookie() { return "aml_session=; Path=/; HttpOnly; Secure; SameSit
 async function auth(request,env) {
   const token=cookieToken(request); if(!token) return null;
   const tokenHash=await digest(token);
-  const row=await env.DB.prepare("SELECT s.user_id,u.email FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>CURRENT_TIMESTAMP").bind(tokenHash).first();
+  const row=await env.DB.prepare("SELECT s.user_id,u.email,u.full_name FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>CURRENT_TIMESTAMP").bind(tokenHash).first();
   return row||null;
 }
 function sameOrigin(request) {
@@ -103,9 +103,29 @@ async function api(request,env) {
     return new Response(JSON.stringify({ok:true}),{headers:{...JSON_HEADERS,"Set-Cookie":clearCookie()}});
   }
 
+  if(p==="/api/auth/status" && method==="GET") {
+    const count=await env.DB.prepare("SELECT COUNT(*) AS n FROM users").first();
+    return json({hasUser:Number(count?.n||0)>0});
+  }
+
   const user=await auth(request,env);
   if(p==="/api/auth/me" && method==="GET") return user ? json({authenticated:true,user:{email:user.email,fullName:user.full_name}}) : json({authenticated:false},401);
   if(!user) return json({error:"Oturum açmanız gerekiyor."},401);
+
+  if(p==="/api/auth/password" && method==="POST") {
+    const data=await bodyJSON(request);
+    const currentPassword=String(data?.currentPassword||"");
+    const newPassword=String(data?.newPassword||"");
+    if(!currentPassword||newPassword.length<10||newPassword.length>256) return json({error:"Mevcut parola gerekli; yeni parola en az 10, en fazla 256 karakter olmalı."},400);
+    const account=await env.DB.prepare("SELECT password_hash FROM users WHERE id=?").bind(user.user_id).first();
+    if(!account||!(await verifyPassword(currentPassword,account.password_hash))) return json({error:"Mevcut parola doğru değil."},401);
+    if(currentPassword===newPassword) return json({error:"Yeni parola mevcut paroladan farklı olmalı."},400);
+    await env.DB.prepare("UPDATE users SET password_hash=? WHERE id=?").bind(await passwordHash(newPassword),user.user_id).run();
+    await env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(user.user_id).run();
+    const token=b64(crypto.getRandomValues(new Uint8Array(32))),expires=new Date(Date.now()+7*86400000).toISOString();
+    await env.DB.prepare("INSERT INTO sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,?)").bind(id(),user.user_id,await digest(token),expires).run();
+    return new Response(JSON.stringify({ok:true,message:"Parolanız değiştirildi."}),{headers:{...JSON_HEADERS,"Set-Cookie":setCookie(token)}});
+  }
 
   async function ensureClipsTable(){
     await env.DB.prepare(`CREATE TABLE IF NOT EXISTS article_clips (
