@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="/favicon.svg">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="/styles.css?v=20261217-quality1">
+<link rel="stylesheet" href="/styles.css?v=20261217-home2">
 <title>Akademik Makale Kütüphanesi</title>
 </head>
 <body class="auth-pending">
@@ -28,12 +28,12 @@
     <a href="/?view=processing">İşlem kuyruğu</a>
   </nav>
 </aside>
-<script src="/navigation.js?v=20261217-quality1" defer></script>
+<script src="/navigation.js?v=20261217-home2" defer></script>
 <main class="layout">
   <section class="workspace">
     <div class="page-heading">
       <div><p class="eyebrow">AKADEMİK ÇALIŞMA ALANI</p><h1 id="pageTitle">Kişisel kütüphanem</h1><p class="lead" id="pageLead">Makalelerini düzenle, çalışma klasörlerine ayır ve okuma sürecini takip et.</p></div>
-      <div class="heading-actions"><button id="newFolderTop" class="button secondary">Yeni klasör</button><button id="openArticleForm" class="button primary" type="button" aria-expanded="false" aria-controls="uploadDetails">Makale ekle</button></div>
+      <div class="heading-actions"><button id="newFolderTop" class="button secondary"><span class="btn-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 7.5h6l2 2h9v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M12 11.5v6M9 14.5h6"/></svg></span>Yeni klasör</button><button id="openArticleForm" class="button primary" type="button" aria-expanded="false" aria-controls="uploadDetails"><span class="btn-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4m-4 4 4-4 4 4"/><path d="M5 14v5a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-5"/></svg></span>Makale ekle</button></div>
     </div>
     <section class="stats" aria-label="Kütüphane özeti">
       <article class="stat-card"><span>Listelenen makale</span><strong id="articleCount">0</strong></article>
@@ -78,9 +78,9 @@
     <section class="library-shortcut">
       <h2>Kayıtlı makaleler</h2>
       <p>Makale kayıtlarını ve arşivdeki PDF dosyalarını ayrı kütüphane sayfasında görüntüle.</p>
-      <a class="button primary" href="/library.html">Kütüphanemi aç</a>
+      <a class="button primary" href="/library.html"><span class="btn-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5z"/><path d="M4 6h16M8 3v17"/></svg></span>Kütüphanemi aç</a>
     </section>
-    <section id="folderView" hidden><div class="section-title"><h2>Çalışma klasörleri</h2><button id="newFolder" class="button secondary">Klasör oluştur</button></div><div id="folderList" class="folder-grid"></div></section>
+    <section id="folderView" hidden><div class="section-title"><h2>Çalışma klasörleri</h2><button id="newFolder" class="button secondary"><span class="btn-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 7.5h6l2 2h9v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M12 11.5v6M9 14.5h6"/></svg></span>Klasör oluştur</button></div><div id="folderList" class="folder-grid"></div></section>
     <section id="processingView" hidden><div class="section-title"><h2>İşlem kuyruğu</h2></div><div class="empty-state"><h3>Bekleyen işlem yok</h3><p>PDF ayrıştırma ve çeviri servisi henüz bağlanmadı. Entegrasyon tamamlandığında işlemler burada izlenecek.</p></div></section>
     <p class="disclaimer">PDF metni çıkarma ve çeviri özellikleri kullanılabilir. Taranmış PDF dosyalarında OCR desteği henüz bulunmamaktadır.</p>
   </section>
@@ -91,7 +91,7 @@
 <div class="dialog-actions"><button class="button secondary" id="cancelFolder" type="submit" formnovalidate value="cancel">Vazgeç</button><button class="button primary" id="saveFolder" value="save">Oluştur</button></div>
 </form>
 </dialog>
-<script src="/app.js?v=20261217-quality1" defer></script>
+<script src="/app.js?v=20261217-home2" defer></script>
 <script src="/pdf-text.js" defer></script>
 </body></html>
 <!-- deployment trigger: 2026-12-15 -->
