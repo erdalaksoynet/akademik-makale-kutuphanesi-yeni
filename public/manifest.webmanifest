@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Akademik Makale Kütüphanesi",
   "short_name": "Akademik Kütüphane",
-  "description": "Akademik makaleler için kişisel çalışma ve arşiv alanı.",
+  "description": "Akademik makale ve kişisel PDF/EPUB kitaplık alanı.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
