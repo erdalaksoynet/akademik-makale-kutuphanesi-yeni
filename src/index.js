@@ -112,6 +112,53 @@ async function api(request,env) {
   if(p==="/api/auth/me" && method==="GET") return user ? json({authenticated:true,user:{email:user.email,fullName:user.full_name}}) : json({authenticated:false},401);
   if(!user) return json({error:"Oturum açmanız gerekiyor."},401);
 
+  const bookReadingMatch=p.match(/^\\/api\\/books\\/([^/]+)\\/reading$/);
+  if(bookReadingMatch){
+    await ensureBooksTables();
+    const targetBookId=decodeURIComponent(bookReadingMatch[1]);
+    const owned=await env.DB.prepare("SELECT id FROM books WHERE id=? AND user_id=?").bind(targetBookId,user.user_id).first();
+    if(!owned)return json({error:"Kitap bulunamadı veya erişim izniniz yok."},404);
+    await env.DB.prepare(`CREATE TABLE IF NOT EXISTS book_reading_progress (
+      book_id TEXT NOT NULL,user_id TEXT NOT NULL,format TEXT NOT NULL,
+      page_number INTEGER,position TEXT,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY(book_id,user_id)
+    )`).run();
+    await env.DB.prepare(`CREATE TABLE IF NOT EXISTS book_annotations (
+      id TEXT PRIMARY KEY,book_id TEXT NOT NULL,user_id TEXT NOT NULL,format TEXT NOT NULL,
+      page_number INTEGER,anchor TEXT NOT NULL,quote TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )`).run();
+    if(method==="GET"){
+      const progress=await env.DB.prepare("SELECT format,page_number,position,updated_at FROM book_reading_progress WHERE book_id=? AND user_id=?").bind(targetBookId,user.user_id).first();
+      const {results:annotations}=await env.DB.prepare("SELECT id,format,page_number,anchor,quote,created_at FROM book_annotations WHERE book_id=? AND user_id=? ORDER BY created_at ASC").bind(targetBookId,user.user_id).all();
+      return json({progress:progress||null,annotations});
+    }
+    if(method==="PUT"){
+      const data=await bodyJSON(request),format=data?.format==="PDF"?"PDF":"EPUB";
+      const page=Number(data?.pageNumber);
+      const position=String(data?.position||"").slice(0,2000);
+      if((format==="PDF"&&(!Number.isInteger(page)||page<1))||(format==="EPUB"&&!position))return json({error:"Okuma konumu geçersiz."},400);
+      await env.DB.prepare(`INSERT INTO book_reading_progress(book_id,user_id,format,page_number,position,updated_at)
+        VALUES(?,?,?,?,?,CURRENT_TIMESTAMP)
+        ON CONFLICT(book_id,user_id) DO UPDATE SET format=excluded.format,page_number=excluded.page_number,position=excluded.position,updated_at=CURRENT_TIMESTAMP`).bind(targetBookId,user.user_id,format,format==="PDF"?page:null,position||null).run();
+      return json({ok:true});
+    }
+    if(method==="POST"){
+      const data=await bodyJSON(request),format=data?.format==="PDF"?"PDF":"EPUB";
+      const anchor=String(data?.anchor||"").slice(0,2000),quote=String(data?.quote||"").trim().slice(0,3000),page=Number(data?.pageNumber);
+      if(!anchor||!quote||quote.length<2)return json({error:"İşaretlenecek metin veya konum eksik."},400);
+      const annotationId=id();
+      await env.DB.prepare("INSERT INTO book_annotations(id,book_id,user_id,format,page_number,anchor,quote) VALUES(?,?,?,?,?,?,?)").bind(annotationId,targetBookId,user.user_id,format,Number.isInteger(page)&&page>0?page:null,anchor,quote).run();
+      return json({ok:true,id:annotationId},201);
+    }
+    if(method==="DELETE"){
+      const data=await bodyJSON(request),annotationId=String(data?.id||"");
+      if(!annotationId)return json({error:"İşaretleme kimliği gerekli."},400);
+      await env.DB.prepare("DELETE FROM book_annotations WHERE id=? AND book_id=? AND user_id=?").bind(annotationId,targetBookId,user.user_id).run();
+      return json({ok:true});
+    }
+  }
+
   if(p==="/api/auth/password" && method==="POST") {
     const data=await bodyJSON(request);
     const currentPassword=String(data?.currentPassword||"");
