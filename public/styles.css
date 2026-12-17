@@ -1169,3 +1169,40 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
  .reader-book-mode .epub-viewport::after,.reader-book-mode .pdf-page-surface::after,
  .reader-book-mode .epub-viewport::before,.reader-book-mode .pdf-page-surface::before{animation-duration:.01ms!important}
 }
+
+/* Reader uses the same persistent slide-out navigation as the rest of the app */
+.reader-body .site-menu-toggle{top:42%;left:0;z-index:1400}
+.reader-body .site-menu-backdrop{z-index:1490}
+.reader-body .site-side-menu{z-index:1500}
+.reader-body .site-side-menu .site-menu-section{padding:14px 4px 3px;color:#64757a;font-size:.72rem;font-weight:800;letter-spacing:.08em}
+.reader-body .site-menu-links a{font-size:.95rem}
+@media(max-width:560px){.reader-body .site-menu-toggle{top:45%}}
+/* Slower diagonal curl; reverse axis so the leaf travels toward the upper-left */
+.reader-book-mode .epub-viewport.reader-page-turn-next::after,
+.reader-book-mode .pdf-page-surface.reader-page-turn-next::after{
+ animation:diagonalPageCurlNext 1.25s cubic-bezier(.38,.06,.18,1) both!important;
+}
+.reader-book-mode .epub-viewport.reader-page-turn-prev::after,
+.reader-book-mode .pdf-page-surface.reader-page-turn-prev::after{
+ animation:diagonalPageCurlPrev 1.25s cubic-bezier(.38,.06,.18,1) both!important;
+}
+.reader-book-mode .epub-viewport.reader-page-turn-next::before,
+.reader-book-mode .pdf-page-surface.reader-page-turn-next::before,
+.reader-book-mode .epub-viewport.reader-page-turn-prev::before,
+.reader-book-mode .pdf-page-surface.reader-page-turn-prev::before{
+ animation-duration:1.25s!important;
+}
+@keyframes diagonalPageCurlNext{
+ 0%{transform:perspective(1800px) rotate3d(1,-1,0,0deg) scale(1);filter:brightness(1);clip-path:inset(0)}
+ 18%{filter:brightness(.98)}
+ 48%{transform:perspective(1800px) rotate3d(1,-1,0,-82deg) scale(.99);filter:brightness(.84)}
+ 78%{transform:perspective(1800px) rotate3d(1,-1,0,-145deg) scale(.97);filter:brightness(.72)}
+ 100%{transform:perspective(1800px) rotate3d(1,-1,0,-178deg) scale(.94);filter:brightness(.58);opacity:0}
+}
+@keyframes diagonalPageCurlPrev{
+ 0%{transform:perspective(1800px) rotate3d(1,-1,0,0deg) scale(1);filter:brightness(1);clip-path:inset(0)}
+ 18%{filter:brightness(.98)}
+ 48%{transform:perspective(1800px) rotate3d(1,-1,0,82deg) scale(.99);filter:brightness(.84)}
+ 78%{transform:perspective(1800px) rotate3d(1,-1,0,145deg) scale(.97);filter:brightness(.72)}
+ 100%{transform:perspective(1800px) rotate3d(1,-1,0,178deg) scale(.94);filter:brightness(.58);opacity:0}
+}
