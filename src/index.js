@@ -324,8 +324,14 @@ async function api(request,env) {
     const bookId=decodeURIComponent(bookMatch[1]);
     const owned=await env.DB.prepare("SELECT id FROM books WHERE id=? AND user_id=?").bind(bookId,user.user_id).first();
     if(!owned)return json({error:"Kitap bulunamadı."},404);
-    await env.DB.prepare("DELETE FROM book_file_chunks WHERE book_id=?").bind(bookId).run();
-    await env.DB.prepare("DELETE FROM books WHERE id=? AND user_id=?").bind(bookId,user.user_id).run();
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS book_reading_progress (book_id TEXT NOT NULL,user_id TEXT NOT NULL,format TEXT NOT NULL,page_number INTEGER,position TEXT,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(book_id,user_id))").run();
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS book_annotations (id TEXT PRIMARY KEY,book_id TEXT NOT NULL,user_id TEXT NOT NULL,format TEXT NOT NULL,page_number INTEGER,anchor TEXT NOT NULL,quote TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM book_annotations WHERE book_id=? AND user_id=?").bind(bookId,user.user_id),
+      env.DB.prepare("DELETE FROM book_reading_progress WHERE book_id=? AND user_id=?").bind(bookId,user.user_id),
+      env.DB.prepare("DELETE FROM book_file_chunks WHERE book_id=?").bind(bookId),
+      env.DB.prepare("DELETE FROM books WHERE id=? AND user_id=?").bind(bookId,user.user_id)
+    ]);
     return json({ok:true});
   }
 
@@ -344,7 +350,7 @@ async function api(request,env) {
   if(p==="/api/folders" && method==="DELETE") {
     const folderId=url.searchParams.get("id");
     if(!folderId) return json({error:"Klasör kimliği gerekli."},400);
-    await env.DB.prepare("DELETE FROM folders WHERE id=? AND user_id=?").bind(folderId,user.user_id).run();
+    await env.DB.batch([env.DB.prepare("DELETE FROM article_folders WHERE folder_id=? AND user_id=?").bind(folderId,user.user_id),env.DB.prepare("DELETE FROM folders WHERE id=? AND user_id=?").bind(folderId,user.user_id)]);
     return json({ok:true});
   }
 
@@ -451,8 +457,13 @@ async function api(request,env) {
     const articleId=p.slice("/api/articles/".length);
     const article=await env.DB.prepare("SELECT original_file_id,translated_file_id FROM articles WHERE id=? AND user_id=?").bind(articleId,user.user_id).first();
     if(!article) return json({error:"Makale bulunamadı."},404);
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS article_folders (article_id TEXT NOT NULL,folder_id TEXT NOT NULL,user_id TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(article_id,folder_id))").run();
+    await env.DB.prepare("DELETE FROM article_folders WHERE article_id=? AND user_id=?").bind(articleId,user.user_id).run();
     await env.DB.prepare("DELETE FROM articles WHERE id=? AND user_id=?").bind(articleId,user.user_id).run();
-    for(const fid of [article.original_file_id,article.translated_file_id]) if(fid) await env.DB.prepare("DELETE FROM file_objects WHERE id=? AND user_id=?").bind(fid,user.user_id).run();
+    for(const fid of [article.original_file_id,article.translated_file_id]) if(fid){
+      await env.DB.prepare("DELETE FROM file_chunks WHERE file_id=?").bind(fid).run();
+      await env.DB.prepare("DELETE FROM file_objects WHERE id=? AND user_id=?").bind(fid,user.user_id).run();
+    }
     return json({ok:true});
   }
 
