@@ -13,7 +13,7 @@ function updateSelectionUI(){
  const count=[...selected].filter(id=>clips.some(c=>c.id===id)).length;
  $("#clipExportBar").hidden=clips.length===0;
  $("#clipSelectedCount").textContent=count;
- $("#exportPdf").disabled=$("#exportWord").disabled=count===0||exportBusy;
+ $("#exportWord").disabled=count===0||exportBusy;
  $("#clearClipSelection").disabled=count===0||exportBusy;
  const all=clips.length>0&&clips.every(c=>selected.has(c.id));
  const master=$("#selectAllClips");if(master){master.checked=all;master.indeterminate=count>0&&!all;}
@@ -74,17 +74,6 @@ async function prepareReport(){
 function loadScript(src,globalName){
  return new Promise((resolve,reject)=>{if(window[globalName])return resolve(window[globalName]);const s=document.createElement("script");s.src=src;s.onload=()=>window[globalName]?resolve(window[globalName]):reject(new Error("Dışa aktarma kütüphanesi yüklenemedi."));s.onerror=()=>reject(new Error("Dışa aktarma kütüphanesine erişilemedi. İnternet bağlantısını kontrol edin."));document.head.append(s);});
 }
-async function exportPdf(){
- if(exportBusy)return;exportBusy=true;updateSelectionUI();$("#clipNotice").textContent="PDF raporu hazırlanıyor…";
- let root;
- try{
-  const report=await prepareReport();root=report.root;
-  const html2pdf=await loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js","html2pdf");
-  await html2pdf().set({margin:0,filename:"Akademik_Kesme_Raporu_"+new Date().toISOString().slice(0,10)+".pdf",image:{type:"jpeg",quality:.96},html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff",logging:false},jsPDF:{unit:"px",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"]}}).from(root).save();
-  $("#clipNotice").textContent=report.items.length+" kesme tek PDF raporunda dışa aktarıldı.";
- }catch(e){$("#clipNotice").textContent="PDF oluşturulamadı: "+e.message;$("#clipNotice").style.borderLeftColor="#a33";}
- finally{root?.remove();exportBusy=false;updateSelectionUI();}
-}
 async function exportWord(){
  if(exportBusy)return;exportBusy=true;updateSelectionUI();$("#clipNotice").textContent="Word raporu hazırlanıyor…";
  let root;
@@ -131,7 +120,6 @@ $("#clipList").addEventListener("click",async e=>{
  const id=e.target.dataset.delete;
  if(id){if(!confirm("Bu kesmeyi kalıcı olarak silmek istiyor musunuz?"))return;try{await api("/api/clips/"+encodeURIComponent(id),{method:"DELETE"});expanded.delete(id);selected.delete(id);clipStore.delete(id);await load();}catch(err){$("#clipNotice").textContent=err.message;}}
 });
-$("#exportPdf").addEventListener("click",exportPdf);
 $("#exportWord").addEventListener("click",exportWord);
 $("#clearClipSelection").addEventListener("click",()=>{selected.clear();updateSelectionUI();});
 (async()=>{try{const me=await api("/api/auth/me");if(!me.authenticated){location.replace("/");return;}await load();}catch(e){$("#clipNotice").textContent=e.message;}})();
