@@ -15,6 +15,24 @@
  close.addEventListener("click",closeMenu);backdrop.addEventListener("click",closeMenu);
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&toggle.getAttribute("aria-expanded")==="true")closeMenu();});
  menu.addEventListener("keydown",e=>{if(e.key!=="Tab")return;const focusables=[...menu.querySelectorAll("a,button")].filter(el=>!el.disabled);if(!focusables.length)return;const first=focusables[0],last=focusables[focusables.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}});
+ const nav=menu.querySelector(".site-menu-links");
+ if(nav&&!document.getElementById("accountPasswordOpen")){
+  const accountButton=document.createElement("button");accountButton.type="button";accountButton.id="accountPasswordOpen";accountButton.className="site-menu-account";accountButton.textContent="Şifre değiştir";nav.append(accountButton);
+  const dialog=document.createElement("dialog");dialog.id="accountPasswordDialog";dialog.className="account-password-dialog";
+  dialog.innerHTML='<form id="accountPasswordForm" class="account-password-card"><div class="section-title"><div><p class="eyebrow">HESAP GÜVENLİĞİ</p><h2>Şifre değiştir</h2></div><button class="button secondary" type="button" id="accountPasswordClose">Kapat</button></div><label>Mevcut şifre<div class="password-field"><input id="currentAccountPassword" type="password" autocomplete="current-password" required><button class="password-toggle" type="button" data-password-toggle="currentAccountPassword">Göster</button></div></label><label>Yeni şifre (en az 10 karakter)<div class="password-field"><input id="newAccountPassword" type="password" autocomplete="new-password" minlength="10" required><button class="password-toggle" type="button" data-password-toggle="newAccountPassword">Göster</button></div></label><label>Yeni şifreyi tekrar girin<div class="password-field"><input id="confirmAccountPassword" type="password" autocomplete="new-password" minlength="10" required><button class="password-toggle" type="button" data-password-toggle="confirmAccountPassword">Göster</button></div></label><p id="accountPasswordMessage" role="status"></p><div class="dialog-actions"><button class="button primary" id="accountPasswordSave" type="submit">Şifreyi güncelle</button></div></form>';
+  document.body.append(dialog);
+  accountButton.addEventListener("click",()=>{closeMenu();$("#accountPasswordMessage").textContent="";$("#accountPasswordForm").reset();dialog.showModal();});
+  dialog.querySelector("#accountPasswordClose").addEventListener("click",()=>dialog.close());
+  dialog.querySelectorAll("[data-password-toggle]").forEach(button=>button.addEventListener("click",()=>{const input=document.getElementById(button.dataset.passwordToggle),show=input.type==="password";input.type=show?"text":"password";button.textContent=show?"Gizle":"Göster";button.setAttribute("aria-pressed",String(show));}));
+  dialog.querySelector("#accountPasswordForm").addEventListener("submit",async e=>{
+   e.preventDefault();const currentPassword=dialog.querySelector("#currentAccountPassword").value,newPassword=dialog.querySelector("#newAccountPassword").value,confirmPassword=dialog.querySelector("#confirmAccountPassword").value,msg=dialog.querySelector("#accountPasswordMessage"),save=dialog.querySelector("#accountPasswordSave");
+   if(newPassword!==confirmPassword){msg.textContent="Yeni şifreler birbiriyle aynı değil.";return;}
+   save.disabled=true;save.textContent="Güncelleniyor…";msg.textContent="";
+   try{const response=await fetch("/api/auth/password",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({currentPassword,newPassword})}),data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||("İstek başarısız: "+response.status));dialog.querySelector("#accountPasswordForm").reset();msg.textContent="Şifreniz başarıyla değiştirildi.";setTimeout(()=>dialog.close(),900);}
+   catch(error){msg.textContent=error.message;}
+   finally{save.disabled=false;save.textContent="Şifreyi güncelle";}
+  });
+ }
 })();
 
 /* Check for a new PWA build whenever any app page is opened. */
