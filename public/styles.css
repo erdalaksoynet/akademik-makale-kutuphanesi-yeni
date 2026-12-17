@@ -942,3 +942,14 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
  .reader-tools-row #readerUnderline,
  .reader-tools-row #readerBookMode{font-size:.72rem!important}
 }
+
+/* Compact icon-led reader controls */
+.reader-icon-tools{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px!important;align-items:stretch}
+.reader-icon-button{min-width:0;min-height:66px;padding:8px 5px;border:1px solid #d0dcde;border-radius:12px;background:#f7f9f9;color:#294a54;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font:inherit;font-size:.76rem;font-weight:700;line-height:1.15;cursor:pointer}
+.reader-icon-button svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.reader-icon-button span{display:block;text-align:center;overflow-wrap:anywhere}
+.reader-icon-button[aria-pressed=true],.reader-icon-button.reader-speak-button{background:#eaf3f1;border-color:#c6d9d4;color:#205d58}
+.reader-icon-button:disabled{opacity:.42;cursor:not-allowed}
+.reader-icon-tools .reader-voice-select{grid-column:span 2;width:100%;max-width:none;min-width:0;height:66px;min-height:66px;padding:8px 25px 8px 10px;font-size:.8rem;white-space:normal}
+.reader-icon-tools .reader-voice-label{display:none}
+@media(max-width:380px){.reader-icon-tools{grid-template-columns:repeat(3,minmax(0,1fr))}.reader-icon-tools .reader-voice-select{grid-column:span 3;height:48px;min-height:48px}}
