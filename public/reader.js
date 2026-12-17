@@ -203,14 +203,14 @@ async function loadReadingData(){
  return data.progress||null;
 }
 async function underlineSelection(){
- const selection=window.getSelection(),quote=String(selection?.toString()||"").trim();
+ const selection=currentFormat==="EPUB"?(annotationSelection?.contents?.window?.getSelection?.()||null):window.getSelection();
+ const quote=String(selection?.toString()||"").trim();
  if(!quote){message("Önce kitap metninden altını çizmek istediğiniz bölümü seçin.",true);return;}
  try{
   let anchor="",format=currentFormat,pageNumber=null;
   if(format==="EPUB"){
-   const contents=rendition?.getContents?.()||[];
-   let cfi="";
-   for(const item of contents){try{const range=selection.getRangeAt(0);cfi=item.cfiFromRange(range);if(cfi)break;}catch{}}
+   let cfi=annotationSelection?.cfiRange||"";
+   if(!cfi){const contents=rendition?.getContents?.()||[];for(const item of contents){try{const range=selection.getRangeAt(0);cfi=item.cfiFromRange(range);if(cfi)break;}catch{}}}
    if(!cfi)throw new Error("Seçili metnin EPUB konumu belirlenemedi.");
    anchor=cfi;
   }else{
