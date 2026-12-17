@@ -259,6 +259,8 @@ async function api(request,env) {
   if(bookMatch&&method==="DELETE"){
     await ensureBooksTables();
     const bookId=decodeURIComponent(bookMatch[1]);
+    const owned=await env.DB.prepare("SELECT id FROM books WHERE id=? AND user_id=?").bind(bookId,user.user_id).first();
+    if(!owned)return json({error:"Kitap bulunamadı."},404);
     await env.DB.prepare("DELETE FROM book_file_chunks WHERE book_id=?").bind(bookId).run();
     await env.DB.prepare("DELETE FROM books WHERE id=? AND user_id=?").bind(bookId,user.user_id).run();
     return json({ok:true});
