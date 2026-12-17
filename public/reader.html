@@ -11,6 +11,20 @@
 <title>Kitap Okuyucu · Akademik Kütüphane</title>
 </head>
 <body class="reader-body">
+<div class="site-menu-backdrop" id="siteMenuBackdrop" hidden></div>
+<button class="site-menu-toggle" id="siteMenuToggle" type="button" aria-expanded="false" aria-controls="siteSideMenu">Ana Menü</button>
+<aside class="site-side-menu" id="siteSideMenu" aria-label="Ana navigasyon" aria-hidden="true" inert>
+ <div class="site-menu-heading"><strong>Akademik Makale Kütüphanesi</strong><button type="button" class="site-menu-close" id="siteMenuClose">Kapat</button></div>
+ <nav class="site-menu-links">
+  <a href="/" data-menu-page="home">Ana Sayfa</a>
+  <a href="/library.html" data-menu-page="library">Makalelerim</a>
+  <a href="/clips.html" data-menu-page="clips">Kesmeler</a>
+  <a href="/books.html" data-menu-page="books">Kitaplığım</a>
+  <div class="site-menu-section">ÇALIŞMA ALANI</div>
+  <a href="/?view=folders">Klasörler</a>
+  <a href="/?view=processing">İşlem kuyruğu</a>
+ </nav>
+</aside>
 <main class="reader-page">
 <header class="reader-header">
 <a class="reader-back" href="/books.html">Kitaplığıma dön</a>
@@ -57,6 +71,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/epubjs@0.3.93/dist/epub.min.js" defer></script>
-<script src="/reader.js?v=20261217-reader24" defer></script>
+<script src="/navigation.js?v=20261217-3" defer></script>
+<script src="/reader.js?v=20261217-reader25" defer></script>
 </body>
 </html>
