@@ -28,12 +28,13 @@
 <div class="reader-tools-row">
 <button id="readerSmaller" class="button secondary" type="button" aria-label="Yazıyı küçült">A−</button>
 <button id="readerLarger" class="button secondary" type="button" aria-label="Yazıyı büyüt">A+</button>
+<button id="readerUnderline" class="button secondary" type="button">Altını çiz</button>
 <label class="reader-voice-label" for="readerVoice">Ses</label>
 <select id="readerVoice" class="reader-voice-select" aria-label="Sesli okuma sesi"><option value="">Sesler yükleniyor…</option></select>
 <button id="readerSpeak" class="button secondary" type="button">Sesli oku</button>
 <button id="readerStopSpeak" class="button secondary" type="button" disabled>Durdur</button>
 </div>
-<span id="readerSpeechStatus" class="reader-progress" aria-live="polite"></span>
+<span id="readerSpeechStatus" class="reader-progress" aria-live="polite"></span><span id="readerAnnotationStatus" class="reader-progress" aria-live="polite"></span>
 </div>
 <div id="epubViewport" class="epub-viewport" hidden></div>
 <div id="pdfReader" class="pdf-reader" hidden>
@@ -46,13 +47,13 @@
     <span id="pdfZoomStatus" class="reader-progress">100%</span>
     <button id="pdfZoomIn" class="button secondary" type="button" aria-label="PDF'yi büyüt">+</button>
   </div>
-  <div id="pdfPageArea" class="pdf-page-area"><canvas id="pdfCanvas"></canvas></div>
+  <div id="pdfPageArea" class="pdf-page-area"><div id="pdfPageSurface" class="pdf-page-surface"><canvas id="pdfCanvas"></canvas><div id="pdfTextLayer" class="textLayer"></div></div></div>
 </div>
 </section>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/epubjs@0.3.93/dist/epub.min.js" defer></script>
-<script src="/reader.js?v=20261217-reader12" defer></script>
+<script src="/reader.js?v=20261217-reader13" defer></script>
 </body>
 </html>
