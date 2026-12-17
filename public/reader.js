@@ -122,32 +122,18 @@ function speakNext(run){
  try{window.speechSynthesis.speak(utterance);}
  catch(error){speechActive=false;$("readerSpeak").disabled=false;$("readerStopSpeak").disabled=true;$("readerSpeechStatus").textContent="Sesli okuma hatası: "+error.message;}
 }
-function refreshSpeechVoices(){
- if(!("speechSynthesis" in window))return;
- availableSpeechVoices=window.speechSynthesis.getVoices()||[];
- const select=$("readerVoice");if(!select)return;
- const turkish=availableSpeechVoices.filter(v=>/^tr([-_]|$)/i.test(v.lang||""));
- const saved=selectedSpeechVoiceURI||localStorage.getItem(SPEECH_VOICE_KEY)||"";
- select.replaceChildren();
- const automatic=document.createElement("option");automatic.value="";automatic.textContent="Otomatik Türkçe sesi";select.append(automatic);
- turkish.forEach(v=>{const o=document.createElement("option");o.value=v.voiceURI;o.textContent=v.name+" ("+v.lang+")";select.append(o);});
- if(saved&&turkish.some(v=>v.voiceURI===saved))select.value=saved;
- selectedSpeechVoiceURI=select.value;
- select.disabled=!turkish.length;
- if(!turkish.length)$("readerSpeechStatus").textContent="Cihazda Türkçe ses bulunamadı. Android metin okuma ayarlarını kontrol edin.";
- else if(turkish.length===1)$("readerSpeechStatus").textContent="Türkçe ses hazır.";
-}
-function selectedSpeechVoice(){
- return availableSpeechVoices.find(v=>v.voiceURI===($("readerVoice")?.value||selectedSpeechVoiceURI))||availableSpeechVoices.find(v=>/^tr([-_]|$)/i.test(v.lang||""))||null;
-}
-
 const BOOK_MODE_KEY="akademik-reader-book-mode";
 function setBookMode(enabled){
  const active=!!enabled;
  $("readerWorkspace")?.classList.toggle("reader-book-mode",active);
  ["readerBookMode","pdfBookMode"].forEach(id=>{
   const button=$(id);
-  if(button){button.setAttribute("aria-pressed",String(active));button.textContent=active?"Normal görünüm":"Kitap modu";}
+  if(button){
+   button.setAttribute("aria-pressed",String(active));
+   const label=button.querySelector("span");
+   if(label)label.textContent=active?"Normal görünüm":"Kitap modu";
+   else button.textContent=active?"Normal görünüm":"Kitap modu";
+  }
  });
  try{localStorage.setItem(BOOK_MODE_KEY,active?"1":"0");}catch{}
 }
@@ -166,11 +152,11 @@ function runPageTurn(direction,changePage){
    if(changed)return;changed=true;
    try{await changePage();}
    finally{
-    window.setTimeout(()=>{surface.classList.remove(out);resolve();},650);
+    window.setTimeout(()=>{surface.classList.remove(out);resolve();},1250);
    }
   };
   // Turn the page halfway through the curl so the reverse side appears to reveal the next page.
-  window.setTimeout(change,590);
+  window.setTimeout(change,620);
   window.setTimeout(()=>{if(!changed)change();},1500);
  });
 }
