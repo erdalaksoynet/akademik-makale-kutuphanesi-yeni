@@ -6,26 +6,33 @@ const bookId=params.get("id");
 let epubBook=null,rendition=null,fontSize=100,pdfDocument=null,pdfPage=1,pdfScale=1,speechUtterance=null,speechChunks=[],speechIndex=0,speechRun=0;
 let availableSpeechVoices=[],selectedSpeechVoiceURI="";
 const SPEECH_VOICE_KEY="akademik-reader-voice";
+function isTurkishVoice(voice){return /^tr(?:[-_]|$)/i.test(String(voice?.lang||""));}
 function refreshSpeechVoices(){
  if(!("speechSynthesis" in window))return;
  availableSpeechVoices=window.speechSynthesis.getVoices()||[];
+ const turkishVoices=availableSpeechVoices.filter(isTurkishVoice);
  const select=$("readerVoice");if(!select)return;
  const saved=selectedSpeechVoiceURI||localStorage.getItem(SPEECH_VOICE_KEY)||"";
  const previous=select.value;
  select.replaceChildren();
  const automatic=document.createElement("option");automatic.value="";automatic.textContent="Otomatik Türkçe sesi";select.append(automatic);
- const sorted=[...availableSpeechVoices].sort((a,b)=>{
-  const at=/^tr([-_]|$)/i.test(a.lang)?0:1,bt=/^tr([-_]|$)/i.test(b.lang)?0:1;
-  return at-bt||a.name.localeCompare(b.name,"tr");
- });
- sorted.forEach((voice,index)=>{const option=document.createElement("option");option.value=voice.voiceURI;option.textContent=voice.name+" ("+voice.lang+")";select.append(option);});
- const valid=saved&&availableSpeechVoices.some(voice=>voice.voiceURI===saved)?saved:(previous&&availableSpeechVoices.some(voice=>voice.voiceURI===previous)?previous:"");
+ const sorted=[...turkishVoices].sort((a,b)=>a.name.localeCompare(b.name,"tr"));
+ sorted.forEach(voice=>{const option=document.createElement("option");option.value=voice.voiceURI;option.textContent=voice.name+" ("+voice.lang+")";select.append(option);});
+ const valid=saved&&turkishVoices.some(voice=>voice.voiceURI===saved)?saved:(previous&&turkishVoices.some(voice=>voice.voiceURI===previous)?previous:"");
  select.value=valid;selectedSpeechVoiceURI=valid;
  if(valid)localStorage.setItem(SPEECH_VOICE_KEY,valid);
+ const status=$("readerSpeechStatus");
+ if(!turkishVoices.length){
+  select.disabled=true;
+  if(status)status.textContent="Cihazda kullanılabilir Türkçe ses bulunamadı. Android metin okuma ayarlarından Türkçe ses yükleyin.";
+ }else{
+  select.disabled=false;
+  if(status&&status.textContent.includes("Türkçe ses bulunamadı"))status.textContent=turkishVoices.length===1?"Cihazda 1 Türkçe ses var. Farklı sesler için Android'e ek Türkçe ses paketi yüklenmeli.":"Cihazda "+turkishVoices.length+" Türkçe ses var.";
+ }
 }
 function selectedSpeechVoice(){
  const wanted=$("readerVoice")?.value||selectedSpeechVoiceURI;
- return availableSpeechVoices.find(voice=>voice.voiceURI===wanted)||availableSpeechVoices.find(voice=>/^tr([-_]|$)/i.test(voice.lang))||null;
+ return availableSpeechVoices.find(voice=>voice.voiceURI===wanted&&isTurkishVoice(voice))||availableSpeechVoices.find(isTurkishVoice)||null;
 }
 function message(text,error=false){const el=$("readerNotice");el.textContent=text;el.classList.toggle("is-error",error);el.hidden=false;}
 function formatSize(bytes){return (Number(bytes||0)/1024/1024).toFixed(2)+" MB";}
