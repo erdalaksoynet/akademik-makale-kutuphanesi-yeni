@@ -52,7 +52,7 @@ function currentEpubText(){
     const range=contentsView.document.createRange();
     range.setStart(startPoint.startContainer,startPoint.startOffset);
     range.setEnd(endPoint.endContainer,endPoint.endOffset);
-    const pageText=range.toString().replace(/\\s+/g," ").trim();
+    const pageText=range.toString().replace(/\s+/g," ").trim();
     if(pageText)return pageText;
    }catch(error){console.warn("Görünen sayfanın metni alınamadı:",error);}
   }
@@ -60,10 +60,10 @@ function currentEpubText(){
  // If CFI ranges are temporarily unavailable, prefer the current iframe selection
  // rather than silently starting from the beginning of the whole book.
  const selected=contents.map(item=>item?.window?.getSelection?.()?.toString()||"").join(" ").trim();
- return selected.replace(/\\s+/g," ").trim();
+ return selected.replace(/\s+/g," ").trim();
 }
 function splitSpeechText(text,maxLength=210){
- const clean=String(text||"").replace(/\\s+/g," ").trim();
+ const clean=String(text||"").replace(/\s+/g," ").trim();
  const chunks=[];let rest=clean;
  while(rest.length>maxLength){
   let cut=rest.lastIndexOf(" ",maxLength);
