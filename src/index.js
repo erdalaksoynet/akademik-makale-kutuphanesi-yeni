@@ -38,54 +38,29 @@ async function api(request,env) {
   if(method==="OPTIONS") return new Response(null,{status:204,headers:{"Access-Control-Allow-Methods":"GET,POST,PUT,DELETE,OPTIONS","Access-Control-Allow-Headers":"Content-Type","Access-Control-Allow-Origin":url.origin,"Vary":"Origin"}});
   if(!sameOrigin(request)) return json({error:"Geçersiz kaynak."},403);
 
-  if(p==="/api/diagnostics" && method==="GET") {
-    try {
-      const tables=await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all();
-      const schema={};
-      for(const name of ["users","sessions","articles","file_objects","file_chunks","folders"]) {
-        try { schema[name]=(await env.DB.prepare("PRAGMA table_info("+name+")").all()).results.map(c=>c.name); }
-        catch(e) { schema[name]=String(e.message||e); }
-      }
-      const counts={};
-      for(const name of ["users","sessions","articles","file_objects","file_chunks","folders","article_text_chunks","article_text_annotations"]) {
-        try { counts[name]=(await env.DB.prepare("SELECT COUNT(*) AS n FROM "+name).first()).n; }
-        catch(e) { counts[name]="ERROR: "+String(e.message||e); }
-      }
-      let articleListCheck;
-      try {
-        await env.DB.prepare("SELECT a.id,a.title,a.authors,a.journal,a.publication_year,a.doi,a.processing_status,a.page_count,a.created_at,a.original_file_id,fo.filename,fo.byte_size FROM articles a LEFT JOIN file_objects fo ON fo.id=a.original_file_id WHERE a.user_id=? ORDER BY a.created_at DESC LIMIT 1").bind("__schema_probe__").all();
-        articleListCheck={ok:true};
-      } catch(e) { articleListCheck={ok:false,error:String(e.message||e)}; }
-      let folderListCheck;
-      try { await env.DB.prepare("SELECT id,name,parent_id,created_at FROM folders WHERE user_id=? ORDER BY name COLLATE NOCASE LIMIT 1").bind("__schema_probe__").all(); folderListCheck={ok:true}; }
-      catch(e) { folderListCheck={ok:false,error:String(e.message||e)}; }
-      return json({ok:true,databaseConnected:true,tables:tables.results.map(t=>t.name),schema,counts,articleListCheck,folderListCheck});
-    } catch(e) { return json({ok:false,error:String(e.message||e)},500); }
-  }
-
   if(p==="/api/health" && method==="GET") {
     try {
-      const db=env.DB;
-      if(!db) throw new Error("D1 bağlantısı bulunamadı. Cloudflare ayarlarında binding adı DB olmalı.");
-      await db.prepare("CREATE TABLE IF NOT EXISTS connection_test (id INTEGER PRIMARY KEY CHECK(id=1), message TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
-      await db.prepare("INSERT INTO connection_test(id,message) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET message=excluded.message, created_at=CURRENT_TIMESTAMP").bind("Selam dostum!").run();
-      const saved=await db.prepare("SELECT id,message,created_at FROM connection_test WHERE id=1").first();
-      if(!saved || saved.message!=="Selam dostum!") throw new Error("Test mesajı D1 veritabanına yazıldıktan sonra okunamadı.");
-      return json({ok:true,databaseConnected:true,writeVerified:true,table:"connection_test",record:saved,aiConfigured:Boolean(env.AI)});
+      if(!env.DB) throw new Error("D1 bağlantısı bulunamadı. Cloudflare ayarlarında DB binding'i kontrol edin.");
+      await env.DB.prepare("SELECT 1 AS connected").first();
+      return json({ok:true,databaseConnected:true,aiConfigured:Boolean(env.AI)});
     } catch(e) {
-      return json({ok:false,databaseConnected:false,writeVerified:false,error:String(e.message||e)},503);
+      return json({ok:false,databaseConnected:false,aiConfigured:Boolean(env.AI),error:String(e.message||e)},503);
     }
   }
 
   if(p==="/api/auth/register" && method==="POST") {
     const data=await bodyJSON(request);
-    if(!data || typeof data.email!=="string" || !data.email.trim() || typeof data.password!=="string") return json({error:"Kullanıcı adı ve parola gerekli."},400);
-    const count=await env.DB.prepare("SELECT COUNT(*) AS n FROM users").first();
-    if(count.n>0) return json({error:"Bu kişisel kurulumda ilk hesap zaten oluşturulmuş. Giriş yapın."},403);
-    const userId=id(), token=b64(crypto.getRandomValues(new Uint8Array(32))), now=new Date(Date.now()+7*86400000).toISOString();
-    await env.DB.prepare("INSERT INTO users(id,email,password_hash,full_name) VALUES(?,?,?,?)").bind(userId,data.email.trim().toLowerCase(),await passwordHash(data.password),String(data.fullName||'').trim()||null).run();
-    await env.DB.prepare("INSERT INTO sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,?)").bind(id(),userId,await digest(token),now).run();
-    return new Response(JSON.stringify({ok:true,user:{email:data.email.trim().toLowerCase()}}),{headers:{...JSON_HEADERS,"Set-Cookie":setCookie(token)}});
+    const email=String(data?.email||"").trim().toLowerCase(),password=String(data?.password||"");
+    if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return json({error:"Geçerli bir e-posta adresi girin."},400);
+    if(password.length<10||password.length>256) return json({error:"Parola en az 10, en fazla 256 karakter olmalı."},400);
+    const userId=id(),sessionId=id(),token=b64(crypto.getRandomValues(new Uint8Array(32))),expires=new Date(Date.now()+7*86400000).toISOString();
+    const hash=await passwordHash(password),tokenHash=await digest(token),fullName=String(data.fullName||"").trim().slice(0,160)||null;
+    const results=await env.DB.batch([
+      env.DB.prepare("INSERT INTO users(id,email,password_hash,full_name) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM users)").bind(userId,email,hash,fullName),
+      env.DB.prepare("INSERT INTO sessions(id,user_id,token_hash,expires_at) SELECT ?,?,?,? WHERE EXISTS (SELECT 1 FROM users WHERE id=?)").bind(sessionId,userId,tokenHash,expires,userId)
+    ]);
+    if(Number(results?.[0]?.meta?.changes||0)!==1) return json({error:"İlk kullanıcı hesabı daha önce oluşturulmuş. Giriş yapın."},403);
+    return new Response(JSON.stringify({ok:true,user:{email}}),{headers:{...JSON_HEADERS,"Set-Cookie":setCookie(token)}});
   }
 
   if(p==="/api/auth/login" && method==="POST") {
@@ -111,6 +86,33 @@ async function api(request,env) {
   const user=await auth(request,env);
   if(p==="/api/auth/me" && method==="GET") return user ? json({authenticated:true,user:{email:user.email,fullName:user.full_name}}) : json({authenticated:false},401);
   if(!user) return json({error:"Oturum açmanız gerekiyor."},401);
+
+  if(p==="/api/diagnostics" && method==="GET") {
+    try {
+      const tables=await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all();
+      const schema={};
+      for(const name of ["users","sessions","articles","file_objects","file_chunks","folders"]) {
+        try { schema[name]=(await env.DB.prepare("PRAGMA table_info("+name+")").all()).results.map(c=>c.name); }
+        catch(e) { schema[name]=String(e.message||e); }
+      }
+      const counts={};
+      for(const name of ["users","sessions","articles","file_objects","file_chunks","folders","article_text_chunks","article_text_annotations"]) {
+        try { counts[name]=(await env.DB.prepare("SELECT COUNT(*) AS n FROM "+name).first()).n; }
+        catch(e) { counts[name]="ERROR: "+String(e.message||e); }
+      }
+      let articleListCheck;
+      try {
+        await env.DB.prepare("SELECT a.id,a.title,a.authors,a.journal,a.publication_year,a.doi,a.processing_status,a.page_count,a.created_at,a.original_file_id,fo.filename,fo.byte_size FROM articles a LEFT JOIN file_objects fo ON fo.id=a.original_file_id WHERE a.user_id=? ORDER BY a.created_at DESC LIMIT 1").bind("__schema_probe__").all();
+        articleListCheck={ok:true};
+      } catch(e) { articleListCheck={ok:false,error:String(e.message||e)}; }
+      let folderListCheck;
+      try { await env.DB.prepare("SELECT id,name,parent_id,created_at FROM folders WHERE user_id=? ORDER BY name COLLATE NOCASE LIMIT 1").bind("__schema_probe__").all(); folderListCheck={ok:true}; }
+      catch(e) { folderListCheck={ok:false,error:String(e.message||e)}; }
+      return json({ok:true,databaseConnected:true,tables:tables.results.map(t=>t.name),schema,counts,articleListCheck,folderListCheck});
+    } catch(e) { return json({ok:false,error:String(e.message||e)},500); }
+  }
+
+
 
   const bookReadingMatch=p.match(/^\/api\/books\/([^/]+)\/reading$/);
   if(bookReadingMatch){
@@ -332,8 +334,28 @@ async function api(request,env) {
     return json({ok:true});
   }
 
+  const articleFolderMatch=p.match(/^\\/api\\/articles\\/([^/]+)\\/folder$/);
+  if(articleFolderMatch&&(method==="PUT"||method==="DELETE")){
+    const articleId=decodeURIComponent(articleFolderMatch[1]);
+    const article=await env.DB.prepare("SELECT id FROM articles WHERE id=? AND user_id=?").bind(articleId,user.user_id).first();
+    if(!article)return json({error:"Makale bulunamadı."},404);
+    if(method==="DELETE"){
+      await env.DB.prepare("DELETE FROM article_folders WHERE article_id=? AND user_id=?").bind(articleId,user.user_id).run();
+      return json({ok:true,folderId:null});
+    }
+    const data=await bodyJSON(request),folderId=String(data?.folderId||"");
+    if(!folderId)return json({error:"Klasör seçimi gerekli."},400);
+    const folder=await env.DB.prepare("SELECT id FROM folders WHERE id=? AND user_id=?").bind(folderId,user.user_id).first();
+    if(!folder)return json({error:"Klasör bulunamadı."},404);
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM article_folders WHERE article_id=? AND user_id=?").bind(articleId,user.user_id),
+      env.DB.prepare("INSERT INTO article_folders(article_id,folder_id,user_id) VALUES(?,?,?)").bind(articleId,folderId,user.user_id)
+    ]);
+    return json({ok:true,folderId});
+  }
+
   if(p==="/api/articles" && method==="GET") {
-    const {results}=await env.DB.prepare("SELECT a.id,a.title,a.authors,a.journal,a.publication_year,a.doi,a.processing_status,a.page_count,a.created_at,a.original_file_id,fo.filename,fo.byte_size FROM articles a LEFT JOIN file_objects fo ON fo.id=a.original_file_id WHERE a.user_id=? ORDER BY a.created_at DESC").bind(user.user_id).all();
+    const {results}=await env.DB.prepare("SELECT a.id,a.title,a.authors,a.journal,a.publication_year,a.doi,a.processing_status,a.page_count,a.created_at,a.original_file_id,fo.filename,fo.byte_size,(SELECT af.folder_id FROM article_folders af WHERE af.article_id=a.id AND af.user_id=a.user_id ORDER BY af.created_at LIMIT 1) AS folder_id FROM articles a LEFT JOIN file_objects fo ON fo.id=a.original_file_id WHERE a.user_id=? ORDER BY a.created_at DESC").bind(user.user_id).all();
     return json({articles:results});
   }
 
