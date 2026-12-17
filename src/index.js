@@ -180,7 +180,7 @@ async function api(request,env) {
         COUNT(*) AS total_sessions,
         COALESCE(SUM(reading_minutes),0) AS total_minutes,
         COUNT(DISTINCT CASE WHEN substr(read_date,1,4)=? THEN read_date END) AS active_days
-        FROM reading_sessions WHERE user_id=?`).bind(String(year),user.user_id).first();
+        FROM reading_sessions WHERE user_id=? AND substr(read_date,1,4)=?`).bind(String(year),user.user_id,String(year)).first();
       const completed=await env.DB.prepare("SELECT COUNT(*) AS n FROM reading_plans WHERE user_id=? AND status='completed' AND substr(COALESCE(completed_at,updated_at),1,4)=?").bind(user.user_id,String(year)).first();
       let goal=await env.DB.prepare("SELECT target_books,target_pages,daily_pages,monthly_pages FROM reading_goals WHERE user_id=? AND year=?").bind(user.user_id,year).first();
       if(!goal) goal={target_books:12,target_pages:6000,daily_pages:20,monthly_pages:500};
