@@ -48,17 +48,23 @@ async function showEpub(blob){
  // Pass the binary data directly. epub.js cannot reliably XHR-load a blob: URL on Workers domains.
  epubBook=window.ePub(epubBytes);
  epubBook.on("openFailed",error=>message("EPUB dosyası açılamadı: "+(error?.message||String(error||"Dosya biçimi okunamadı.")),true));
- rendition=epubBook.renderTo("epubViewport",{width:"100%",height:"100%",spread:"none",flow:"paginated"});
+ // Wait until the package document and spine are parsed before creating the paginated view.
+ const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error("EPUB açılması zaman aşımına uğradı. Dosyanın içindekiler yapısı okunamadı.")),45000));
+ await Promise.race([epubBook.ready,timeout]);
+ if(!epubBook.spine?.length)throw new Error("EPUB dosyasında okunabilir bölüm bulunamadı.");
+ rendition=epubBook.renderTo("epubViewport",{width:"100%",height:"100%",spread:"none",flow:"paginated",manager:"default"});
  rendition.themes.default({"body":{"font-family":"Georgia,serif","color":"#243b46","line-height":"1.75","padding":"0 8px"},"p":{"text-align":"justify"}});
  rendition.on("displayError",error=>message("Kitap sayfası oluşturulamadı: "+(error?.message||String(error||"EPUB içeriği okunamadı.")),true));
- rendition.on("relocated",location=>{const pct=location?.start?.percentage;if(typeof pct==="number")$("readerProgress").textContent=Math.round(pct*100)+"%";});
- $("readerPrev").addEventListener("click",()=>rendition.prev());
- $("readerNext").addEventListener("click",()=>rendition.next());
+ rendition.on("relocated",location=>{const pct=location?.start?.percentage;if(typeof pct==="number"&&Number.isFinite(pct))$("readerProgress").textContent=Math.round(pct*100)+"%";});
+ const turn=async direction=>{try{if(!rendition)return;await rendition[direction]();}catch(error){message("Sayfa değiştirilemedi: "+(error?.message||String(error)),true);}};
+ $("readerPrev").addEventListener("click",()=>turn("prev"));
+ $("readerNext").addEventListener("click",()=>turn("next"));
  $("readerSmaller").addEventListener("click",()=>{fontSize=Math.max(75,fontSize-10);rendition.themes.fontSize(fontSize+"%");});
  $("readerLarger").addEventListener("click",()=>{fontSize=Math.min(180,fontSize+10);rendition.themes.fontSize(fontSize+"%");});
- document.addEventListener("keydown",event=>{if(event.altKey||event.ctrlKey||event.metaKey)return;if(event.key==="ArrowLeft")rendition.prev();if(event.key==="ArrowRight")rendition.next();});
- const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error("EPUB açılması zaman aşımına uğradı. Dosyanın EPUB yapısı bozuk veya okunamıyor olabilir.")),25000));
+ document.addEventListener("keydown",event=>{if(event.altKey||event.ctrlKey||event.metaKey)return;if(event.key==="ArrowLeft")turn("prev");if(event.key==="ArrowRight")turn("next");});
  await Promise.race([rendition.display(),timeout]);
+ // Generate locations after the first render so progress is meaningful without delaying the first page.
+ epubBook.locations.generate(1200).then(()=>{const current=rendition.currentLocation();const pct=current?.start?.percentage;if(typeof pct==="number")$("readerProgress").textContent=Math.round(pct*100)+"%";}).catch(()=>{});
 }
 (async()=>{
  try{
