@@ -35,6 +35,34 @@ function selectedSpeechVoice(){
  return availableSpeechVoices.find(voice=>voice.voiceURI===wanted&&isTurkishVoice(voice))||availableSpeechVoices.find(isTurkishVoice)||null;
 }
 function message(text,error=false){const el=$("readerNotice");el.textContent=text;el.classList.toggle("is-error",error);el.hidden=false;}
+const BOOK_MODE_KEY="akademik-reader-book-mode";
+function setBookMode(enabled){
+ const active=!!enabled;
+ $("readerWorkspace")?.classList.toggle("reader-book-mode",active);
+ const button=$("readerBookMode");
+ if(button){button.setAttribute("aria-pressed",String(active));button.textContent=active?"Normal görünüm":"Kitap modu";}
+ try{localStorage.setItem(BOOK_MODE_KEY,active?"1":"0");}catch{}
+}
+function runPageTurn(direction,changePage){
+ const workspace=$("readerWorkspace");
+ if(!workspace?.classList.contains("reader-book-mode"))return Promise.resolve().then(changePage);
+ const surface=currentFormat==="PDF"?$("pdfPageSurface"):$("epubViewport");
+ if(!surface)return Promise.resolve().then(changePage);
+ const out=direction==="next"?"reader-page-turn-next":"reader-page-turn-prev";
+ const incoming=direction==="next"?"reader-page-enter-next":"reader-page-enter-prev";
+ surface.classList.remove("reader-page-turn-next","reader-page-turn-prev","reader-page-enter-next","reader-page-enter-prev");
+ surface.classList.add(out);
+ return new Promise(resolve=>{
+  let changed=false;
+  const change=async()=>{if(changed)return;changed=true;try{await changePage();}finally{
+   surface.classList.remove(out);surface.classList.add(incoming);
+   window.setTimeout(()=>{surface.classList.remove(incoming);resolve();},280);
+  }};
+  window.setTimeout(change,170);
+  window.setTimeout(()=>{if(!changed)change();},500);
+ });
+}
+
 function formatSize(bytes){return (Number(bytes||0)/1024/1024).toFixed(2)+" MB";}
 function stopSpeech(){
  // Android TTS pause/resume can become stuck. Cancel the current utterance,
@@ -198,6 +226,7 @@ function paintPdfAnnotations(){
  const ranges=savedAnnotations.filter(a=>a.format==="PDF"&&Number(a.page_number)===pdfPage).map(a=>textRangeForQuote(layer,a.quote)).filter(Boolean);
  CSS.highlights.set("book-underline",new Highlight(...ranges));
 }
+$("readerBookMode")?.addEventListener("click",()=>setBookMode(!$("readerWorkspace").classList.contains("reader-book-mode")));
 async function loadReadingData(){
  const data=await readingRequest("GET");
  savedAnnotations=Array.isArray(data.annotations)?data.annotations:[];
@@ -230,13 +259,14 @@ async function underlineSelection(){
 }
 
 async function showPdf(blob,progress){
+ setBookMode(localStorage.getItem(BOOK_MODE_KEY)==="1");
  if(!window.pdfjsLib)throw new Error("PDF okuyucu bileşeni yüklenemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin.");
  window.pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
  const bytes=await blob.arrayBuffer();
  pdfDocument=await window.pdfjsLib.getDocument({data:bytes}).promise;
  $("readerWorkspace").hidden=false;$("pdfReader").hidden=false;$("readerNotice").hidden=true;
- $("pdfPrev").addEventListener("click",()=>{if(pdfPage>1){pdfPage--; $("pdfPageArea").scrollTop=0;renderPdfPage();}});
- $("pdfNext").addEventListener("click",()=>{if(pdfPage<pdfDocument.numPages){pdfPage++; $("pdfPageArea").scrollTop=0;renderPdfPage();}});
+ $("pdfPrev").addEventListener("click",()=>{if(pdfPage>1)runPageTurn("prev",async()=>{pdfPage--; $("pdfPageArea").scrollTop=0;await renderPdfPage();});});
+ $("pdfNext").addEventListener("click",()=>{if(pdfPage<pdfDocument.numPages)runPageTurn("next",async()=>{pdfPage++; $("pdfPageArea").scrollTop=0;await renderPdfPage();});});
  $("pdfZoomOut").addEventListener("click",()=>{pdfScale=Math.max(.6,pdfScale-.1);renderPdfPage();});
  $("pdfZoomIn").addEventListener("click",()=>{pdfScale=Math.min(2.5,pdfScale+.1);renderPdfPage();});
  pdfPage=Math.max(1,Math.min(Number(progress?.page_number)||1,pdfDocument.numPages));
@@ -264,6 +294,7 @@ async function renderPdfPage(){
  $("pdfPrev").disabled=pdfPage<=1;$("pdfNext").disabled=pdfPage>=pdfDocument.numPages;
 }
 async function showEpub(blob,progress){
+ setBookMode(localStorage.getItem(BOOK_MODE_KEY)==="1");
  if(typeof window.ePub!=="function")throw new Error("EPUB okuyucu bileşeni yüklenemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin.");
  // EPUB.js must measure a visible, non-zero viewport before it can paginate.
  $("readerWorkspace").hidden=false;
@@ -308,7 +339,7 @@ async function showEpub(blob,progress){
   button.disabled=true;
   try{
    const before=rendition.currentLocation?.()?.start?.cfi||"";
-   await rendition[direction]();
+   await runPageTurn(direction,async()=>{await rendition[direction]();});
    await new Promise(resolve=>setTimeout(resolve,650));
    const after=rendition.currentLocation?.()?.start?.cfi||"";
    // Some EPUB 2 books contain a cover-only first document. If the page-turn
