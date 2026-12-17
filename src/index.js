@@ -125,6 +125,137 @@ async function api(request,env) {
   if(p==="/api/auth/me" && method==="GET") return user ? json({authenticated:true,user:{email:user.email,fullName:user.full_name}}) : json({authenticated:false},401);
   if(!user) return json({error:"Oturum açmanız gerekiyor."},401);
 
+
+  async function ensureReadingJournalTables(){
+    await env.DB.prepare(`CREATE TABLE IF NOT EXISTS reading_plans (
+      id TEXT PRIMARY KEY,user_id TEXT NOT NULL,book_id TEXT NOT NULL,total_pages INTEGER,
+      status TEXT NOT NULL DEFAULT 'planned',priority TEXT NOT NULL DEFAULT 'normal',
+      planned_start TEXT,planned_end TEXT,target_pages_week INTEGER,
+      completed_at TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE(user_id,book_id)
+    )`).run();
+    await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_reading_plans_user ON reading_plans(user_id,status,created_at DESC)").run();
+    await env.DB.prepare(`CREATE TABLE IF NOT EXISTS reading_sessions (
+      id TEXT PRIMARY KEY,user_id TEXT NOT NULL,book_id TEXT NOT NULL,
+      start_page INTEGER NOT NULL,end_page INTEGER NOT NULL,pages_read INTEGER NOT NULL,
+      reading_minutes INTEGER NOT NULL DEFAULT 0,session_note TEXT,
+      read_date TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )`).run();
+    await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_reading_sessions_user_date ON reading_sessions(user_id,read_date DESC)").run();
+    await env.DB.prepare(`CREATE TABLE IF NOT EXISTS reading_notes (
+      id TEXT PRIMARY KEY,user_id TEXT NOT NULL,book_id TEXT NOT NULL,
+      kind TEXT NOT NULL CHECK(kind IN ('note','quote')),content TEXT NOT NULL,
+      page_number INTEGER,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )`).run();
+    await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_reading_notes_user_book ON reading_notes(user_id,book_id,created_at DESC)").run();
+    await env.DB.prepare(`CREATE TABLE IF NOT EXISTS reading_goals (
+      id TEXT PRIMARY KEY,user_id TEXT NOT NULL,year INTEGER NOT NULL,
+      target_books INTEGER NOT NULL DEFAULT 12,target_pages INTEGER NOT NULL DEFAULT 6000,
+      daily_pages INTEGER NOT NULL DEFAULT 20,monthly_pages INTEGER NOT NULL DEFAULT 500,
+      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(user_id,year)
+    )`).run();
+  }
+  if(p==="/api/reading" && ["GET","POST","PUT","DELETE"].includes(method)){
+    await ensureBooksTables();
+    await ensureReadingJournalTables();
+    if(method==="GET"){
+      const year=Math.max(2000,Math.min(2100,Number(url.searchParams.get("year"))||new Date().getUTCFullYear()));
+      const {results:books}=await env.DB.prepare(`SELECT b.id,b.title,b.author,b.mime_type,b.file_size,
+        rp.id AS plan_id,rp.total_pages,rp.status,rp.priority,rp.planned_start,rp.planned_end,rp.target_pages_week,rp.completed_at,
+        COALESCE((SELECT SUM(rs.pages_read) FROM reading_sessions rs WHERE rs.book_id=b.id AND rs.user_id=b.user_id),0) AS pages_read,
+        COALESCE((SELECT MAX(rs.end_page) FROM reading_sessions rs WHERE rs.book_id=b.id AND rs.user_id=b.user_id),0) AS furthest_page,
+        (SELECT COUNT(*) FROM reading_sessions rs WHERE rs.book_id=b.id AND rs.user_id=b.user_id) AS session_count
+        FROM books b LEFT JOIN reading_plans rp ON rp.book_id=b.id AND rp.user_id=b.user_id
+        WHERE b.user_id=? ORDER BY b.created_at DESC`).bind(user.user_id).all();
+      const {results:sessions}=await env.DB.prepare(`SELECT rs.id,rs.book_id,b.title,rs.start_page,rs.end_page,rs.pages_read,rs.reading_minutes,rs.session_note,rs.read_date
+        FROM reading_sessions rs JOIN books b ON b.id=rs.book_id AND b.user_id=rs.user_id
+        WHERE rs.user_id=? ORDER BY rs.read_date DESC,rs.created_at DESC LIMIT 100`).bind(user.user_id).all();
+      const {results:notes}=await env.DB.prepare(`SELECT n.id,n.book_id,b.title,n.kind,n.content,n.page_number,n.created_at
+        FROM reading_notes n JOIN books b ON b.id=n.book_id AND b.user_id=n.user_id
+        WHERE n.user_id=? ORDER BY n.created_at DESC LIMIT 100`).bind(user.user_id).all();
+      const stats=await env.DB.prepare(`SELECT
+        COALESCE(SUM(pages_read),0) AS total_pages,
+        COUNT(*) AS total_sessions,
+        COALESCE(SUM(reading_minutes),0) AS total_minutes,
+        COUNT(DISTINCT CASE WHEN substr(read_date,1,4)=? THEN read_date END) AS active_days
+        FROM reading_sessions WHERE user_id=? AND substr(read_date,1,4)=?`).bind(String(year),user.user_id,String(year)).first();
+      const completed=await env.DB.prepare("SELECT COUNT(*) AS n FROM reading_plans WHERE user_id=? AND status='completed' AND substr(COALESCE(completed_at,updated_at),1,4)=?").bind(user.user_id,String(year)).first();
+      let goal=await env.DB.prepare("SELECT target_books,target_pages,daily_pages,monthly_pages FROM reading_goals WHERE user_id=? AND year=?").bind(user.user_id,year).first();
+      if(!goal) goal={target_books:12,target_pages:6000,daily_pages:20,monthly_pages:500};
+      return json({year,books,sessions,notes,goal,stats:{...stats,completed_books:Number(completed?.n||0)}});
+    }
+    const data=await bodyJSON(request)||{};
+    if(method==="POST"){
+      const action=String(data.action||"");
+      if(action==="plan"){
+        const bookId=String(data.bookId||""),totalPages=data.totalPages===""||data.totalPages==null?null:Number(data.totalPages);
+        const book=await env.DB.prepare("SELECT id FROM books WHERE id=? AND user_id=?").bind(bookId,user.user_id).first();
+        if(!book)return json({error:"Kitap bulunamadı."},404);
+        if(totalPages!==null&&(!Number.isInteger(totalPages)||totalPages<1||totalPages>100000))return json({error:"Toplam sayfa sayısı geçersiz."},400);
+        const planId=id();
+        try{
+          await env.DB.prepare(`INSERT INTO reading_plans(id,user_id,book_id,total_pages,status,priority,planned_start,planned_end,target_pages_week)
+            VALUES(?,?,?,?,'planned',?,?,?,?)`).bind(planId,user.user_id,bookId,totalPages,
+              ["low","normal","high"].includes(data.priority)?data.priority:"normal",
+              data.plannedStart||null,data.plannedEnd||null,
+              data.targetPagesWeek?Math.max(1,Math.min(5000,Number(data.targetPagesWeek))):null).run();
+        }catch{return json({error:"Bu kitap zaten okuma planınızda."},409);}
+        return json({ok:true,id:planId},201);
+      }
+      if(action==="session"){
+        const bookId=String(data.bookId||""),start=Number(data.startPage),end=Number(data.endPage);
+        const date=String(data.readDate||new Date().toISOString().slice(0,10));
+        const plan=await env.DB.prepare("SELECT total_pages,status FROM reading_plans WHERE book_id=? AND user_id=?").bind(bookId,user.user_id).first();
+        if(!plan)return json({error:"Önce bu kitabı okuma planınıza ekleyin."},400);
+        if(!Number.isInteger(start)||!Number.isInteger(end)||start<1||end<start||(plan.total_pages&&end>plan.total_pages))return json({error:"Sayfa aralığı geçersiz. Kitabın toplam sayfa sayısını kontrol edin."},400);
+        if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))return json({error:"Okuma tarihi geçersiz."},400);
+        const minutes=Math.max(0,Math.min(1440,Number(data.readingMinutes)||0));
+        const sessionId=id(),pages=end-start+1;
+        await env.DB.batch([
+          env.DB.prepare("INSERT INTO reading_sessions(id,user_id,book_id,start_page,end_page,pages_read,reading_minutes,session_note,read_date) VALUES(?,?,?,?,?,?,?,?,?)").bind(sessionId,user.user_id,bookId,start,end,pages,minutes,String(data.sessionNote||"").trim().slice(0,2000)||null,date),
+          env.DB.prepare("UPDATE reading_plans SET status=CASE WHEN status='planned' THEN 'reading' ELSE status END,updated_at=CURRENT_TIMESTAMP WHERE book_id=? AND user_id=?").bind(bookId,user.user_id)
+        ]);
+        return json({ok:true,id:sessionId,pagesRead:pages},201);
+      }
+      if(action==="note"){
+        const bookId=String(data.bookId||""),kind=data.kind==="quote"?"quote":"note",content=String(data.content||"").trim().slice(0,12000),page=data.pageNumber===""||data.pageNumber==null?null:Number(data.pageNumber);
+        const book=await env.DB.prepare("SELECT id FROM books WHERE id=? AND user_id=?").bind(bookId,user.user_id).first();
+        if(!book)return json({error:"Kitap bulunamadı."},404);
+        if(!content)return json({error:"Not veya alıntı metni boş olamaz."},400);
+        if(page!==null&&(!Number.isInteger(page)||page<1))return json({error:"Sayfa numarası geçersiz."},400);
+        const noteId=id();
+        await env.DB.prepare("INSERT INTO reading_notes(id,user_id,book_id,kind,content,page_number) VALUES(?,?,?,?,?,?)").bind(noteId,user.user_id,bookId,kind,content,page).run();
+        return json({ok:true,id:noteId},201);
+      }
+      if(action==="goal"){
+        const year=Math.max(2000,Math.min(2100,Number(data.year)||new Date().getUTCFullYear()));
+        const values=[Math.max(1,Math.min(500,Number(data.targetBooks)||12)),Math.max(1,Math.min(1000000,Number(data.targetPages)||6000)),Math.max(1,Math.min(10000,Number(data.dailyPages)||20)),Math.max(1,Math.min(100000,Number(data.monthlyPages)||500))];
+        await env.DB.prepare(`INSERT INTO reading_goals(id,user_id,year,target_books,target_pages,daily_pages,monthly_pages)
+          VALUES(?,?,?,?,?,?,?) ON CONFLICT(user_id,year) DO UPDATE SET target_books=excluded.target_books,target_pages=excluded.target_pages,
+          daily_pages=excluded.daily_pages,monthly_pages=excluded.monthly_pages,updated_at=CURRENT_TIMESTAMP`).bind(id(),user.user_id,year,...values).run();
+        return json({ok:true});
+      }
+      return json({error:"Geçersiz işlem."},400);
+    }
+    if(method==="PUT"){
+      const planId=String(data.id||""),status=String(data.status||"");
+      if(!["planned","reading","paused","completed"].includes(status))return json({error:"Okuma durumu geçersiz."},400);
+      const plan=await env.DB.prepare("SELECT id FROM reading_plans WHERE id=? AND user_id=?").bind(planId,user.user_id).first();
+      if(!plan)return json({error:"Okuma planı bulunamadı."},404);
+      await env.DB.prepare("UPDATE reading_plans SET status=?,completed_at=CASE WHEN ?='completed' THEN CURRENT_TIMESTAMP ELSE NULL END,updated_at=CURRENT_TIMESTAMP WHERE id=? AND user_id=?").bind(status,status,planId,user.user_id).run();
+      return json({ok:true});
+    }
+    const kind=String(data.kind||""),recordId=String(data.id||"");
+    if(!recordId)return json({error:"Kayıt kimliği gerekli."},400);
+    if(kind==="session")await env.DB.prepare("DELETE FROM reading_sessions WHERE id=? AND user_id=?").bind(recordId,user.user_id).run();
+    else if(kind==="note")await env.DB.prepare("DELETE FROM reading_notes WHERE id=? AND user_id=?").bind(recordId,user.user_id).run();
+    else if(kind==="plan")await env.DB.prepare("DELETE FROM reading_plans WHERE id=? AND user_id=?").bind(recordId,user.user_id).run();
+    else return json({error:"Silinecek kayıt türü geçersiz."},400);
+    return json({ok:true});
+  }
+
   if(p==="/api/diagnostics" && method==="GET") {
     try {
       const tables=await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all();
@@ -348,6 +479,9 @@ async function api(request,env) {
     const bookId=decodeURIComponent(bookMatch[1]);
     const owned=await env.DB.prepare("SELECT id FROM books WHERE id=? AND user_id=?").bind(bookId,user.user_id).first();
     if(!owned)return json({error:"Kitap bulunamadı."},404);
+    await ensureReadingJournalTables();
+    const journalUse=await env.DB.prepare("SELECT (SELECT COUNT(*) FROM reading_plans WHERE book_id=? AND user_id=?)+(SELECT COUNT(*) FROM reading_sessions WHERE book_id=? AND user_id=?)+(SELECT COUNT(*) FROM reading_notes WHERE book_id=? AND user_id=?) AS n").bind(bookId,user.user_id,bookId,user.user_id,bookId,user.user_id).first();
+    if(Number(journalUse?.n||0)>0)return json({error:"Bu kitapta okuma planı, günlük kayıt veya notlar bulunuyor. Önce Kitap Okuma Günlüğü bölümünden bu kayıtları yönetin; verilerinizin kaybolmaması için kitap silinmedi."},409);
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS book_reading_progress (book_id TEXT NOT NULL,user_id TEXT NOT NULL,format TEXT NOT NULL,page_number INTEGER,position TEXT,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(book_id,user_id))").run();
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS book_annotations (id TEXT PRIMARY KEY,book_id TEXT NOT NULL,user_id TEXT NOT NULL,format TEXT NOT NULL,page_number INTEGER,anchor TEXT NOT NULL,quote TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
     await env.DB.batch([
