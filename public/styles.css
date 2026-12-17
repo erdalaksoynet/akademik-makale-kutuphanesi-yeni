@@ -482,3 +482,29 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 .library-delete:hover{background:#fbf4f4}
 .library-record-no-pdf{opacity:.78}
 @media(max-width:680px){.library-record{grid-template-columns:minmax(0,1fr) auto;gap:0}.library-record-main{display:block;padding:16px 14px}.library-record-main h3{font-size:1rem}.library-open-label{display:inline-block;margin-top:9px;white-space:normal}.library-delete{margin:10px 9px 10px 0;padding:8px 10px}.original-bottom-nav #fitWidth{font-size:.7rem;padding:4px 6px}}
+
+/* Kesmeler: çoklu seçim ve toplu dışa aktarma */
+.clip-export-bar{position:sticky;top:10px;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:16px 0 22px;padding:14px 16px;background:rgba(255,255,255,.97);border:1px solid #cbdcde;border-radius:14px;box-shadow:0 6px 22px rgba(25,51,66,.10);backdrop-filter:blur(8px)}
+.clip-export-bar[hidden]{display:none}
+.clip-export-info{display:flex;flex-direction:column;gap:3px}
+.clip-export-info strong{font-size:.98rem;color:var(--ink)}
+.clip-export-info span{font-size:.82rem;color:var(--muted)}
+.clip-export-actions{display:flex;gap:8px;flex-wrap:wrap}
+.clip-export-actions .button{min-height:40px;padding:8px 13px}
+.clip-select{display:flex;align-items:center;gap:9px;margin:0 0 12px;padding:9px 11px;border:1px solid #d8e2e4;border-radius:10px;background:#f8fbfb;color:var(--ink);font-weight:700;font-size:.88rem}
+.clip-select input,.clip-select-all input{width:18px;height:18px;accent-color:#17636a;flex:none}
+.clip-list-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}
+.clip-select-all{display:flex;align-items:center;gap:8px;font-size:.86rem;color:var(--muted);cursor:pointer}
+.clip-card.is-selected{border-color:#17636a;box-shadow:0 0 0 2px rgba(23,99,106,.10)}
+.clip-export-progress{font-size:.88rem;color:var(--muted);margin-top:6px}
+.clip-report-root{position:fixed;left:-100000px;top:0;width:794px;background:#fff;color:#172f3b;z-index:-1}
+.clip-report-page{box-sizing:border-box;width:794px;min-height:1000px;padding:48px 56px;background:#fff;page-break-after:always;break-after:page;font-family:Arial,sans-serif;color:#172f3b}
+.clip-report-page:last-child{page-break-after:auto;break-after:auto}
+.clip-report-page h1{font-size:23px;line-height:1.3;margin:0 0 8px;color:#173b46}
+.clip-report-meta{font-size:12px;color:#60737b;margin:0 0 22px}
+.clip-report-page h2{font-size:16px;color:#17636a;margin:22px 0 8px;padding-bottom:5px;border-bottom:1px solid #d9e2e4}
+.clip-report-page p{font-size:12px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.clip-report-crop{display:block;max-width:100%;max-height:360px;object-fit:contain;margin:8px auto 14px;border:1px solid #d6dfe2}
+.clip-report-missing{font-size:11px;color:#8a5a38;background:#fff8ed;padding:10px;border:1px solid #ead9bf}
+.clip-export-bar button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:650px){.clip-export-bar{top:6px;padding:12px}.clip-export-actions{width:100%}.clip-export-actions .button{flex:1;min-width:110px;font-size:.82rem}.clip-list-tools{align-items:flex-start}}
