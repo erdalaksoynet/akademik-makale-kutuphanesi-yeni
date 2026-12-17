@@ -1232,3 +1232,29 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
  82%{transform:perspective(1800px) rotate3d(1,-1,0,-150deg) scale(.97);filter:brightness(.72)}
  100%{transform:perspective(1800px) rotate3d(1,-1,0,-178deg) scale(.94);filter:brightness(.58);opacity:0}
 }
+
+/* Page curl direction requested: diagonal sweep from bottom-left toward top-right */
+.reader-book-mode .epub-viewport.reader-page-turn-next::after,
+.reader-book-mode .pdf-page-surface.reader-page-turn-next::after{
+ transform-origin:0% 100%!important;
+ animation:pageCurlBottomLeftToTopRight 1.25s cubic-bezier(.38,.06,.18,1) both!important;
+}
+.reader-book-mode .epub-viewport.reader-page-turn-prev::after,
+.reader-book-mode .pdf-page-surface.reader-page-turn-prev::after{
+ transform-origin:100% 0%!important;
+ animation:pageCurlTopRightToBottomLeft 1.25s cubic-bezier(.38,.06,.18,1) both!important;
+}
+@keyframes pageCurlBottomLeftToTopRight{
+ 0%{transform:perspective(1800px) rotate3d(1,1,0,0deg) translate3d(0,0,0) scale(1);clip-path:polygon(0 0,100% 0,100% 100%,0 100%);filter:brightness(1);opacity:1}
+ 28%{transform:perspective(1800px) rotate3d(1,1,0,32deg) translate3d(2%,-1%,0) scale(.995);clip-path:polygon(0 0,100% 0,100% 100%,0 100%);filter:brightness(.94)}
+ 58%{transform:perspective(1800px) rotate3d(1,1,0,88deg) translate3d(5%,-3%,0) scale(.98);clip-path:polygon(0 0,100% 0,100% 100%,0 100%);filter:brightness(.82)}
+ 82%{transform:perspective(1800px) rotate3d(1,1,0,142deg) translate3d(8%,-5%,0) scale(.96);filter:brightness(.7)}
+ 100%{transform:perspective(1800px) rotate3d(1,1,0,178deg) translate3d(10%,-7%,0) scale(.94);filter:brightness(.58);opacity:0}
+}
+@keyframes pageCurlTopRightToBottomLeft{
+ 0%{transform:perspective(1800px) rotate3d(1,1,0,0deg) translate3d(0,0,0) scale(1);clip-path:polygon(0 0,100% 0,100% 100%,0 100%);filter:brightness(1);opacity:1}
+ 28%{transform:perspective(1800px) rotate3d(1,1,0,-32deg) translate3d(-2%,1%,0) scale(.995);filter:brightness(.94)}
+ 58%{transform:perspective(1800px) rotate3d(1,1,0,-88deg) translate3d(-5%,3%,0) scale(.98);filter:brightness(.82)}
+ 82%{transform:perspective(1800px) rotate3d(1,1,0,-142deg) translate3d(-8%,5%,0) scale(.96);filter:brightness(.7)}
+ 100%{transform:perspective(1800px) rotate3d(1,1,0,-178deg) translate3d(-10%,7%,0) scale(.94);filter:brightness(.58);opacity:0}
+}
