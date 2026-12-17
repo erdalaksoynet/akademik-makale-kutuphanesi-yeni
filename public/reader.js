@@ -51,141 +51,22 @@ function runPageTurn(direction,changePage){
  const surface=currentFormat==="PDF"?$("pdfPageSurface"):$("epubViewport");
  if(!surface)return Promise.resolve().then(changePage);
  const out=direction==="next"?"reader-page-turn-next":"reader-page-turn-prev";
- const incoming=direction==="next"?"reader-page-enter-next":"reader-page-enter-prev";
  surface.classList.remove("reader-page-turn-next","reader-page-turn-prev","reader-page-enter-next","reader-page-enter-prev");
+ void surface.offsetWidth;
  surface.classList.add(out);
  return new Promise(resolve=>{
   let changed=false;
-  const change=async()=>{if(changed)return;changed=true;try{await changePage();}finally{
-   surface.classList.remove(out);surface.classList.add(incoming);
-   window.setTimeout(()=>{surface.classList.remove(incoming);resolve();},280);
-  }};
-  window.setTimeout(change,170);
-  window.setTimeout(()=>{if(!changed)change();},500);
+  const change=async()=>{
+   if(changed)return;changed=true;
+   try{await changePage();}
+   finally{
+    window.setTimeout(()=>{surface.classList.remove(out);resolve();},300);
+   }
+  };
+  window.setTimeout(change,290);
+  window.setTimeout(()=>{if(!changed)change();},900);
  });
 }
-
-function formatSize(bytes){return (Number(bytes||0)/1024/1024).toFixed(2)+" MB";}
-function stopSpeech(){
- // Android TTS pause/resume can become stuck. Cancel the current utterance,
- // retain its last word boundary, and recreate it when the user resumes.
- if(!speechChunks.length||(!speechActive&&!speechUtterance))return;
- speechPaused=true;speechActive=false;
- // speechCharOffset is the last word boundary reported by the voice engine.
- // If this Android voice omits boundary events, the short 240-char chunk
- // ensures resume starts near the interruption rather than at the page start.
- speechRun++;
- speechUtterance=null;
- if("speechSynthesis" in window)window.speechSynthesis.cancel();
- if($("readerSpeak"))$("readerSpeak").disabled=false;
- if($("readerStopSpeak"))$("readerStopSpeak").disabled=true;
- if($("readerSpeechStatus"))$("readerSpeechStatus").textContent="Okuma duraklatıldı. Kaldığı yerden devam edebilirsiniz.";
-}
-function resetSpeech(){
- speechRun++;speechChunks=[];speechIndex=0;speechCharOffset=0;speechPaused=false;speechActive=false;
- if("speechSynthesis" in window)window.speechSynthesis.cancel();
- speechUtterance=null;
- if($("readerSpeak"))$("readerSpeak").disabled=false;
- if($("readerStopSpeak"))$("readerStopSpeak").disabled=true;
-}
-function resumeSpeech(){
- if(!speechChunks.length)return;
- speechPaused=false;speechActive=true;
- const run=++speechRun;
- $("readerSpeak").disabled=true;$("readerStopSpeak").disabled=false;
- $("readerSpeechStatus").textContent="Okuma kaldığı yerden sürdürülüyor…";
- speakNext(run);
-}
-function replaceSpeechWithCurrentPage(keepPaused){
- const text=currentEpubText();
- speechRun++;
- if("speechSynthesis" in window)window.speechSynthesis.cancel();
- speechUtterance=null;
- speechChunks=splitSpeechText(text);speechIndex=0;speechCharOffset=0;
- speechPaused=!!keepPaused;speechActive=!keepPaused;
- if(!speechChunks.length){
-  $("readerSpeak").disabled=false;$("readerStopSpeak").disabled=true;
-  $("readerSpeechStatus").textContent="Bu sayfada okunabilir metin bulunamadı.";return;
- }
- if(keepPaused){
-  $("readerSpeak").disabled=false;$("readerStopSpeak").disabled=true;
-  $("readerSpeechStatus").textContent="Sayfa değişti. Devam etmek için Sesli oku düğmesine basın.";
- }else{
-  const run=speechRun;
-  $("readerSpeak").disabled=true;$("readerStopSpeak").disabled=false;
-  speakNext(run);
- }
-}
-function currentEpubText(){
- const contents=rendition?.getContents?.()||[];
- return contents.map(item=>item?.document?.body?.innerText||item?.document?.body?.textContent||"").join("\n").replace(/\s+/g," ").trim();
-}
-function splitSpeechText(text,maxLength=240){
- const sentences=String(text||"").match(/[^.!?。！？]+[.!?。！？]?/g)||[String(text||"")];
- const chunks=[];let current="";
- for(const sentence of sentences){
-  const part=sentence.trim();if(!part)continue;
-  if(current&&current.length+part.length+1>maxLength){chunks.push(current);current="";}
-  if(part.length>maxLength){
-   for(let i=0;i<part.length;i+=maxLength){if(current)chunks.push(current);current=part.slice(i,i+maxLength);}
-  }else current+=(current?" ":"")+part;
- }
- if(current)chunks.push(current);
- return chunks;
-}
-async function speakNext(run){
- if(run!==speechRun||speechPaused||!speechActive)return;
- if(speechIndex>=speechChunks.length){
-  speechUtterance=null;
-  const advance=window.__readerNextForSpeech;
-  if(typeof advance==="function"){
-   $("readerSpeechStatus").textContent="Sonraki sayfaya geçiliyor…";
-   const nextText=await advance();
-   if(run!==speechRun||speechPaused||!speechActive)return;
-   if(nextText){
-    speechChunks=splitSpeechText(nextText);speechIndex=0;speechCharOffset=0;
-    if(speechChunks.length){speakNext(run);return;}
-   }
-  }
-  speechActive=false;
-  $("readerSpeak").disabled=false;$("readerStopSpeak").disabled=true;
-  $("readerSpeechStatus").textContent="Sesli okuma tamamlandı.";return;
- }
- const part=speechChunks[speechIndex];
- const resumeOffset=Math.min(speechCharOffset,part.length);
- const utterance=new SpeechSynthesisUtterance(part.slice(resumeOffset));
- speechUtterance=utterance;utterance.lang="tr-TR";utterance.rate=1;
- const voice=selectedSpeechVoice();
- if(voice){utterance.voice=voice;utterance.lang=voice.lang||"tr-TR";}
- utterance.onboundary=event=>{
-  if(run!==speechRun||!Number.isFinite(event.charIndex))return;
-  // Android voices may report only word boundaries. Save the absolute
-  // character position inside the current chunk, not the whole utterance.
-  const boundaryLength=Number(event.charLength)||1;
-  const reported=resumeOffset+Math.max(0,event.charIndex)+boundaryLength;
-  speechCharOffset=Math.max(speechCharOffset,Math.min(part.length,reported));
- };
- utterance.onstart=()=>{
-  if(run!==speechRun)return;
-  $("readerSpeak").disabled=true;$("readerStopSpeak").disabled=false;
-  $("readerSpeechStatus").textContent="Sesli okunuyor…";
- };
- utterance.onend=()=>{
-  if(run!==speechRun)return;
-  speechUtterance=null;speechIndex++;speechCharOffset=0;speakNext(run);
- };
- utterance.onerror=event=>{
-  if(run!==speechRun||event.error==="canceled"||event.error==="interrupted")return;
-  speechUtterance=null;speechActive=false;
-  $("readerSpeak").disabled=false;$("readerStopSpeak").disabled=true;
-  const reasons={"not-allowed":"Tarayıcı sesli okumaya izin vermedi. Düğmeye yeniden dokunun.","voice-unavailable":"Cihazda kullanılabilir Türkçe ses bulunamadı.","language-unavailable":"Türkçe ses paketi cihazda bulunamadı.","text-too-long":"Metin parçası cihazın okuma sınırını aştı.","network":"Cihazın ses hizmetine erişilemiyor."};
-  $("readerSpeechStatus").textContent="Sesli okuma hatası: "+(reasons[event.error]||event.error||"bilinmeyen hata");
- };
- window.speechSynthesis.speak(utterance);
-}
-function cleanup(){clearTimeout(progressTimer);saveReadingPosition();resetSpeech();try{if(rendition)rendition.destroy();}catch{}try{if(epubBook)epubBook.destroy();}catch{}}
-window.addEventListener("pagehide",()=>{saveReadingPosition();cleanup();});
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")saveReadingPosition();});
 async function api(url){const response=await fetch(url,{credentials:"same-origin",cache:"no-store"});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||("İstek başarısız: "+response.status));return data;}
 async function readingRequest(method="GET",body){
  const response=await fetch("/api/books/"+encodeURIComponent(bookId)+"/reading",{method,credentials:"same-origin",cache:"no-store",headers:body?{"Content-Type":"application/json"}:{},body:body?JSON.stringify(body):undefined});
