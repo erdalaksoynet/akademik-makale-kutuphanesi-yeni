@@ -105,12 +105,12 @@ async function api(request,env) {
     try {
       const tables=await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all();
       const schema={};
-      for(const name of ["users","sessions","articles","file_objects","file_chunks","folders"]) {
+      for(const name of ["users","sessions","articles","file_objects","file_chunks","folders","article_folders","books","book_file_chunks","book_reading_progress","book_annotations","article_clips","article_text_chunks","article_text_annotations","article_page_annotations","auth_login_attempts"]) {
         try { schema[name]=(await env.DB.prepare("PRAGMA table_info("+name+")").all()).results.map(c=>c.name); }
         catch(e) { schema[name]=String(e.message||e); }
       }
       const counts={};
-      for(const name of ["users","sessions","articles","file_objects","file_chunks","folders","article_text_chunks","article_text_annotations"]) {
+      for(const name of ["users","sessions","articles","file_objects","file_chunks","folders","article_folders","books","book_file_chunks","book_reading_progress","book_annotations","article_clips","article_text_chunks","article_text_annotations","article_page_annotations","auth_login_attempts"]) {
         try { counts[name]=(await env.DB.prepare("SELECT COUNT(*) AS n FROM "+name).first()).n; }
         catch(e) { counts[name]="ERROR: "+String(e.message||e); }
       }
