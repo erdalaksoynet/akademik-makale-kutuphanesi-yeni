@@ -35,6 +35,7 @@ function selectedSpeechVoice(){
  return availableSpeechVoices.find(voice=>voice.voiceURI===wanted&&isTurkishVoice(voice))||availableSpeechVoices.find(isTurkishVoice)||null;
 }
 function message(text,error=false){const el=$("readerNotice");el.textContent=text;el.classList.toggle("is-error",error);el.hidden=false;}
+function formatSize(bytes){const value=Number(bytes||0);return (value/1024/1024).toFixed(2)+" MB";}
 const BOOK_MODE_KEY="akademik-reader-book-mode";
 function setBookMode(enabled){
  const active=!!enabled;
