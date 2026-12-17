@@ -41,6 +41,9 @@ function stopSpeech(){
  // retain its last word boundary, and recreate it when the user resumes.
  if(!speechChunks.length||(!speechActive&&!speechUtterance))return;
  speechPaused=true;speechActive=false;
+ // speechCharOffset is the last word boundary reported by the voice engine.
+ // If this Android voice omits boundary events, the short 240-char chunk
+ // ensures resume starts near the interruption rather than at the page start.
  speechRun++;
  speechUtterance=null;
  if("speechSynthesis" in window)window.speechSynthesis.cancel();
@@ -87,7 +90,7 @@ function currentEpubText(){
  const contents=rendition?.getContents?.()||[];
  return contents.map(item=>item?.document?.body?.innerText||item?.document?.body?.textContent||"").join("\n").replace(/\s+/g," ").trim();
 }
-function splitSpeechText(text,maxLength=1800){
+function splitSpeechText(text,maxLength=240){
  const sentences=String(text||"").match(/[^.!?。！？]+[.!?。！？]?/g)||[String(text||"")];
  const chunks=[];let current="";
  for(const sentence of sentences){
@@ -126,8 +129,11 @@ async function speakNext(run){
  if(voice){utterance.voice=voice;utterance.lang=voice.lang||"tr-TR";}
  utterance.onboundary=event=>{
   if(run!==speechRun||!Number.isFinite(event.charIndex))return;
+  // Android voices may report only word boundaries. Save the absolute
+  // character position inside the current chunk, not the whole utterance.
   const boundaryLength=Number(event.charLength)||1;
-  speechCharOffset=Math.min(part.length,resumeOffset+event.charIndex+boundaryLength);
+  const reported=resumeOffset+Math.max(0,event.charIndex)+boundaryLength;
+  speechCharOffset=Math.max(speechCharOffset,Math.min(part.length,reported));
  };
  utterance.onstart=()=>{
   if(run!==speechRun)return;
