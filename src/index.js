@@ -103,6 +103,12 @@ async function api(request,env) {
     if(Number(results?.[0]?.meta?.changes||0)!==1) return json({error:"İlk yönetici hesabı zaten oluşturulmuş. Yeni kullanıcılar yönetici davetiyle kaydolabilir."},403);
     return new Response(JSON.stringify({ok:true,user:{email,role:"admin"}}),{headers:{...JSON_HEADERS,"Set-Cookie":setCookie(token)}});
   }
+  if(p==="/api/auth/invite" && method==="GET"){
+    const token=String(url.searchParams.get("token")||"");
+    if(!token)return json({error:"Davet bağlantısı geçersiz."},400);
+    const invite=await env.DB.prepare("SELECT email,expires_at FROM user_invites WHERE token_hash=? AND used_at IS NULL AND revoked_at IS NULL AND expires_at>CURRENT_TIMESTAMP").bind(await digest(token)).first();
+    return invite?json({valid:true,email:invite.email,expiresAt:invite.expires_at}):json({valid:false,error:"Davet bağlantısının süresi dolmuş, iptal edilmiş veya daha önce kullanılmış."},410);
+  }
   if(p==="/api/auth/accept-invite" && method==="POST"){
     const data=await bodyJSON(request)||{},inviteToken=String(data.token||"").trim();
     const email=String(data.email||"").trim().toLowerCase(),password=String(data.password||""),fullName=String(data.fullName||"").trim().slice(0,160);
