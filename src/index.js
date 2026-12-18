@@ -558,9 +558,9 @@ async function api(request,env) {
   }
 
   if(p==="/api/dashboard" && method==="GET"){
+    // GET is read-only: do not run broad ownership backfills or schema migrations on every page load.
     await ensureBooksTables();
     await ensureReadingJournalTables();
-    await ensureOwnershipSchema(env);
     await env.DB.prepare(`CREATE TABLE IF NOT EXISTS book_reading_progress (
       book_id TEXT NOT NULL,user_id TEXT NOT NULL,format TEXT NOT NULL,
       page_number INTEGER,position TEXT,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -664,7 +664,7 @@ async function api(request,env) {
   }
 
   if(p==="/api/folders" && method==="GET") {
-    await ensureOwnershipSchema(env);
+    // Folder listing must stay read-only; ownership schema is prepared by write/migration paths.
     const {results}=await env.DB.prepare("SELECT id,name,parent_id,created_at FROM folders WHERE user_id=? ORDER BY name COLLATE NOCASE").bind(user.user_id).all();
     return json({folders:results});
   }
