@@ -104,15 +104,18 @@ button,input,select{font:inherit}.topbar{height:68px;background:#fff;border-bott
 /* Kesmeler: seçili akademik parçayı çevirme ve saklama penceresi */
 .library-nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .study-toolbar .highlight-clip{width:100%;padding:7px 3px;border:0;border-radius:8px;background:#e8edf5;color:#30445d;font-size:11px;line-height:1.25;font-weight:750;cursor:pointer}
-.clip-dialog{width:min(640px,calc(100% - 24px));max-height:88vh;border:0;border-radius:16px;padding:0;background:transparent}
-.clip-dialog::backdrop{background:rgba(18,32,40,.58)}
-.clip-dialog-card{padding:22px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 16px 50px rgba(20,40,50,.2);max-height:88vh;overflow:auto}
+.clip-dialog{position:fixed;inset:auto;left:50%;top:9vh;transform:translateX(-50%);width:min(760px,calc(100vw - 32px));height:min(82vh,860px);min-width:min(360px,calc(100vw - 20px));min-height:320px;max-width:calc(100vw - 20px);max-height:calc(100vh - 20px);border:0;border-radius:16px;padding:0;background:#fff;overflow:hidden;resize:both;box-shadow:0 16px 50px rgba(20,40,50,.2)}
+.clip-dialog::backdrop{background:transparent}
+.clip-dialog-card{display:flex;flex-direction:column;gap:0;box-sizing:border-box;width:100%;height:100%;min-height:0;padding:22px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 16px 50px rgba(20,40,50,.2);overflow:auto}
+.clip-dialog-drag-handle{cursor:grab;touch-action:none;user-select:none}
+.clip-dialog-drag-handle:active{cursor:grabbing}
+.clip-dialog-drag-handle button{touch-action:manipulation;cursor:pointer}
 .clip-dialog-card h2{margin:0}.clip-article-title{font-weight:750;color:var(--ink);margin:12px 0 18px}
 .clip-dialog-card label{display:block;margin:14px 0 7px;font-weight:750;color:var(--ink)}
 .clip-source,.clip-translation{padding:13px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;color:#263f4b}
 .clip-translation{background:#f5f8f8;text-align:justify}
 .clip-status{color:#8b4a36;min-height:1.3em}.clip-dialog-card .dialog-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:16px}
-@media(max-width:560px){.clip-dialog-card{padding:16px}.library-nav .button{font-size:.82rem;padding:8px 10px}}
+@media(max-width:560px){.clip-dialog{width:calc(100vw - 20px);height:84vh;min-width:calc(100vw - 20px);min-height:280px;left:10px;top:8vh;transform:none}.clip-dialog-card{padding:16px}.library-nav .button{font-size:.82rem;padding:8px 10px}}
 
 /* Kesmeler arşivi */
 .clips-page .toolbar{margin:22px 0}.clip-list{display:grid;gap:16px}.clip-card{padding:20px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 14px rgba(25,50,60,.04)}.clip-card h2{margin:0 0 5px;font-size:1.15rem;color:var(--ink)}.clip-meta{margin:3px 0;color:var(--muted);font-size:.88rem;overflow-wrap:anywhere}.clip-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}.clip-pair section{min-width:0;padding:13px;background:#f7f9f9;border:1px solid var(--line);border-radius:10px}.clip-pair h3,.clip-full h3{margin:0 0 7px;font-size:.95rem;color:var(--ink)}.clip-pair p,.clip-full p{margin:0;color:#314a55;line-height:1.65;overflow-wrap:anywhere;white-space:pre-wrap}.clip-actions{display:flex;gap:9px;align-items:center;justify-content:flex-end}.clip-full{border-top:1px solid var(--line);margin-top:15px;padding-top:15px}.clip-full h3:not(:first-child){margin-top:18px}.clip-full p{text-align:justify}.clip-card .remove-button{padding:8px 12px}@media(max-width:640px){.clip-card{padding:15px}.clip-pair{grid-template-columns:1fr}.clip-actions{justify-content:flex-start}.clip-actions button{flex:1}}
