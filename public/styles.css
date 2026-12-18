@@ -2054,3 +2054,28 @@ body:not(.reader-body) .page-heading .lead{
 .library-page #libraryRecords .library-record-main p {
   text-align: left !important;
 }
+
+
+/* Kesin hizalama: başlık alanını satırın sol iç kenarından başlat. */
+.library-page #libraryRecords .library-record.library-record-row .library-record-main {
+  display: block !important;
+  text-align: left !important;
+  justify-content: flex-start !important;
+  align-items: flex-start !important;
+}
+.library-page #libraryRecords .library-record.library-record-row .library-record-copy {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  text-align: left !important;
+}
+.library-page #libraryRecords .library-record.library-record-row .library-record-copy h3,
+.library-page #libraryRecords .library-record.library-record-row .library-record-copy p {
+  width: 100% !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  text-align: left !important;
+}
