@@ -1820,3 +1820,102 @@ body:not(.reader-body) .page-heading .lead{
  .library-page #libraryRecords .library-record.library-record-row{padding:10px!important}
  .library-page #libraryRecords .library-folder-assignment select{width:105px!important;max-width:105px!important}
 }
+
+
+/* Kesmeler: kompakt arşiv listesi; geniş kartlar yerine sıkı satırlar. */
+.clips-page .page-heading{margin:0 0 10px!important;padding:0!important}
+.clips-page .page-heading .eyebrow{margin:0 0 3px!important;font-size:9px!important;letter-spacing:.1em}
+.clips-page .page-heading h1{margin:0!important;font-size:clamp(20px,4vw,25px)!important;line-height:1.2!important}
+.clips-page .page-heading .lead{margin:4px 0 0!important;font-size:12px!important;line-height:1.4!important}
+.clips-page #clipNotice{margin:8px 0!important;padding:8px 10px!important;font-size:11px!important}
+.clips-page .clip-export-rail{
+ position:static!important;transform:none!important;z-index:auto!important;
+ display:flex;flex-direction:row;align-items:center;justify-content:flex-end;
+ gap:6px;margin:8px 0 10px!important;padding:5px 7px!important;
+ width:max-content;max-width:100%;border:1px solid #d9e3e5;border-radius:9px;
+ background:#fff;box-shadow:none;backdrop-filter:none
+}
+.clips-page .clip-export-count{min-width:23px;height:23px;font-size:10px}
+.clips-page .clip-rail-button{width:34px!important;height:34px!important;border-radius:8px!important}
+.clips-page .clip-rail-button svg{width:17px!important;height:17px!important}
+.clips-page .toolbar{margin:9px 0 10px!important}
+.clips-page .section-title{margin:10px 0 8px!important}
+.clips-page .section-title h2{font-size:15px!important;margin:0}
+.clips-page .section-title span{font-size:11px!important}
+.clips-page .clip-list{display:block!important;gap:0!important;border:1px solid #dce5e6;border-radius:11px;overflow:hidden;background:#fff}
+.clips-page .clip-list-tools{
+ display:flex;align-items:center;justify-content:space-between;gap:10px;
+ margin:0!important;padding:8px 10px!important;background:#f7faf9;
+ border-bottom:1px solid #e7eeee
+}
+.clips-page .clip-select-all{display:flex;align-items:center;gap:7px;margin:0!important;font-size:10px!important;color:#52676e}
+.clips-page .clip-select-all input,.clips-page .clip-row-check input{width:16px;height:16px;accent-color:#176b68}
+.clips-page .clip-meta{font-size:10px!important;line-height:1.35!important;margin:2px 0!important;color:#75858a}
+.clips-page .clip-row{
+ display:block!important;margin:0!important;padding:10px 11px!important;
+ border:0!important;border-bottom:1px solid #e8eeee!important;border-radius:0!important;
+ background:#fff!important;box-shadow:none!important;min-width:0
+}
+.clips-page .clip-row:last-child{border-bottom:0!important}
+.clips-page .clip-row.is-selected{background:#f4f9f7!important;box-shadow:inset 3px 0 #176b68!important}
+.clips-page .clip-row-heading{
+ display:grid;grid-template-columns:18px minmax(0,1fr) auto;
+ align-items:start;gap:8px;min-width:0
+}
+.clips-page .clip-row-check{display:flex;align-items:flex-start;justify-content:center;padding-top:2px;margin:0;cursor:pointer}
+.clips-page .clip-row-title{min-width:0}
+.clips-page .clip-row-title h2{
+ margin:0 0 3px!important;color:#203b46;font-size:12px!important;
+ font-weight:720;line-height:1.35!important;overflow-wrap:anywhere;
+ display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden
+}
+.clips-page .clip-row-actions{display:flex;align-items:center;gap:5px;flex:none}
+.clips-page .clip-icon-button{
+ display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;
+ min-width:34px;padding:0;border:1px solid #cbdcda;border-radius:8px;
+ background:#fff;color:#176b68;cursor:pointer
+}
+.clips-page .clip-icon-button svg{width:16px;height:16px}
+.clips-page .clip-icon-button:hover{background:#f0f7f5}
+.clips-page .clip-icon-button.clip-delete-icon{color:#985959;border-color:#e2cece}
+.clips-page .clip-icon-button.clip-delete-icon:hover{background:#fbf2f2}
+.clips-page .clip-row-preview{
+ display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:7px 0 0 26px;min-width:0
+}
+.clips-page .clip-row-preview section{min-width:0;padding:6px 8px;background:#f7f9f9;border:1px solid #edf1f1;border-radius:7px}
+.clips-page .clip-row-preview h3{margin:0 0 3px!important;font-size:9px!important;line-height:1.25;color:#52706f}
+.clips-page .clip-row-preview p{
+ display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
+ margin:0!important;color:#435961;font-size:10px!important;line-height:1.4!important;
+ overflow-wrap:anywhere;white-space:normal
+}
+.clips-page .clip-row-detail{margin:10px 0 0 26px;padding:10px;background:#f8faf9;border:1px solid #e4ebea;border-radius:9px}
+.clips-page .clip-row-detail h3{margin:10px 0 5px!important;font-size:11px!important;color:#245e5b}
+.clips-page .clip-row-detail h3:first-child{margin-top:0!important}
+.clips-page .clip-row-detail>p{margin:0 0 8px!important;font-size:11px!important;line-height:1.6!important;color:#344d56;white-space:pre-wrap;overflow-wrap:anywhere}
+.clips-page .clip-row-detail .clip-crop-card{margin:8px 0 12px;padding:8px;background:#f1f5f5;border-radius:8px}
+.clips-page .clip-row-detail .clip-crop-card h3{margin:0 0 6px!important}
+.clips-page .clip-row-detail .clip-crop-card img{max-height:300px}
+.clips-page .clip-row-detail .clip-crop-card p,.clips-page .clip-row-detail .clip-crop-status{font-size:10px!important}
+.clips-page .empty-state{padding:22px 12px!important}
+.clips-page .empty-state h3{font-size:14px!important;margin:0 0 5px}
+.clips-page .empty-state p{font-size:11px!important;margin:0;line-height:1.5}
+@media(max-width:600px){
+ .clips-page .page-heading h1{font-size:21px!important}
+ .clips-page .page-heading .lead{font-size:11px!important}
+ .clips-page .clip-row{padding:9px!important}
+ .clips-page .clip-row-heading{grid-template-columns:17px minmax(0,1fr) auto;gap:6px}
+ .clips-page .clip-row-title h2{-webkit-line-clamp:2;font-size:11.5px!important}
+ .clips-page .clip-row-actions{gap:4px}
+ .clips-page .clip-icon-button{width:32px;height:32px;min-width:32px}
+ .clips-page .clip-icon-button svg{width:15px;height:15px}
+ .clips-page .clip-row-preview{margin:6px 0 0 23px;gap:5px}
+ .clips-page .clip-row-preview section{padding:5px 6px}
+ .clips-page .clip-row-preview h3{font-size:8.5px!important}
+ .clips-page .clip-row-preview p{font-size:9px!important;-webkit-line-clamp:2}
+ .clips-page .clip-row-detail{margin-left:23px;padding:8px}
+ .clips-page .clip-export-rail{margin:6px 0 8px!important}
+}
+@media(max-width:360px){
+ .clips-page .clip-row-preview{grid-template-columns:1fr}
+}
