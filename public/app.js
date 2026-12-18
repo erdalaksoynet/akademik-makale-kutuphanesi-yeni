@@ -1,5 +1,5 @@
 const $=s=>document.querySelector(s);
-const state={articles:[],folders:[],user:null,dashboard:null};
+const state={articles:[],folders:[],user:null,dashboard:null,openFolderId:null};
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function api(path,options={}){const r=await fetch(path,{credentials:"same-origin",cache:"no-store",...options,headers:{...(options.body instanceof ArrayBuffer?{}:{"Content-Type":"application/json"}),...(options.headers||{})}});const data=options.body instanceof ArrayBuffer?null:await r.json().catch(()=>({}));if(!r.ok){const error=new Error(data?.error||("İstek başarısız: "+r.status));error.status=r.status;throw error;}return data;}
 function notice(msg,error=false){const el=$("#notice");if(el){el.textContent=msg;el.hidden=!error;el.style.borderLeftColor=error?"#a33":"#9b7a34";}}
@@ -36,7 +36,12 @@ function render(){
   $("#activeArticleCount").textContent=stats.activeArticles??0;
   renderDashboardLists();
   const folderList=$("#folderList");
-  if(folderList) folderList.innerHTML=state.folders.length?state.folders.map(f=>`<article class="dashboard-record"><div class="dashboard-record-copy"><strong>${esc(f.name)}</strong><span>Çalışma klasörü</span></div><button class="dashboard-row-action" data-folder-delete="${esc(f.id)}" type="button">Sil</button></article>`).join(""):'<p class="dashboard-empty">Henüz klasör oluşturulmadı.</p>';
+  if(folderList) folderList.innerHTML=state.folders.length?state.folders.map(f=>{
+    const folderArticles=state.articles.filter(a=>a.folder_id===f.id);
+    const isOpen=state.openFolderId===f.id;
+    const content=isOpen?(folderArticles.length?folderArticles.map(a=>'<a class="dashboard-record dashboard-record-link folder-article-link" href="/original.html?id='+encodeURIComponent(a.id)+'"><span class="dashboard-record-copy"><strong>'+esc(a.title||"Başlıksız makale")+'</strong><span>'+esc(a.authors||"")+(a.publication_year?' · '+esc(a.publication_year):'')+'</span></span><span class="dashboard-record-action">Makaleyi aç</span></a>').join(""):'<p class="dashboard-empty">Bu klasörde henüz makale yok.</p>'):"";
+    return '<article class="dashboard-folder-card"><div class="dashboard-record"><button class="dashboard-folder-open" data-folder-open="'+esc(f.id)+'" type="button" aria-expanded="'+String(isOpen)+'"><span class="dashboard-record-copy"><strong>'+esc(f.name)+'</strong><span>'+folderArticles.length+' makale · '+(isOpen?'Klasörü kapat':'İçeriği görüntüle')+'</span></span></button><button class="dashboard-row-action" data-folder-delete="'+esc(f.id)+'" type="button">Sil</button></div>'+(isOpen?'<div class="dashboard-folder-articles">'+content+'</div>':'')+'</article>';
+  }).join(""):'<p class="dashboard-empty">Henüz klasör oluşturulmadı.</p>';
 }
 function numberFormat(value){return new Intl.NumberFormat("tr-TR",{maximumFractionDigits:1}).format(Number(value||0));}
 function renderDashboardLists(){
@@ -89,6 +94,15 @@ $("#articleUploadForm").addEventListener("submit",async e=>{
 function openFolder(){const d=$("#folderDialog");d.showModal();$("#folderName").focus();}
 $("#newFolder").addEventListener("click",openFolder);$("#newFolderTop").addEventListener("click",openFolder);
 $("#folderForm").addEventListener("submit",async e=>{if(e.submitter?.value!=="save")return;e.preventDefault();try{await api("/api/folders",{method:"POST",body:JSON.stringify({name:$("#folderName").value.trim()})});$("#folderName").value="";$("#folderDialog").close();await load();notice("Klasör oluşturuldu.");}catch(err){notice(err.message,true);}});
-$("#folderList").addEventListener("click",async e=>{const id=e.target.dataset.folderDelete;if(!id)return;if(!confirm("Klasör silinsin mi?"))return;try{await api("/api/folders?id="+encodeURIComponent(id),{method:"DELETE"});await load();}catch(err){notice(err.message,true);}});
+$("#folderList").addEventListener("click",async e=>{
+ const openButton=e.target.closest("[data-folder-open]");
+ if(openButton){const id=openButton.dataset.folderOpen;state.openFolderId=state.openFolderId===id?null:id;render();return;}
+ const deleteButton=e.target.closest("[data-folder-delete]");
+ if(!deleteButton)return;
+ const id=deleteButton.dataset.folderDelete;
+ if(!confirm("Klasör silinsin mi?"))return;
+ try{await api("/api/folders?id="+encodeURIComponent(id),{method:"DELETE"});if(state.openFolderId===id)state.openFolderId=null;await load();}
+ catch(err){notice(err.message,true);}
+});
 document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".nav-item").forEach(x=>x.classList.toggle("active",x===b));const v=b.dataset.view;$("#folderView").hidden=v!=="folders";$("#processingView").hidden=v!=="processing";$("#pageTitle").textContent=v==="folders"?"Çalışma klasörleri":"İşlem kuyruğu";}));
 (async()=>{try{await start();}catch(e){document.body.classList.remove("auth-pending");if(e.status===401){const status=await api("/api/auth/status").catch(()=>({hasUser:true}));showAuth(status.hasUser!==false);if(!status.hasUser)$("#authMessage").textContent="Henüz kullanıcı hesabı oluşturulmamış.";}else{showAuth(true);$("#authMessage").textContent="Oturum kontrol edilemedi: "+e.message+" Sayfayı yenileyip tekrar deneyin.";}}})();
