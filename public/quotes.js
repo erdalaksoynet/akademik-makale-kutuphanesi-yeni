@@ -40,7 +40,7 @@ function render(){
  }).join("");
  updateSelection();
 }
-function selectedQuotes(){return visibleQuotes.filter(q=>selected.has(q.id));}
+function selectedQuotes(){return quotes.filter(q=>selected.has(q.id));}
 function buildExportRoot(items){
  const root=document.createElement("div");root.className="quote-export-document";
  root.innerHTML='<header><p>AKADEMİK MAKALE KÜTÜPHANESİ · KİŞİSEL OKUMA ARŞİVİ</p><h1>Kitap Alıntılarım</h1><span>Dışa aktarma tarihi: '+esc(dateLabel(new Date().toISOString()))+'</span></header>'+items.map((q,i)=>{
