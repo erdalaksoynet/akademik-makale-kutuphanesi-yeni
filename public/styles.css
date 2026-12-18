@@ -1294,3 +1294,7 @@ button .context-button-icon {
 @media(max-width:480px){.reader-note-dialog form{padding:13px}.reader-note-dialog h2{font-size:16px}}
 /* Keep EPUB reading pages single-column regardless of embedded book styles. */
 #epubViewport iframe{max-width:100%}
+
+/* EPUB mobile reading: use one continuous text column, never a two-page spread. */
+#epubViewport{overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;}
+#epubViewport iframe{display:block!important;width:100%!important;max-width:100%!important;border:0!important;}
