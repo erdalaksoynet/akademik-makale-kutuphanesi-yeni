@@ -172,9 +172,9 @@ async function api(request,env) {
       const {results:sessions}=await env.DB.prepare(`SELECT rs.id,rs.book_id,b.title,rs.start_page,rs.end_page,rs.pages_read,rs.reading_minutes,rs.session_note,rs.read_date
         FROM reading_sessions rs JOIN books b ON b.id=rs.book_id AND b.user_id=rs.user_id
         WHERE rs.user_id=? ORDER BY rs.read_date DESC,rs.created_at DESC LIMIT 100`).bind(user.user_id).all();
-      const {results:notes}=await env.DB.prepare(`SELECT n.id,n.book_id,b.title,n.kind,n.content,n.page_number,n.created_at
+      const {results:notes}=await env.DB.prepare(`SELECT n.id,n.book_id,b.title,b.author,n.kind,n.content,n.page_number,n.created_at
         FROM reading_notes n JOIN books b ON b.id=n.book_id AND b.user_id=n.user_id
-        WHERE n.user_id=? ORDER BY n.created_at DESC LIMIT 100`).bind(user.user_id).all();
+        WHERE n.user_id=? ORDER BY n.created_at DESC LIMIT 1000`).bind(user.user_id).all();
       const stats=await env.DB.prepare(`SELECT
         COALESCE(SUM(pages_read),0) AS total_pages,
         COUNT(*) AS total_sessions,
