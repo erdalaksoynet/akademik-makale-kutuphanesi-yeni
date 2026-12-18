@@ -24,8 +24,24 @@ function clearCookie() { return "aml_session=; Path=/; HttpOnly; Secure; SameSit
 async function auth(request,env) {
   const token=cookieToken(request); if(!token) return null;
   const tokenHash=await digest(token);
-  const row=await env.DB.prepare("SELECT s.user_id,u.email,u.full_name FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>CURRENT_TIMESTAMP").bind(tokenHash).first();
+  const row=await env.DB.prepare("SELECT s.user_id,u.email,u.full_name,u.role,u.is_active FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>CURRENT_TIMESTAMP AND u.is_active=1").bind(tokenHash).first();
   return row||null;
+}
+async function ensureAuthSchema(env){
+  await ensureColumn(env,"users","full_name","TEXT");
+  await ensureColumn(env,"users","role","TEXT NOT NULL DEFAULT 'user'");
+  await ensureColumn(env,"users","is_active","INTEGER NOT NULL DEFAULT 1");
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS user_invites(
+    id TEXT PRIMARY KEY,email TEXT NOT NULL COLLATE NOCASE,token_hash TEXT NOT NULL UNIQUE,
+    invited_by TEXT NOT NULL,expires_at TEXT NOT NULL,used_at TEXT,revoked_at TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  )`).run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_user_invites_email ON user_invites(email,created_at DESC)").run();
+  const admin=await env.DB.prepare("SELECT id FROM users WHERE role='admin' LIMIT 1").first();
+  if(!admin){
+    const first=await env.DB.prepare("SELECT id FROM users ORDER BY created_at,rowid LIMIT 1").first();
+    if(first) await env.DB.prepare("UPDATE users SET role='admin' WHERE id=?").bind(first.id).run();
+  }
 }
 function sameOrigin(request) {
   const origin=request.headers.get("Origin");
@@ -41,7 +57,7 @@ async function ensureColumn(env,table,column,definition){
 async function ensureOwnershipSchema(env){
   const userCount=Number((await env.DB.prepare("SELECT COUNT(*) AS n FROM users").first())?.n||0);
   const owner=(await env.DB.prepare("SELECT id FROM users ORDER BY rowid LIMIT 1").first())?.id||null;
-  for(const table of ["articles","folders","file_objects"]){
+  for(const table of ["articles","folders","file_objects","books","reading_plans","reading_sessions","reading_notes","reading_goals","article_clips","book_reading_progress","book_annotations","article_reading_progress","article_text_annotations","article_page_annotations","article_text_chunks","article_notes","processing_jobs"]){
     const exists=await env.DB.prepare("SELECT 1 AS ok FROM sqlite_master WHERE type='table' AND name=?").bind(table).first();
     if(!exists) continue;
     await ensureColumn(env,table,"user_id","TEXT");
@@ -72,6 +88,7 @@ async function api(request,env) {
     }
   }
 
+  await ensureAuthSchema(env);
   if(p==="/api/auth/register" && method==="POST") {
     const data=await bodyJSON(request);
     const email=String(data?.email||"").trim().toLowerCase(),password=String(data?.password||"");
@@ -80,11 +97,33 @@ async function api(request,env) {
     const userId=id(),sessionId=id(),token=b64(crypto.getRandomValues(new Uint8Array(32))),expires=new Date(Date.now()+7*86400000).toISOString();
     const hash=await passwordHash(password),tokenHash=await digest(token),fullName=String(data.fullName||"").trim().slice(0,160)||null;
     const results=await env.DB.batch([
-      env.DB.prepare("INSERT INTO users(id,email,password_hash,full_name) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM users)").bind(userId,email,hash,fullName),
+      env.DB.prepare("INSERT INTO users(id,email,password_hash,full_name,role,is_active) SELECT ?,?,?,?,'admin',1 WHERE NOT EXISTS (SELECT 1 FROM users)").bind(userId,email,hash,fullName),
       env.DB.prepare("INSERT INTO sessions(id,user_id,token_hash,expires_at) SELECT ?,?,?,? WHERE EXISTS (SELECT 1 FROM users WHERE id=?)").bind(sessionId,userId,tokenHash,expires,userId)
     ]);
-    if(Number(results?.[0]?.meta?.changes||0)!==1) return json({error:"İlk kullanıcı hesabı daha önce oluşturulmuş. Giriş yapın."},403);
-    return new Response(JSON.stringify({ok:true,user:{email}}),{headers:{...JSON_HEADERS,"Set-Cookie":setCookie(token)}});
+    if(Number(results?.[0]?.meta?.changes||0)!==1) return json({error:"İlk yönetici hesabı zaten oluşturulmuş. Yeni kullanıcılar yönetici davetiyle kaydolabilir."},403);
+    return new Response(JSON.stringify({ok:true,user:{email,role:"admin"}}),{headers:{...JSON_HEADERS,"Set-Cookie":setCookie(token)}});
+  }
+  if(p==="/api/auth/accept-invite" && method==="POST"){
+    const data=await bodyJSON(request)||{},inviteToken=String(data.token||"").trim();
+    const email=String(data.email||"").trim().toLowerCase(),password=String(data.password||""),fullName=String(data.fullName||"").trim().slice(0,160);
+    if(!inviteToken)return json({error:"Davet bağlantısı geçersiz."},400);
+    if(password.length<10||password.length>256)return json({error:"Parola en az 10, en fazla 256 karakter olmalı."},400);
+    if(!fullName)return json({error:"Ad soyad alanı zorunludur."},400);
+    const tokenHash=await digest(inviteToken);
+    const invite=await env.DB.prepare("SELECT id,email FROM user_invites WHERE token_hash=? AND used_at IS NULL AND revoked_at IS NULL AND expires_at>CURRENT_TIMESTAMP").bind(tokenHash).first();
+    if(!invite)return json({error:"Davet bağlantısının süresi dolmuş, iptal edilmiş veya daha önce kullanılmış."},410);
+    if(email!==String(invite.email).toLowerCase())return json({error:"E-posta adresi davet edilen adresle aynı olmalıdır."},403);
+    const existing=await env.DB.prepare("SELECT id FROM users WHERE email=?").bind(email).first();
+    if(existing)return json({error:"Bu e-posta adresiyle zaten bir hesap var."},409);
+    const userId=id(),sessionId=id(),sessionToken=b64(crypto.getRandomValues(new Uint8Array(32))),expires=new Date(Date.now()+7*86400000).toISOString();
+    const hash=await passwordHash(password),sessionHash=await digest(sessionToken);
+    const results=await env.DB.batch([
+      env.DB.prepare("INSERT INTO users(id,email,password_hash,full_name,role,is_active) SELECT ?,?,?,?,'user',1 WHERE EXISTS(SELECT 1 FROM user_invites WHERE id=? AND token_hash=? AND used_at IS NULL AND revoked_at IS NULL AND expires_at>CURRENT_TIMESTAMP) AND NOT EXISTS(SELECT 1 FROM users WHERE email=?)").bind(userId,email,hash,fullName,invite.id,tokenHash,email),
+      env.DB.prepare("UPDATE user_invites SET used_at=CURRENT_TIMESTAMP WHERE id=? AND token_hash=? AND used_at IS NULL AND revoked_at IS NULL AND expires_at>CURRENT_TIMESTAMP AND EXISTS(SELECT 1 FROM users WHERE id=?)").bind(invite.id,tokenHash,userId),
+      env.DB.prepare("INSERT INTO sessions(id,user_id,token_hash,expires_at) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM users WHERE id=?)").bind(sessionId,userId,sessionHash,expires,userId)
+    ]);
+    if(Number(results?.[0]?.meta?.changes||0)!==1||Number(results?.[1]?.meta?.changes||0)!==1)return json({error:"Davet kullanılamadı. Bağlantıyı yenileyip tekrar deneyin."},409);
+    return new Response(JSON.stringify({ok:true,user:{email,fullName,role:"user"}}),{headers:{...JSON_HEADERS,"Set-Cookie":setCookie(sessionToken)}});
   }
 
   if(p==="/api/auth/login" && method==="POST") {
@@ -95,8 +134,8 @@ async function api(request,env) {
     const ip=request.headers.get("CF-Connecting-IP")||"unknown",attemptKey=await digest(ip+"|"+email),now=Math.floor(Date.now()/1000);
     const attempt=await env.DB.prepare("SELECT attempt_count,window_started_at,locked_until FROM auth_login_attempts WHERE attempt_key=?").bind(attemptKey).first();
     if(Number(attempt?.locked_until||0)>now)return json({error:"Çok sayıda başarısız giriş denemesi yapıldı. 15 dakika sonra tekrar deneyin."},429);
-    const user=await env.DB.prepare("SELECT id,email,password_hash FROM users WHERE email=?").bind(email).first();
-    if(!user || !(await verifyPassword(data.password,user.password_hash))){
+    const user=await env.DB.prepare("SELECT id,email,password_hash,is_active,role FROM users WHERE email=?").bind(email).first();
+    if(!user || Number(user.is_active)!==1 || !(await verifyPassword(data.password,user.password_hash))){
       await env.DB.prepare(`INSERT INTO auth_login_attempts(attempt_key,attempt_count,window_started_at,locked_until) VALUES(?,1,?,NULL)
         ON CONFLICT(attempt_key) DO UPDATE SET
         attempt_count=CASE WHEN auth_login_attempts.window_started_at<=? THEN 1 ELSE auth_login_attempts.attempt_count+1 END,
@@ -118,12 +157,56 @@ async function api(request,env) {
 
   if(p==="/api/auth/status" && method==="GET") {
     const count=await env.DB.prepare("SELECT COUNT(*) AS n FROM users").first();
-    return json({hasUser:Number(count?.n||0)>0});
+    return json({hasUser:Number(count?.n||0)>0,allowInitialRegistration:Number(count?.n||0)===0});
   }
 
   const user=await auth(request,env);
-  if(p==="/api/auth/me" && method==="GET") return user ? json({authenticated:true,user:{email:user.email,fullName:user.full_name}}) : json({authenticated:false},401);
+  if(p==="/api/auth/me" && method==="GET") return user ? json({authenticated:true,user:{email:user.email,fullName:user.full_name,role:user.role}}) : json({authenticated:false},401);
   if(!user) return json({error:"Oturum açmanız gerekiyor."},401);
+  if(p.startsWith("/api/admin/")){
+    if(user.role!=="admin")return json({error:"Bu işlem için yönetici yetkisi gerekiyor."},403);
+    if(p==="/api/admin/users"&&method==="GET"){
+      const {results}=await env.DB.prepare("SELECT id,email,full_name,role,is_active,created_at FROM users ORDER BY created_at ASC").all();
+      return json({users:results});
+    }
+    if(p==="/api/admin/invites"&&method==="GET"){
+      const {results}=await env.DB.prepare("SELECT id,email,expires_at,used_at,revoked_at,created_at FROM user_invites ORDER BY created_at DESC LIMIT 100").all();
+      return json({invites:results});
+    }
+    if(p==="/api/admin/invites"&&method==="POST"){
+      const data=await bodyJSON(request)||{},email=String(data.email||"").trim().toLowerCase();
+      if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return json({error:"Geçerli bir e-posta adresi girin."},400);
+      if(await env.DB.prepare("SELECT id FROM users WHERE email=?").bind(email).first())return json({error:"Bu e-posta adresi zaten kayıtlı."},409);
+      const token=b64(crypto.getRandomValues(new Uint8Array(32))),tokenHash=await digest(token),inviteId=id(),expires=new Date(Date.now()+72*3600000).toISOString();
+      await env.DB.prepare("UPDATE user_invites SET revoked_at=CURRENT_TIMESTAMP WHERE email=? AND used_at IS NULL AND revoked_at IS NULL").bind(email).run();
+      await env.DB.prepare("INSERT INTO user_invites(id,email,token_hash,invited_by,expires_at) VALUES(?,?,?,?,?)").bind(inviteId,email,tokenHash,user.user_id,expires).run();
+      return json({ok:true,invite:{id:inviteId,email,expiresAt:expires,url:new URL("/register.html?token="+encodeURIComponent(token),url.origin).toString()}},201);
+    }
+    const revokeMatch=p.match(/^\\/api\\/admin\\/invites\\/([^/]+)$/);
+    if(revokeMatch&&method==="DELETE"){
+      const inviteId=decodeURIComponent(revokeMatch[1]);
+      const result=await env.DB.prepare("UPDATE user_invites SET revoked_at=CURRENT_TIMESTAMP WHERE id=? AND used_at IS NULL AND revoked_at IS NULL").bind(inviteId).run();
+      if(!Number(result.meta?.changes||0))return json({error:"Bekleyen davet bulunamadı."},404);
+      return json({ok:true});
+    }
+    const statusMatch=p.match(/^\\/api\\/admin\\/users\\/([^/]+)\\/status$/);
+    if(statusMatch&&method==="PATCH"){
+      const targetId=decodeURIComponent(statusMatch[1]),data=await bodyJSON(request)||{},active=data.active===true;
+      if(targetId===user.user_id&&!active)return json({error:"Kendi yönetici hesabınızı buradan pasife alamazsınız."},400);
+      const target=await env.DB.prepare("SELECT id,role,is_active FROM users WHERE id=?").bind(targetId).first();
+      if(!target)return json({error:"Kullanıcı bulunamadı."},404);
+      if(target.role==="admin"&&!active){
+        const admins=await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE role='admin' AND is_active=1").first();
+        if(Number(admins?.n||0)<=1)return json({error:"Son aktif yönetici hesabı pasife alınamaz."},400);
+      }
+      await env.DB.batch([
+        env.DB.prepare("UPDATE users SET is_active=? WHERE id=?").bind(active?1:0,targetId),
+        ...(active?[]:[env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(targetId)])
+      ]);
+      return json({ok:true,active});
+    }
+    return json({error:"Yönetim API yolu bulunamadı."},404);
+  }
 
 
   async function ensureReadingJournalTables(){
