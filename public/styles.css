@@ -1583,3 +1583,28 @@ body:not(.reader-body) .page-heading .lead{
  .books-page .book-list-actions{padding-top:1px;gap:5px}
  .books-page .book-list-actions .books-action-button,.books-page .book-list-actions .books-delete-button{font-size:9px}
 }
+
+
+/* Kitap listesi işlem kontrolleri: belirgin çerçeve, rahat dokunma alanı. */
+.books-page .book-list-actions{gap:8px}
+.books-page .book-list-actions .books-action-button,
+.books-page .book-list-actions .books-delete-button{
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;
+ min-width:74px;min-height:38px;padding:7px 11px;
+ border:1px solid #bfd0d0;border-radius:9px;background:#fff;
+ font-size:12px;font-weight:700;line-height:1;text-decoration:none;
+}
+.books-page .book-list-actions .books-action-button{color:#176b68;border-color:#a9c9c4}
+.books-page .book-list-actions .books-action-button:hover{background:#eef6f4;border-color:#79aaa2}
+.books-page .book-list-actions .books-delete-button{
+ min-width:40px;width:40px;padding:7px;color:#965858;
+ border-color:#dfc8c6;background:#fff
+}
+.books-page .book-list-actions .books-delete-button:hover{background:#fbf1f0;border-color:#cda9a6}
+.books-page .book-list-actions svg{display:block;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:600px){
+ .books-page .book-list-actions{gap:6px}
+ .books-page .book-list-actions .books-action-button{min-width:66px;min-height:38px;padding:7px 9px;font-size:11px}
+ .books-page .book-list-actions .books-delete-button{width:38px;min-width:38px;min-height:38px;padding:7px}
+ .books-page .book-list-actions svg{width:17px;height:17px}
+}
