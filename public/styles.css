@@ -1701,3 +1701,79 @@ body:not(.reader-body) .page-heading .lead{
  .library-page .library-metadata-grid .library-field-wide{grid-column:auto}
  .library-page .library-upload-actions{justify-content:flex-end}
 }
+
+
+/* Makalelerim: kart görünümü yerine sıkı satır listesi ve çerçeveli ikon eylemleri. */
+.library-page #libraryRecords{
+ display:block!important;border:1px solid #dce5e6;border-radius:12px;
+ overflow:hidden;background:#fff
+}
+.library-page #libraryRecords .library-record.library-record-row{
+ display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;
+ align-items:center!important;gap:12px!important;margin:0!important;padding:10px 12px!important;
+ border:0!important;border-bottom:1px solid #e8eeee!important;border-radius:0!important;
+ background:#fff!important;box-shadow:none!important;min-width:0
+}
+.library-page #libraryRecords .library-record.library-record-row:last-child{border-bottom:0!important}
+.library-page #libraryRecords .library-record-main{
+ display:flex!important;align-items:center!important;justify-content:flex-start!important;
+ gap:9px!important;min-width:0;padding:0!important;margin:0!important;
+ background:transparent!important;text-decoration:none!important;color:inherit!important
+}
+.library-page #libraryRecords .library-record-copy{min-width:0;flex:1}
+.library-page #libraryRecords .library-record-main h3{
+ margin:0 0 3px!important;font-size:13px!important;line-height:1.35!important;
+ font-weight:700!important;display:block!important;overflow-wrap:anywhere
+}
+.library-page #libraryRecords .library-record-main p{
+ margin:2px 0!important;font-size:11px!important;line-height:1.35!important;
+ color:#687b82!important;overflow-wrap:anywhere
+}
+.library-page #libraryRecords .library-record-main .library-record-meta{font-size:10px!important;color:#879398!important}
+.library-page #libraryRecords .library-file-type{
+ flex:none;align-self:flex-start;padding:3px 6px;border-radius:6px;
+ background:#edf5f3;color:#246f68;font-size:9px;font-weight:750;letter-spacing:.02em
+}
+.library-page #libraryRecords .library-row-actions{
+ display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0
+}
+.library-page #libraryRecords .library-folder-assignment{display:block;margin:0;min-width:0}
+.library-page #libraryRecords .library-folder-assignment select{
+ width:112px;max-width:112px;min-height:32px;padding:5px 22px 5px 7px;
+ border:1px solid #d4dfe0;border-radius:7px;background:#f8faf9;color:#52676e;
+ font:inherit;font-size:10px;outline:none
+}
+.library-page #libraryRecords .library-icon-actions{display:flex;align-items:center;gap:6px}
+.library-page #libraryRecords .library-icon-button{
+ width:36px;height:36px;min-width:36px;display:inline-flex;align-items:center;justify-content:center;
+ padding:0;border:1px solid #cbdcda;border-radius:8px;background:#fff;color:#176b68;
+ text-decoration:none;cursor:pointer;box-sizing:border-box
+}
+.library-page #libraryRecords .library-icon-button svg{
+ width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;
+ stroke-linecap:round;stroke-linejoin:round
+}
+.library-page #libraryRecords .library-icon-button:hover{background:#f0f7f5;border-color:#83b2aa}
+.library-page #libraryRecords .library-icon-button.library-delete{
+ margin:0!important;padding:0!important;border-color:#e2cece!important;
+ background:#fff!important;color:#985959!important
+}
+.library-page #libraryRecords .library-icon-button.library-delete:hover{background:#fbf2f2!important;border-color:#cdaaaa!important}
+.library-page #libraryRecords .library-file-missing{color:#9aa5a8;font-size:13px;padding:0 8px}
+@media(max-width:600px){
+ .library-page #libraryRecords .library-record.library-record-row{
+  grid-template-columns:minmax(0,1fr) auto!important;gap:6px!important;padding:10px 8px!important
+ }
+ .library-page #libraryRecords .library-row-actions{gap:5px}
+ .library-page #libraryRecords .library-folder-assignment select{width:92px;max-width:92px;font-size:9px;padding-left:5px}
+ .library-page #libraryRecords .library-icon-actions{gap:4px}
+ .library-page #libraryRecords .library-icon-button{width:34px;height:34px;min-width:34px;border-radius:7px}
+ .library-page #libraryRecords .library-icon-button svg{width:16px;height:16px}
+ .library-page #libraryRecords .library-record-main h3{font-size:12px!important}
+ .library-page #libraryRecords .library-record-main p{font-size:10px!important}
+ .library-page #libraryRecords .library-file-type{font-size:8px;padding:3px 5px}
+}
+@media(max-width:390px){
+ .library-page #libraryRecords .library-record.library-record-row{grid-template-columns:minmax(0,1fr) auto!important}
+ .library-page #libraryRecords .library-folder-assignment select{width:78px;max-width:78px}
+}
