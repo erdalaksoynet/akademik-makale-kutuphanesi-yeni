@@ -1272,3 +1272,25 @@ button .context-button-icon {
  stroke-linecap:round;
  stroke-linejoin:round;
 }
+
+/* Reader: in-context notes and quotations */
+.reader-note-dialog{width:min(520px,calc(100vw - 28px));max-height:min(86vh,760px);padding:0;border:1px solid #d5e0df;border-radius:14px;background:#fff;color:#263b43;box-shadow:0 18px 55px rgba(18,42,48,.24)}
+.reader-note-dialog::backdrop{background:rgba(16,32,36,.48);backdrop-filter:blur(2px)}
+.reader-note-dialog form{padding:16px;display:grid;gap:11px}
+.reader-note-dialog-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.reader-note-kicker{margin:0 0 3px;color:#176b68;font-size:10px;letter-spacing:.12em;font-weight:800}
+.reader-note-dialog h2{margin:0;font-size:18px;line-height:1.25}
+.reader-note-close{width:30px;height:30px;border:1px solid #d9e2e0;border-radius:8px;background:#f4f7f6;color:#43575b;font-size:20px;line-height:1;cursor:pointer}
+.reader-note-book{margin:0;color:#66777a;font-size:12px}
+.reader-note-meta{display:grid;grid-template-columns:1fr 110px;gap:9px}
+.reader-note-meta label,.reader-note-field{display:grid;gap:5px;color:#40545a;font-size:12px;font-weight:700}
+.reader-note-dialog input,.reader-note-dialog select,.reader-note-dialog textarea{box-sizing:border-box;width:100%;border:1px solid #c5d4d1;border-radius:8px;background:#f0f5f4;color:#263b43;padding:9px 10px;font:inherit;font-size:13px;min-height:36px}
+.reader-note-dialog textarea{resize:vertical;line-height:1.45}
+.reader-note-dialog textarea[readonly],.reader-note-dialog input[readonly]{background:#eaf1ef;color:#52676a}
+.reader-note-actions{display:flex;justify-content:flex-end;gap:7px;padding-top:3px}
+.reader-note-actions button{border:1px solid #176b68;border-radius:8px;padding:7px 12px;min-height:34px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.reader-note-secondary{background:#fff;color:#53676b;border-color:#d4dfdd!important}
+.reader-note-primary{background:#176b68;color:#fff}
+@media(max-width:480px){.reader-note-dialog form{padding:13px}.reader-note-dialog h2{font-size:16px}}
+/* Keep EPUB reading pages single-column regardless of embedded book styles. */
+#epubViewport iframe{max-width:100%}
