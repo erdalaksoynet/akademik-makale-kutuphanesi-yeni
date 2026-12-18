@@ -47,7 +47,7 @@ function buildExportRoot(items){
   const p=splitQuote(q.content);
   return '<section class="quote-export-item"><h2>'+esc(q.title||"Başlıksız kitap")+'</h2><p class="quote-export-meta">'+esc(q.author||"Yazar bilgisi yok")+(q.page_number?' · Sayfa '+esc(q.page_number):'')+' · '+esc(dateLabel(q.created_at))+'</p><blockquote>'+esc(p.quote)+'</blockquote>'+(p.note?'<div class="quote-export-note"><strong>Kişisel not</strong><p>'+esc(p.note)+'</p></div>':'')+'</section>';
  }).join("");
- document.body.append(root);return root;
+ root.style.position="fixed";root.style.left="0";root.style.top="0";root.style.zIndex="99999";root.style.background="#ffffff";root.style.maxHeight="none";root.style.overflow="visible";document.body.append(root);return root;
 }
 function stamp(){return new Date().toISOString().replace(/[-:T.Z]/g,"").slice(0,14);}
 async function loadScript(src,globalName){
@@ -62,7 +62,7 @@ async function exportPdf(){
  try{
   const html2pdf=await loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js","html2pdf");
   root=buildExportRoot(items);
-  await html2pdf().set({margin:[13,14,13,14],filename:"Kitap_Alintilarim_"+stamp()+".pdf",image:{type:"jpeg",quality:.98},html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff",scrollX:0,scrollY:0},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"]}}).from(root).save();
+  await html2pdf().set({margin:[13,14,13,14],filename:"Kitap_Alintilarim_"+stamp()+".pdf",image:{type:"jpeg",quality:.98},html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff",scrollX:0,scrollY:0,windowWidth:Math.max(document.documentElement.clientWidth,root.scrollWidth),windowHeight:Math.max(document.documentElement.clientHeight,root.scrollHeight),onclone:clonedDoc=>{const clonedRoot=clonedDoc.querySelector(".quote-export-document");if(clonedRoot){clonedRoot.style.position="static";clonedRoot.style.left="auto";clonedRoot.style.top="auto";clonedRoot.style.zIndex="auto";clonedRoot.style.transform="none";clonedRoot.style.display="block";}}},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"]}}).from(root).save();
   notice(items.length+" alıntı PDF olarak dışa aktarıldı.");
  }catch(error){notice("PDF oluşturulamadı: "+error.message,true);}
  finally{root?.remove();busy=false;updateSelection();}
