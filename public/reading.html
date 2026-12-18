@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#ffffff"><meta name="description" content="Kitap okuma planı, günlük kayıtlar, notlar ve hedefler."><link rel="manifest" href="/manifest.webmanifest?v=reading1"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="stylesheet" href="/styles.css?v=20261217-quality1"><link rel="stylesheet" href="/reading.css?v=1"><title>Kitap Okuma Günlüğü · Akademik Kütüphane</title></head>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#ffffff"><meta name="description" content="Kitap okuma planı, günlük kayıtlar, notlar ve hedefler."><link rel="manifest" href="/manifest.webmanifest?v=reading1"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="stylesheet" href="/styles.css?v=20261217-quality1"><link rel="stylesheet" href="/reading.css?v=2"><title>Kitap Okuma Günlüğü · Akademik Kütüphane</title></head>
 <body>
-<div class="site-menu-backdrop" id="siteMenuBackdrop" hidden></div><button class="site-menu-toggle" id="siteMenuToggle" type="button" aria-expanded="false" aria-controls="siteSideMenu">Ana Menü</button>
-<aside class="site-side-menu" id="siteSideMenu" aria-label="Ana navigasyon" aria-hidden="true" inert><div class="site-menu-heading"><strong>Akademik Makale Kütüphanesi</strong><button type="button" class="site-menu-close" id="siteMenuClose">Kapat</button></div><nav class="site-menu-links">
+<div class="site-menu-backdrop" id="siteMenuBackdrop" hidden></div><button class="site-menu-toggle" id="siteMenuToggle" type="button" aria-expanded="false" aria-controls="siteSideMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Ana Menü</span></button>
+<aside class="site-side-menu" id="siteSideMenu" aria-label="Ana navigasyon" aria-hidden="true" inert><div class="site-menu-heading"><strong>Akademik Makale Kütüphanesi</strong><button type="button" class="site-menu-close" id="siteMenuClose"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg><span>Kapat</span></button></div><nav class="site-menu-links">
 <a href="/" data-menu-page="home">Ana Sayfa</a><a href="/library.html" data-menu-page="library">Makalelerim</a><a href="/clips.html" data-menu-page="clips">Kesmeler</a><a href="/books.html" data-menu-page="books">Kitaplığım</a><a href="/reading.html" data-menu-page="reading">Kitap Okuma Günlüğü</a><div class="site-menu-section">ÇALIŞMA ALANI</div><a href="/?view=folders">Klasörler</a></nav></aside>
 <script src="/navigation.js?v=reading-drawer-2" defer></script>
 <main class="reading-page">
-<header class="reading-hero"><p class="reading-eyebrow">KİŞİSEL OKUMA ALANI</p><h1>Kitap Okuma Günlüğü</h1><p>Okuma planınızı, günlük ilerlemenizi, notlarınızı ve hedeflerinizi tek yerde takip edin.</p><a class="reading-library-link" href="/books.html">Kitaplığıma dön</a></header>
+<header class="reading-hero"><div class="reading-hero-copy"><p class="reading-eyebrow">KİŞİSEL OKUMA ALANI</p><h1>Kitap Okuma Günlüğü</h1><p>Planlarınızı, ilerlemenizi ve notlarınızı takip edin.</p></div><a class="reading-library-link" href="/books.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m7 7-7-7 7-7"/></svg><span>Kitaplığıma dön</span></a></header>
 <div id="readingNotice" class="reading-notice" role="status">Okuma verileri yükleniyor…</div>
 <section class="reading-stats" aria-label="Okuma istatistikleri">
 <article><span>Okunan kitap</span><strong id="statBooks">0</strong></article><article><span>Toplam okunan sayfa</span><strong id="statPages">0</strong></article><article><span>Okuma oturumu</span><strong id="statSessions">0</strong></article><article><span>Okuma süresi</span><strong id="statMinutes">0 dk</strong></article>
@@ -20,7 +20,7 @@
 <label>Başlangıç tarihi<input id="planStart" type="date"></label>
 <label>Hedef bitiş tarihi<input id="planEnd" type="date"></label>
 <label>Haftalık sayfa hedefi<input id="planWeekly" type="number" min="1" max="5000" placeholder="İsteğe bağlı"></label>
-<div class="reading-form-actions"><button class="reading-button primary" type="submit">Okuma planına ekle</button></div>
+<div class="reading-form-actions"><button class="reading-button primary" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Planı ekle</span></button></div>
 </form>
 <div id="planList" class="reading-book-list"><p class="reading-empty">Henüz okuma planı oluşturulmadı.</p></div>
 </section>
@@ -34,7 +34,7 @@
 <label>Okuma süresi (dakika)<input id="sessionMinutes" type="number" min="0" max="1440" placeholder="İsteğe bağlı"></label>
 <label class="reading-wide">Günlük değerlendirme<textarea id="sessionNote" rows="2" maxlength="2000" placeholder="Bugünkü okumanızla ilgili kısa not…"></textarea></label>
 <div id="sessionCalculation" class="reading-calculation reading-wide">Okunan sayfa: —</div>
-<div class="reading-form-actions"><button class="reading-button primary" type="submit">Okuma kaydını ekle</button></div>
+<div class="reading-form-actions"><button class="reading-button primary" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 4v5h8V4M8 20v-7h8v7"/></svg><span>Okuma kaydet</span></button></div>
 </form>
 <div class="reading-section-heading compact"><h3>Son okuma kayıtları</h3></div><div id="sessionList" class="reading-record-list"><p class="reading-empty">Henüz okuma kaydı yok.</p></div>
 </section>
@@ -45,7 +45,7 @@
 <label>Kayıt türü<select id="noteKind"><option value="note">Kişisel not</option><option value="quote">Alıntı</option></select></label>
 <label>Sayfa numarası<input id="notePage" type="number" min="1" placeholder="İsteğe bağlı"></label>
 <label class="reading-wide">Metin<textarea id="noteContent" rows="4" maxlength="12000" required placeholder="Notunuzu veya alıntıyı yazın…"></textarea></label>
-<div class="reading-form-actions"><button class="reading-button primary" type="submit">Kaydet</button></div>
+<div class="reading-form-actions"><button class="reading-button primary" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 4v5h8V4M8 20v-7h8v7"/></svg><span>Kaydet</span></button></div>
 </form>
 <div id="noteList" class="reading-record-list"><p class="reading-empty">Henüz not veya alıntı yok.</p></div>
 </section>
@@ -57,9 +57,9 @@
 <label>Yıllık sayfa hedefi<input id="goalPages" type="number" min="1" max="1000000" required></label>
 <label>Günlük sayfa hedefi<input id="goalDaily" type="number" min="1" max="10000" required></label>
 <label>Aylık sayfa hedefi<input id="goalMonthly" type="number" min="1" max="100000" required></label>
-<div class="reading-form-actions"><button class="reading-button primary" type="submit">Hedefleri kaydet</button></div>
+<div class="reading-form-actions"><button class="reading-button primary" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h16M8 15l3-4 3 2 5-7"/></svg><span>Hedefleri kaydet</span></button></div>
 </form>
 <div id="goalProgress" class="reading-goal-progress"></div>
 </section>
 </main>
-<script src="/reading.js?v=2" defer></script></body></html>
+<script src="/reading.js?v=3" defer></script></body></html>
