@@ -125,11 +125,11 @@ async function api(request,env) {
     if(password.length<10||password.length>256)return json({error:"Parola en az 10, en fazla 256 karakter olmalı."},400);
     const tokenHash=await digest(token),reset=await env.DB.prepare("SELECT id,user_id FROM user_password_resets WHERE token_hash=? AND used_at IS NULL AND datetime(expires_at)>CURRENT_TIMESTAMP").bind(tokenHash).first();
     if(!reset)return json({error:"Parola bağlantısının süresi dolmuş veya kullanılmış."},410);
-    const hash=await passwordHash(password);
+    const hash=await passwordHash(password),usedAt=new Date().toISOString();
     const results=await env.DB.batch([
-      env.DB.prepare("UPDATE users SET password_hash=? WHERE id=? AND is_active=1").bind(hash,reset.user_id),
-      env.DB.prepare("UPDATE user_password_resets SET used_at=CURRENT_TIMESTAMP WHERE id=? AND used_at IS NULL AND datetime(expires_at)>CURRENT_TIMESTAMP").bind(reset.id),
-      env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(reset.user_id)
+      env.DB.prepare("UPDATE user_password_resets SET used_at=? WHERE id=? AND used_at IS NULL AND datetime(expires_at)>CURRENT_TIMESTAMP").bind(usedAt,reset.id),
+      env.DB.prepare("UPDATE users SET password_hash=? WHERE id=? AND is_active=1 AND EXISTS(SELECT 1 FROM user_password_resets WHERE id=? AND used_at=?)").bind(hash,reset.user_id,reset.id,usedAt),
+      env.DB.prepare("DELETE FROM sessions WHERE user_id=? AND EXISTS(SELECT 1 FROM user_password_resets WHERE id=? AND used_at=?)").bind(reset.user_id,reset.id,usedAt)
     ]);
     if(!Number(results?.[0]?.meta?.changes||0)||!Number(results?.[1]?.meta?.changes||0))return json({error:"Parola sıfırlama bağlantısı kullanılamadı."},409);
     return json({ok:true,message:"Parolanız yenilendi. Yeni parolanızla giriş yapabilirsiniz."});
@@ -192,7 +192,7 @@ async function api(request,env) {
   }
 
   const user=await auth(request,env);
-  if(p==="/api/auth/me" && method==="GET") return user ? json({authenticated:true,user:{email:user.email,fullName:user.full_name,role:user.role}}) : json({authenticated:false},401);
+  if(p==="/api/auth/me" && method==="GET") return user ? json({authenticated:true,user:{id:user.user_id,email:user.email,fullName:user.full_name,role:user.role}}) : json({authenticated:false},401);
   if(!user) return json({error:"Oturum açmanız gerekiyor."},401);
   if(p.startsWith("/api/admin/")){
     if(user.role!=="admin")return json({error:"Bu işlem için yönetici yetkisi gerekiyor."},403);
