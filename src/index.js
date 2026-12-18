@@ -429,6 +429,49 @@ async function api(request,env) {
       chunk_size INTEGER NOT NULL, PRIMARY KEY(book_id,chunk_index)
     )`).run();
   }
+
+  if(p==="/api/dashboard" && method==="GET"){
+    await ensureBooksTables();
+    await ensureReadingJournalTables();
+    await ensureOwnershipSchema(env);
+    await env.DB.prepare(`CREATE TABLE IF NOT EXISTS book_reading_progress (
+      book_id TEXT NOT NULL,user_id TEXT NOT NULL,format TEXT NOT NULL,
+      page_number INTEGER,position TEXT,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY(book_id,user_id)
+    )`).run();
+    await env.DB.prepare(`CREATE TABLE IF NOT EXISTS article_reading_progress (
+      article_id TEXT NOT NULL,user_id TEXT NOT NULL,page_number INTEGER NOT NULL DEFAULT 1,
+      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(article_id,user_id)
+    )`).run();
+    const [articleCount,folderCount,bookCount,pageStats,articleRows,bookRows]=await Promise.all([
+      env.DB.prepare("SELECT COUNT(*) AS n FROM articles WHERE user_id=?").bind(user.user_id).first(),
+      env.DB.prepare("SELECT COUNT(*) AS n FROM folders WHERE user_id=?").bind(user.user_id).first(),
+      env.DB.prepare("SELECT COUNT(*) AS n FROM books WHERE user_id=?").bind(user.user_id).first(),
+      env.DB.prepare(`SELECT COALESCE(SUM(pages_read),0) AS total_pages,
+        COALESCE(ROUND(SUM(CASE WHEN read_date>=date('now','-29 days') THEN pages_read ELSE 0 END)/30.0,1),0) AS daily_average
+        FROM reading_sessions WHERE user_id=?`).bind(user.user_id).first(),
+      env.DB.prepare(`SELECT a.id,a.title,a.page_count,p.page_number,p.updated_at
+        FROM article_reading_progress p JOIN articles a ON a.id=p.article_id AND a.user_id=p.user_id
+        WHERE p.user_id=? ORDER BY p.updated_at DESC LIMIT 5`).bind(user.user_id).all(),
+      env.DB.prepare(`SELECT b.id,b.title,b.author,b.mime_type,p.page_number,p.position,p.updated_at,
+        rp.total_pages,rp.status,
+        COALESCE((SELECT MAX(rs.end_page) FROM reading_sessions rs WHERE rs.book_id=b.id AND rs.user_id=b.user_id),0) AS journal_page
+        FROM books b
+        LEFT JOIN book_reading_progress p ON p.book_id=b.id AND p.user_id=b.user_id
+        LEFT JOIN reading_plans rp ON rp.book_id=b.id AND rp.user_id=b.user_id
+        WHERE b.user_id=? AND (p.book_id IS NOT NULL OR rp.status='reading')
+        ORDER BY COALESCE(p.updated_at,rp.updated_at,b.created_at) DESC LIMIT 5`).bind(user.user_id).all()
+    ]);
+    return json({
+      stats:{
+        articles:Number(articleCount?.n||0),folders:Number(folderCount?.n||0),books:Number(bookCount?.n||0),
+        pagesRead:Number(pageStats?.total_pages||0),dailyAverage:Number(pageStats?.daily_average||0),
+        activeArticles:articleRows.results.length
+      },
+      articles:articleRows.results,
+      books:bookRows.results
+    });
+  }
   if(p==="/api/books" && method==="GET"){
     await ensureBooksTables();
     const {results}=await env.DB.prepare("SELECT id,title,author,original_filename,mime_type,file_size,created_at FROM books WHERE user_id=? ORDER BY created_at DESC").bind(user.user_id).all();
@@ -540,6 +583,27 @@ async function api(request,env) {
       env.DB.prepare("INSERT INTO article_folders(article_id,folder_id,user_id) VALUES(?,?,?)").bind(articleId,folderId,user.user_id)
     ]);
     return json({ok:true,folderId});
+  }
+
+  const articleReadingProgressMatch=p.match(/^\\/api\\/articles\\/([^/]+)\\/reading-progress$/);
+  if(articleReadingProgressMatch && (method==="GET"||method==="PUT")){
+    const articleId=decodeURIComponent(articleReadingProgressMatch[1]);
+    const owned=await env.DB.prepare("SELECT id FROM articles WHERE id=? AND user_id=?").bind(articleId,user.user_id).first();
+    if(!owned)return json({error:"Makale bulunamadı veya erişim izniniz yok."},404);
+    await env.DB.prepare(`CREATE TABLE IF NOT EXISTS article_reading_progress (
+      article_id TEXT NOT NULL,user_id TEXT NOT NULL,page_number INTEGER NOT NULL DEFAULT 1,
+      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(article_id,user_id)
+    )`).run();
+    if(method==="GET"){
+      const progress=await env.DB.prepare("SELECT page_number,updated_at FROM article_reading_progress WHERE article_id=? AND user_id=?").bind(articleId,user.user_id).first();
+      return json({progress:progress||null});
+    }
+    const data=await bodyJSON(request)||{},page=Number(data.pageNumber);
+    if(!Number.isInteger(page)||page<1||page>100000)return json({error:"Makale sayfası geçersiz."},400);
+    await env.DB.prepare(`INSERT INTO article_reading_progress(article_id,user_id,page_number,updated_at)
+      VALUES(?,?,?,CURRENT_TIMESTAMP)
+      ON CONFLICT(article_id,user_id) DO UPDATE SET page_number=excluded.page_number,updated_at=CURRENT_TIMESTAMP`).bind(articleId,user.user_id,page).run();
+    return json({ok:true});
   }
 
   if(p==="/api/articles" && method==="GET") {
