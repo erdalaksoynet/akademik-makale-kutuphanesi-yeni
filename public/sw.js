@@ -1,4 +1,4 @@
-const CACHE_NAME = "akademik-kutuphane-v34-reader-single-column-3";
+const CACHE_NAME = "akademik-kutuphane-v34-reader-single-column-3-compact-typography";
 const APP_FILES = ["/", "/index.html", "/styles.css", "/app.js", "/pdf-text.js", "/library.html", "/library.js", "/manifest.webmanifest", "/favicon.svg", "/clips.html", "/clips.js", "/navigation.js", "/original.html", "/original.js", "/books.html", "/books.js", "/reader.html", "/reader.js", "/reading.html", "/reading.css", "/reading.js"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_FILES)));
