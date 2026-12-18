@@ -24,7 +24,7 @@ function clearCookie() { return "aml_session=; Path=/; HttpOnly; Secure; SameSit
 async function auth(request,env) {
   const token=cookieToken(request); if(!token) return null;
   const tokenHash=await digest(token);
-  const row=await env.DB.prepare("SELECT s.user_id,u.email,u.full_name,u.role,u.is_active FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.datetime(expires_at)>CURRENT_TIMESTAMP AND u.is_active=1").bind(tokenHash).first();
+  const row=await env.DB.prepare("SELECT s.user_id,u.email,u.full_name,u.role,u.is_active FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND datetime(s.expires_at)>CURRENT_TIMESTAMP AND u.is_active=1").bind(tokenHash).first();
   return row||null;
 }
 async function ensureAuthSchema(env){
