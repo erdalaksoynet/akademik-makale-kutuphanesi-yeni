@@ -5,7 +5,7 @@
  const close=document.getElementById("siteMenuClose");
  if(!toggle||!menu||!backdrop||!close)return;
  const path=location.pathname;
- const current=path.endsWith("library.html")?"library":path.endsWith("clips.html")?"clips":path.endsWith("books.html")?"books":path.endsWith("original.html")?"original":"home";
+ const current=path.endsWith("library.html")?"library":path.endsWith("clips.html")?"clips":path.endsWith("books.html")?"books":path.endsWith("reading.html")?"reading":path.endsWith("reader.html")?"books":path.endsWith("original.html")?"original":"home";
  const currentLink=menu.querySelector('[data-menu-page="'+current+'"]');
  if(currentLink)currentLink.setAttribute("aria-current","page");
  let previousFocus=null;
@@ -16,6 +16,17 @@
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&toggle.getAttribute("aria-expanded")==="true")closeMenu();});
  menu.addEventListener("keydown",e=>{if(e.key!=="Tab")return;const focusables=[...menu.querySelectorAll("a,button")].filter(el=>!el.disabled);if(!focusables.length)return;const first=focusables[0],last=focusables[focusables.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}});
  const nav=menu.querySelector(".site-menu-links");
+ if(nav&&!nav.querySelector('[data-menu-page="reading"]')){
+  const readingLink=document.createElement("a");
+  readingLink.href="/reading.html";
+  readingLink.dataset.menuPage="reading";
+  readingLink.textContent="Kitap Okuma Günlüğü";
+  const booksLink=nav.querySelector('[data-menu-page="books"]');
+  if(booksLink)booksLink.insertAdjacentElement("afterend",readingLink);
+  else nav.append(readingLink);
+ }
+ const readingLink=nav&&nav.querySelector('[data-menu-page="reading"]');
+ if(readingLink&&current==="reading")readingLink.setAttribute("aria-current","page");
  if(nav&&!document.getElementById("accountPasswordOpen")){
   const accountButton=document.createElement("button");accountButton.type="button";accountButton.id="accountPasswordOpen";accountButton.className="site-menu-account";accountButton.textContent="Şifre değiştir";nav.append(accountButton);
   const dialog=document.createElement("dialog");dialog.id="accountPasswordDialog";dialog.className="account-password-dialog";
