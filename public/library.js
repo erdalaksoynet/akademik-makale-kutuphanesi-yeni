@@ -3,6 +3,45 @@ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 let articles=[],folders=[],busy=false;
 function message(text,error=false){const n=$("#libraryNotice");n.textContent=text;n.style.borderLeftColor=error?"#a33":"#9b7a34";}
 async function get(url,options={}){const r=await fetch(url,{credentials:"same-origin",cache:"no-store",...options,headers:{...(options.body?{"Content-Type":"application/json"}:{}),...(options.headers||{})}});const d=await r.json().catch(()=>({}));if(r.status===401){location.replace("/");throw new Error("Oturum süresi doldu. Giriş sayfasına yönlendiriliyorsunuz.");}if(!r.ok){const detail=d.detail?(" Ayrıntı: "+d.detail):"";throw new Error((d.error||("İstek başarısız: "+r.status))+detail);}return d;}
+let selectedLibraryPdf=null;
+const uploadPanel=$("#libraryUploadPanel"),uploadToggle=$("#openLibraryUpload");
+function setLibraryUploadOpen(open){
+ uploadPanel.hidden=!open;uploadToggle.setAttribute("aria-expanded",String(open));
+ uploadToggle.innerHTML=open?'<span aria-hidden="true">×</span> Formu kapat':'<span aria-hidden="true">＋</span> Makale ekle';
+ if(open)uploadPanel.scrollIntoView({behavior:"smooth",block:"start"});
+}
+uploadToggle.addEventListener("click",()=>setLibraryUploadOpen(uploadPanel.hidden));
+$("#cancelLibraryUpload").addEventListener("click",()=>setLibraryUploadOpen(false));
+$("#libraryPdfFile").addEventListener("change",()=>{
+ selectedLibraryPdf=$("#libraryPdfFile").files?.[0]||null;
+ const box=$("#librarySelectedPdf"),save=$("#saveLibraryUpload");
+ if(!selectedLibraryPdf){box.hidden=true;$("#libraryPdfStatus").textContent="Henüz PDF seçilmedi.";save.disabled=true;return;}
+ const valid=(selectedLibraryPdf.type==="application/pdf"||selectedLibraryPdf.name.toLowerCase().endsWith(".pdf"))&&selectedLibraryPdf.size>0&&selectedLibraryPdf.size<=25*1024*1024;
+ if(!valid){selectedLibraryPdf=null;$("#libraryPdfFile").value="";box.hidden=true;$("#libraryPdfStatus").textContent="Geçersiz dosya. PDF seçin (en fazla 25 MB).";save.disabled=true;return;}
+ box.hidden=false;$("#librarySelectedPdfName").textContent=selectedLibraryPdf.name;
+ $("#librarySelectedPdfSize").textContent=(selectedLibraryPdf.size/1024/1024).toFixed(2)+" MB · PDF";
+ $("#libraryPdfStatus").textContent="PDF seçildi.";save.disabled=false;
+ const title=$("#libraryMetaTitle");if(!title.value)title.value=selectedLibraryPdf.name.replace(/\.pdf$/i,"").replace(/[_-]+/g," ");
+});
+function resetLibraryUpload(){
+ $("#libraryUploadForm").reset();selectedLibraryPdf=null;$("#librarySelectedPdf").hidden=true;
+ $("#libraryPdfStatus").textContent="Henüz PDF seçilmedi.";$("#saveLibraryUpload").disabled=true;
+ $("#libraryUploadProgress").textContent="";
+}
+$("#clearLibraryUpload").addEventListener("click",resetLibraryUpload);
+$("#libraryUploadForm").addEventListener("submit",async event=>{
+ event.preventDefault();if(!selectedLibraryPdf){message("Önce PDF dosyası seçin.",true);return;}
+ const button=$("#saveLibraryUpload");button.disabled=true;button.textContent="Kaydediliyor…";
+ $("#libraryUploadProgress").textContent="Makale ve PDF güvenli biçimde kaydediliyor. Lütfen sayfayı kapatmayın.";
+ try{
+  const form=new FormData(event.currentTarget);form.set("pdf",selectedLibraryPdf);
+  const response=await fetch("/api/articles/upload",{method:"POST",credentials:"same-origin",body:form});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(result.error||("Yükleme başarısız: "+response.status));
+  resetLibraryUpload();await init();setLibraryUploadOpen(false);message("Makale ve PDF başarıyla kaydedildi.");
+ }catch(error){$("#libraryUploadProgress").textContent=error.message;message(error.message,true);}
+ finally{button.textContent="PDF ve makaleyi kaydet";button.disabled=!selectedLibraryPdf;}
+});
 async function init(){
  try{
   const me=await get("/api/auth/me");if(!me.authenticated){location.replace("/");return;}
@@ -23,7 +62,7 @@ async function init(){
 function render(){
  const term=$("#librarySearch").value.trim().toLocaleLowerCase("tr"),folder=$("#libraryFolder").value;
  const visible=articles.filter(a=>(!term||[a.title,a.authors,a.journal,a.filename,a.doi].some(v=>String(v||"").toLocaleLowerCase("tr").includes(term)))&&(!folder||a.folder_id===folder));
- $("#libraryCount").textContent=visible.length+" / "+articles.length+" makale";
+ $("#libraryCount").textContent=visible.length+" / "+articles.length+" makale";$("#totalArticleCount").textContent=articles.length;
  $("#libraryRecords").innerHTML=visible.length?visible.map(a=>{
   const title=a.title||"Başlıksız makale",meta=[a.authors,a.journal,a.publication_year].filter(Boolean).join(" · "),pdf=a.original_file_id,folderOptions='<option value="">Klasörsüz</option>'+folders.map(f=>'<option value="'+esc(f.id)+'"'+(a.folder_id===f.id?" selected":"")+' >'+esc(f.name)+'</option>').join("");
   return '<article class="library-record'+(pdf?'':' library-record-no-pdf')+'"><a class="library-record-main" '+(pdf?'href="/original.html?id='+encodeURIComponent(a.id)+'"':'aria-disabled="true"')+'><div><h3 title="'+esc(title)+'">'+esc(title)+'</h3><p>'+esc(meta||"Ek bibliyografik bilgi yok")+'</p><p class="library-record-meta">'+(pdf?'PDF hazır · '+(Number(a.byte_size||0)/1048576).toFixed(2)+' MB':'Orijinal PDF bulunmuyor')+'</p></div><span class="library-open-label">'+(pdf?'Çalışma alanını aç':'PDF gerekli')+'</span></a><label class="library-folder-assignment">Çalışma klasörü<select data-article-folder="'+esc(a.id)+'" aria-label="'+esc(title)+' çalışma klasörü">'+folderOptions+'</select></label><button class="library-delete" type="button" data-delete="'+esc(a.id)+'">Sil</button></article>';
