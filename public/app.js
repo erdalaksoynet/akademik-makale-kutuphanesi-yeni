@@ -7,7 +7,25 @@ function showAuth(hasUser=true){let el=$("#authPanel");if(!el){el=document.creat
 function hideAuth(){const el=$("#authPanel");if(el)el.hidden=true;document.body.classList.remove("auth-required");}
 async function login(e){e.preventDefault();const button=$("#loginBtn");button.disabled=true;try{await api("/api/auth/login",{method:"POST",body:JSON.stringify({email:$("#authEmail").value,password:$("#authPassword").value})});await start();}catch(err){$("#authMessage").textContent=err.message;}finally{button.disabled=false;}}
 async function register(){const name=$("#authName");name.parentElement.hidden=false;try{await api("/api/auth/register",{method:"POST",body:JSON.stringify({email:$("#authEmail").value,password:$("#authPassword").value,fullName:name.value})});await start();}catch(err){$("#authMessage").textContent=err.message;}}
-async function load(){const [f,ar,dash]=await Promise.all([api("/api/folders?refresh="+Date.now()),api("/api/articles?refresh="+Date.now()),api("/api/dashboard?refresh="+Date.now())]);if(!Array.isArray(f.folders)||!Array.isArray(ar.articles)||!dash.stats)throw new Error("Çalışma paneli bilgileri alınamadı.");state.folders=f.folders;state.articles=ar.articles;state.dashboard=dash;render();return {folderCount:state.folders.length,articleCount:state.articles.length};}
+async function load(){
+ const requests=await Promise.allSettled([
+  api("/api/folders?refresh="+Date.now()),
+  api("/api/articles?refresh="+Date.now()),
+  api("/api/dashboard?refresh="+Date.now())
+ ]);
+ const [f,ar,dash]=requests;
+ state.folders=f.status==="fulfilled"&&Array.isArray(f.value.folders)?f.value.folders:[];
+ state.articles=ar.status==="fulfilled"&&Array.isArray(ar.value.articles)?ar.value.articles:[];
+ state.dashboard=dash.status==="fulfilled"&&dash.value?.stats?dash.value:{
+  stats:{folders:state.folders.length,articles:state.articles.length,books:0,pagesRead:0,dailyAverage:0,activeArticles:0},
+  articles:[],books:[]
+ };
+ // Render every available section even if one API request is temporarily unavailable.
+ render();
+ const failures=requests.map((r,i)=>r.status==="rejected"?["klasörler","makaleler","özet"][i]+": "+r.reason.message:null).filter(Boolean);
+ if(failures.length) notice("Bazı bilgiler şu anda alınamadı. Görüntülenebilen kayıtlar gösteriliyor. "+failures.join(" · "),true);
+ return {folderCount:state.folders.length,articleCount:state.articles.length};
+}
 function render(){
   const stats=state.dashboard?.stats||{};
   $("#folderCount").textContent=stats.folders??state.folders.length;
