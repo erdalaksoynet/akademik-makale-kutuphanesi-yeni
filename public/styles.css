@@ -1643,3 +1643,61 @@ body:not(.reader-body) .page-heading .lead{
  .books-page .books-upload-actions{flex-direction:row;align-items:center}
  .books-page .books-upload-actions .books-action-button{width:auto}
 }
+
+
+/* Makalelerim: Kitaplığım ile aynı kompakt ekleme ve liste düzeni. */
+.library-page .library-collection-toolbar{
+ display:flex;align-items:center;justify-content:space-between;gap:12px;
+ margin:0 0 14px;padding:11px 13px;background:#fff;
+ border:1px solid #d9e3e5;border-radius:11px
+}
+.library-page .library-collection-toolbar .eyebrow{margin:0 0 2px;font-size:9px;letter-spacing:.1em}
+.library-page .library-collection-toolbar strong{display:block;color:#29434e;font-size:13px;font-weight:700}
+.library-page .library-add-toggle{
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:37px;
+ padding:7px 12px;border:1px solid #a9c9c4;border-radius:9px;background:#fff;
+ color:#176b68;font:inherit;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer
+}
+.library-page .library-add-toggle:hover{background:#eef6f4;border-color:#79aaa2}
+.library-page .library-add-toggle span{font-size:17px;line-height:1}
+.library-page .library-upload-panel[hidden]{display:none!important}
+.library-page .library-upload-panel{
+ margin:0 0 16px;padding:15px 17px;background:#fff;border:1px solid #d9e3e5;
+ border-radius:12px;box-shadow:none
+}
+.library-page .library-upload-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:9px;margin-bottom:11px;border-bottom:1px solid #e8eeee}
+.library-page .library-upload-heading h2{margin:0;font-size:15px;color:#29434e}
+.library-page .library-upload-heading p{margin:3px 0 0;color:#65777e;font-size:11px}
+.library-page .library-form-cancel,.library-page .library-file-pick{
+ display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:6px 10px;
+ border:1px solid #d4dfe1;border-radius:8px;background:#fff;color:#586c74;
+ font:inherit;font-size:11px;font-weight:650;cursor:pointer;text-decoration:none
+}
+.library-page .library-file-pick{border-color:#a9c9c4;color:#176b68}
+.library-page .library-form-cancel:hover,.library-page .library-file-pick:hover{background:#f1f7f6}
+.library-page .library-file-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.library-page .library-file-row>span,.library-page .library-selected-file small{color:#778890;font-size:11px}
+.library-page .library-selected-file{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 11px;padding:8px 10px;border:1px solid #dce7e7;border-radius:8px;background:#f7faf9;font-size:11px}
+.library-page .library-selected-file small{margin-left:auto}
+.library-page .library-metadata-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+.library-page .library-metadata-grid label{display:grid;gap:5px;color:#29434e;font-size:11px;font-weight:700;min-width:0}
+.library-page .library-metadata-grid .library-field-wide{grid-column:1/-1}
+.library-page .library-metadata-grid input,.library-page .library-metadata-grid textarea{
+ width:100%;min-width:0;min-height:36px;padding:8px 10px;border:1px solid #cbd8d9;
+ border-radius:8px;background:#f0f5f3;color:#29434e;font:inherit;font-size:12px;outline:none
+}
+.library-page .library-metadata-grid textarea{min-height:70px;resize:vertical}
+.library-page .library-metadata-grid input:focus,.library-page .library-metadata-grid textarea:focus{border-color:#6eaaa2;box-shadow:0 0 0 2px rgba(23,107,104,.09)}
+.library-page .library-upload-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:11px}
+.library-page .library-save-button{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:7px 12px;border:1px solid #176b68;border-radius:8px;background:#176b68;color:#fff;font:inherit;font-size:11px;font-weight:700;cursor:pointer}
+.library-page .library-save-button:disabled{opacity:.5;cursor:not-allowed}
+.library-page .library-upload-progress{margin:8px 0 0;color:#65777e;font-size:11px}
+.library-page .library-record-filters{margin:14px 0 12px}
+@media(max-width:600px){
+ .library-page .library-collection-toolbar{padding:9px 10px}
+ .library-page .library-add-toggle{min-height:35px;padding:6px 10px;font-size:11px}
+ .library-page .library-upload-panel{padding:13px}
+ .library-page .library-metadata-grid{grid-template-columns:1fr}
+ .library-page .library-metadata-grid .library-field-wide{grid-column:auto}
+ .library-page .library-upload-actions{justify-content:flex-end}
+}
