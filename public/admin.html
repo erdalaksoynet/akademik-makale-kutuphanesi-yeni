@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="tr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff"><meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="/styles.css?v=admin-invites-20261218">
+<title>Kullanıcı Yönetimi · Akademik Makale Kütüphanesi</title>
+<style>
+.admin-page{max-width:900px;margin:28px auto;padding:0 18px}.admin-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}.admin-head h1{font-size:1.55rem;margin:.2rem 0}.admin-panel{background:#fff;border:1px solid #d9e2e0;border-radius:14px;padding:16px;margin:14px 0}.admin-panel h2{font-size:1.08rem;margin:0 0 12px}.admin-form{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.admin-form label{flex:1;min-width:220px}.admin-form input{width:100%;margin-top:5px}.admin-list{border:1px solid #e0e7e5;border-radius:10px;overflow:hidden}.admin-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border-bottom:1px solid #e6ecea}.admin-row:last-child{border-bottom:0}.admin-row small{display:block;color:#73817f;margin-top:4px}.admin-actions{display:flex;gap:8px;align-items:center;flex-shrink:0}.admin-actions button{padding:7px 10px;min-height:34px}.admin-link{overflow-wrap:anywhere;background:#f2f7f5;padding:10px;border-radius:8px;margin-top:10px}.admin-status{margin:10px 0;color:#526663}.admin-muted{color:#75817f}.admin-role{font-size:.78rem;border-radius:20px;padding:3px 8px;background:#edf5f2;color:#176b63}.admin-warning{color:#985d37}
+@media(max-width:600px){.admin-page{margin:14px auto;padding:0 12px}.admin-panel{padding:12px}.admin-row{align-items:flex-start}.admin-actions{flex-direction:column;align-items:stretch}.admin-head{align-items:flex-start}}
+</style></head>
+<body>
+<main class="admin-page">
+<header class="admin-head"><div><p class="eyebrow">YÖNETİM</p><h1>Kullanıcı Yönetimi</h1><p class="admin-muted">Davet bağlantıları ve hesap durumları</p></div><a class="button secondary" href="/">Ana sayfa</a></header>
+<section class="admin-panel">
+<h2>Yeni kullanıcı davet et</h2>
+<form id="inviteForm" class="admin-form"><label>E-posta adresi<input id="inviteEmail" type="email" required maxlength="254" placeholder="kullanici@ornek.com" autocomplete="email"></label><button class="button primary" id="inviteButton" type="submit">Davet oluştur</button></form>
+<div id="newInvite" hidden></div><p id="inviteStatus" class="admin-status" role="status"></p>
+</section>
+<section class="admin-panel"><h2>Kullanıcılar</h2><div id="usersList" class="admin-list"><p class="admin-muted">Yükleniyor…</p></div></section>
+<section class="admin-panel"><h2>Davet geçmişi</h2><div id="invitesList" class="admin-list"><p class="admin-muted">Yükleniyor…</p></div></section>
+</main>
+<script src="/admin.js?v=admin-invites-20261218" defer></script>
+</body></html>
