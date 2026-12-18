@@ -79,3 +79,15 @@
  .reading-stats span{font-size:10px}
  .reading-card-actions{width:100%}
 }
+/* Eylem odakli kapali formlar: form yalnizca kullanici isteyince acilir */
+.reading-action{border:1px solid #dce7e4;border-radius:10px;background:#fbfdfc;margin:0 0 12px;overflow:hidden}
+.reading-action>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:7px 9px 7px 12px;cursor:pointer;user-select:none}
+.reading-action>summary::-webkit-details-marker{display:none}
+.reading-action-title{font-size:13px;font-weight:650;color:#344b50}
+.reading-action-cta{display:inline-flex;align-items:center;justify-content:center;gap:5px;border:1px solid #176b68;border-radius:7px;background:#176b68;color:#fff;padding:6px 10px;font-size:11px;font-weight:700;line-height:1.2;white-space:nowrap}
+.reading-action-cta svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.reading-action[open]>summary{border-bottom:1px solid #e5ecea;background:#f5f9f8}
+.reading-action[open]>summary .reading-action-cta{background:#fff;color:#176b68}
+.reading-action .reading-form{padding:12px}
+.reading-action .reading-form-actions{padding-top:2px}
+@media(max-width:430px){.reading-action>summary{min-height:42px;padding:6px 8px 6px 10px}.reading-action-title{font-size:12px}.reading-action .reading-form{padding:10px 9px}}
