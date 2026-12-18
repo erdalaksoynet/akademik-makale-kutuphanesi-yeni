@@ -1548,7 +1548,4 @@ body:not(.reader-body) .page-heading .lead{
 @media(max-width:360px){
  .dashboard-header{align-items:flex-start;flex-direction:column}
  .dashboard-actions{width:100%;justify-content:flex-end}
- .dashboard-stats{grid-template-columns:1fr}
- .dashboard-stat:nth-last-child(-n+2){border-bottom:1px solid #edf1f0}
- .dashboard-stat:last-child{border-bottom:0}
 }
