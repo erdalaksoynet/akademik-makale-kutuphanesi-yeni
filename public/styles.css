@@ -2046,3 +2046,11 @@ body:not(.reader-body) .page-heading .lead{
  .quotes-page .quote-export-rail .clip-rail-button#exportQuotesWord{width:44px!important;height:46px!important;min-width:44px!important}
  .quotes-page .quote-export-label{font-size:9px!important}
 }
+
+
+/* Makalelerim: makale başlıkları ve bibliyografik bilgiler sola hizalı. */
+.library-page #libraryRecords .library-record-copy,
+.library-page #libraryRecords .library-record-main h3,
+.library-page #libraryRecords .library-record-main p {
+  text-align: left !important;
+}
