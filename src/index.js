@@ -734,7 +734,9 @@ async function api(request,env) {
   }
 
   if(p==="/api/articles" && method==="GET") {
-    await ensureOwnershipSchema(env);
+    // Salt okunur listeleme isteğinde kapsamlı sahiplik şeması/backfill taraması çalıştırma.
+    // Bu bakım zaten makale yükleme ve klasör işlemlerinde yürütülür; her listelemede
+    // tüm kitaplık tablolarını taramak D1 üzerinde gereksiz yük oluşturur.
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS article_folders (
     article_id TEXT NOT NULL,folder_id TEXT NOT NULL,user_id TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY(article_id,folder_id)
