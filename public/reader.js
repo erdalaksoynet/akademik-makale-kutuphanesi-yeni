@@ -404,7 +404,7 @@ async function showEpub(blob,progress){
  $("readerNoteForm").addEventListener("submit",async event=>{
   event.preventDefault();
   const quote=$("readerNoteQuote").value.trim(),comment=$("readerNoteComment").value.trim(),kind=$("readerNoteKind").value;
-  const content=kind==="quote"?(quote+(comment?"\\n\\nNotum: "+comment:"")):(comment||(quote?"Seçilen bölüm: "+quote:""));
+  const content=kind==="quote"?(quote+(comment?"\n\nNotum: "+comment:"")):(comment||(quote?"Seçilen bölüm: "+quote:""));
   if(!content.trim()){message("Not metni boş olamaz.",true);return;}
   const save=$("readerNoteSave");save.disabled=true;
   try{await saveJournalNote(kind,content,captureContext?.pageNumber||null);closeReaderNote();$("readerAnnotationStatus").textContent="Not/alinti kişisel arşivinize kaydedildi.";message("Kitaptan seçtiğiniz metin kişisel arşivinize kaydedildi.");}
