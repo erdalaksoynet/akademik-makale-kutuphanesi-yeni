@@ -16,6 +16,12 @@
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&toggle.getAttribute("aria-expanded")==="true")closeMenu();});
  menu.addEventListener("keydown",e=>{if(e.key!=="Tab")return;const focusables=[...menu.querySelectorAll("a,button")].filter(el=>!el.disabled);if(!focusables.length)return;const first=focusables[0],last=focusables[focusables.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}});
  const nav=menu.querySelector(".site-menu-links");
+ fetch("/api/auth/me",{credentials:"same-origin",cache:"no-store"}).then(r=>r.ok?r.json():null).then(data=>{
+  if(data?.user?.role!=="admin"||!nav)return;
+  let adminLink=nav.querySelector('[data-menu-page="admin"]');
+  if(!adminLink){adminLink=document.createElement("a");adminLink.href="/admin.html";adminLink.dataset.menuPage="admin";adminLink.textContent="Kullanıcı Yönetimi";nav.append(adminLink);}
+  adminLink.hidden=false;
+ }).catch(()=>{});
  if(nav&&!nav.querySelector('[data-menu-page="reading"]')){
   const readingLink=document.createElement("a");
   readingLink.href="/reading.html";
