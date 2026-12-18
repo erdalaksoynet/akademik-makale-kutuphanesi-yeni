@@ -19,7 +19,7 @@ function updateSelectionUI(){
  const visibleSelected=clips.filter(c=>selected.has(c.id)).length;
  const all=clips.length>0&&visibleSelected===clips.length;
  const master=$("#selectAllClips");if(master){master.checked=all;master.indeterminate=visibleSelected>0&&!all;}
- document.querySelectorAll("[data-clip-check]").forEach(input=>{input.checked=selected.has(input.dataset.clipCheck);input.closest(".clip-card")?.classList.toggle("is-selected",input.checked);});
+ document.querySelectorAll("[data-clip-check]").forEach(input=>{input.checked=selected.has(input.dataset.clipCheck);input.closest(".clip-row")?.classList.toggle("is-selected",input.checked);});
 }
 function render(){
  const root=$("#clipList");
