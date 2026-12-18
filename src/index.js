@@ -92,7 +92,7 @@ async function api(request,env) {
   if(p==="/api/auth/register" && method==="POST") {
     const data=await bodyJSON(request);
     const email=String(data?.email||"").trim().toLowerCase(),password=String(data?.password||"");
-    if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return json({error:"Geçerli bir e-posta adresi girin."},400);
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({error:"Geçerli bir e-posta adresi girin."},400);
     if(password.length<10||password.length>256) return json({error:"Parola en az 10, en fazla 256 karakter olmalı."},400);
     const userId=id(),sessionId=id(),token=b64(crypto.getRandomValues(new Uint8Array(32))),expires=new Date(Date.now()+7*86400000).toISOString();
     const hash=await passwordHash(password),tokenHash=await digest(token),fullName=String(data.fullName||"").trim().slice(0,160)||null;
@@ -175,21 +175,21 @@ async function api(request,env) {
     }
     if(p==="/api/admin/invites"&&method==="POST"){
       const data=await bodyJSON(request)||{},email=String(data.email||"").trim().toLowerCase();
-      if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return json({error:"Geçerli bir e-posta adresi girin."},400);
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return json({error:"Geçerli bir e-posta adresi girin."},400);
       if(await env.DB.prepare("SELECT id FROM users WHERE email=?").bind(email).first())return json({error:"Bu e-posta adresi zaten kayıtlı."},409);
       const token=b64(crypto.getRandomValues(new Uint8Array(32))),tokenHash=await digest(token),inviteId=id(),expires=new Date(Date.now()+72*3600000).toISOString();
       await env.DB.prepare("UPDATE user_invites SET revoked_at=CURRENT_TIMESTAMP WHERE email=? AND used_at IS NULL AND revoked_at IS NULL").bind(email).run();
       await env.DB.prepare("INSERT INTO user_invites(id,email,token_hash,invited_by,expires_at) VALUES(?,?,?,?,?)").bind(inviteId,email,tokenHash,user.user_id,expires).run();
       return json({ok:true,invite:{id:inviteId,email,expiresAt:expires,url:new URL("/register.html?token="+encodeURIComponent(token),url.origin).toString()}},201);
     }
-    const revokeMatch=p.match(/^\\/api\\/admin\\/invites\\/([^/]+)$/);
+    const revokeMatch=p.match(/^\/api\/admin\/invites\/([^/]+)$/);
     if(revokeMatch&&method==="DELETE"){
       const inviteId=decodeURIComponent(revokeMatch[1]);
       const result=await env.DB.prepare("UPDATE user_invites SET revoked_at=CURRENT_TIMESTAMP WHERE id=? AND used_at IS NULL AND revoked_at IS NULL").bind(inviteId).run();
       if(!Number(result.meta?.changes||0))return json({error:"Bekleyen davet bulunamadı."},404);
       return json({ok:true});
     }
-    const statusMatch=p.match(/^\\/api\\/admin\\/users\\/([^/]+)\\/status$/);
+    const statusMatch=p.match(/^\/api\/admin\/users\/([^/]+)\/status$/);
     if(statusMatch&&method==="PATCH"){
       const targetId=decodeURIComponent(statusMatch[1]),data=await bodyJSON(request)||{},active=data.active===true;
       if(targetId===user.user_id&&!active)return json({error:"Kendi yönetici hesabınızı buradan pasife alamazsınız."},400);
@@ -575,7 +575,7 @@ async function api(request,env) {
     const title=String(form.get("title")||"").trim().slice(0,500)||String(file.name||"İsimsiz kitap").replace(/\.(pdf|epub)$/i,"").slice(0,500);
     const author=String(form.get("author")||"").trim().slice(0,300);
     const bookId=id(), chunkSize=900*1024, chunkCount=Math.ceil(bytes.length/chunkSize);
-    const safeName=String(file.name||"kitap").replace(/[\\/\0-\x1f]/g,"_").slice(0,240);
+    const safeName=String(file.name||"kitap").replace(/[\/\0-\x1f]/g,"_").slice(0,240);
     const mime=isPdf?"application/pdf":"application/epub+zip";
     const statements=[env.DB.prepare("INSERT INTO books(id,user_id,title,author,original_filename,mime_type,file_size,chunk_count) VALUES(?,?,?,?,?,?,?,?)").bind(bookId,user.user_id,title,author||null,safeName,mime,bytes.length,chunkCount)];
     for(let i=0;i<chunkCount;i++){
@@ -739,7 +739,7 @@ async function api(request,env) {
     if(!title) return json({error:"Makale adı zorunludur."},400);
     if(year!==null&&(!Number.isInteger(year)||year<1800||year>2200)) return json({error:"Yayın yılı 1800-2200 arasında olmalı."},400);
     const fileId=id(), articleId=id(), sha=await digest(bytes), chunkSize=900*1024;
-    const safeName=String(file.name||"makale.pdf").replace(/[\\/\\0-\\x1f]/g,"_").slice(0,240);
+    const safeName=String(file.name||"makale.pdf").replace(/[\/\\0-\\x1f]/g,"_").slice(0,240);
     const chunkCount=Math.ceil(bytes.length/chunkSize);
     const statements=[
       env.DB.prepare("INSERT INTO file_objects(id,user_id,filename,mime_type,file_role,byte_size,sha256,chunk_count) VALUES(?,?,?,?,?,?,?,?)").bind(fileId,user.user_id,safeName,"application/pdf","original_pdf",bytes.length,sha,chunkCount),
