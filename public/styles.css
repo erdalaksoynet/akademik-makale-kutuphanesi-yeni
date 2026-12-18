@@ -1254,3 +1254,21 @@ select:focus {
  height:16px;
  flex:0 0 auto;
 }
+
+/* Contextual icon alignment for buttons across all app pages. */
+button.has-context-icon {
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ gap:7px;
+}
+button .context-button-icon {
+ width:15px;
+ height:15px;
+ flex:0 0 15px;
+ fill:none;
+ stroke:currentColor;
+ stroke-width:1.8;
+ stroke-linecap:round;
+ stroke-linejoin:round;
+}
