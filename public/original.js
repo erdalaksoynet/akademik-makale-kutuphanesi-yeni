@@ -1,5 +1,11 @@
 const $=s=>document.querySelector(s),esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const articleId=new URLSearchParams(location.search).get("id"),colors={yellow:"#ffe66d",blue:"#83d5ff",pink:"#ff9fbe"};
+const pageParams=new URLSearchParams(location.search);
+const articleId=pageParams.get("id"),sourceFolderId=pageParams.get("fromFolder"),colors={yellow:"#ffe66d",blue:"#83d5ff",pink:"#ff9fbe"};
+const backLink=document.querySelector(".original-page .page-heading > a.button");
+if(backLink){
+ if(sourceFolderId){backLink.textContent="Klasöre dön";backLink.href="/?view=folders&folder="+encodeURIComponent(sourceFolderId);}
+ else{backLink.textContent="Klasörlere dön";backLink.href="/?view=folders";}
+}
 let article,pdf,pageNumber=1,scale=1.55,annotations=[],selection=null,selectedText="",selecting=false,busy=false;
 function note(t,error=false){const n=$("#originalNotice");n.textContent=t;n.style.borderLeftColor=error?"#a33":"#9b7a34";}
 async function api(path,options={}){const r=await fetch(path,{credentials:"same-origin",cache:"no-store",...options,headers:{...(options.body?{"Content-Type":"application/json"}:{}),...(options.headers||{})}}),d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||d.message||"İşlem başarısız.");return d;}
