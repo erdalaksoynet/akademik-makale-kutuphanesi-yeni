@@ -117,9 +117,9 @@ $("#clipList").addEventListener("change",e=>{
  if(e.target.id==="selectAllClips"){clips.forEach(c=>e.target.checked?selected.add(c.id):selected.delete(c.id));updateSelectionUI();}
 });
 $("#clipList").addEventListener("click",async e=>{
- const expand=e.target.dataset.expand;
+ const expand=e.target.closest("[data-expand]")?.dataset.expand;
  if(expand){expanded.has(expand)?expanded.delete(expand):expanded.add(expand);render();return;}
- const id=e.target.dataset.delete;
+ const id=e.target.closest("[data-delete]")?.dataset.delete;
  if(id){if(!confirm("Bu kesmeyi kalıcı olarak silmek istiyor musunuz?"))return;try{await api("/api/clips/"+encodeURIComponent(id),{method:"DELETE"});expanded.delete(id);selected.delete(id);clipStore.delete(id);await load();}catch(err){$("#clipNotice").textContent=err.message;}}
 });
 $("#exportWord").addEventListener("click",exportWord);
