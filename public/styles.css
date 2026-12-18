@@ -1954,3 +1954,75 @@ body:not(.reader-body) .page-heading .lead{
  .clips-page .clip-rail-button{width:38px!important;height:38px!important}
  .clips-page .clip-rail-button svg{width:19px!important;height:19px!important}
 }
+
+
+/* Kitap Alıntılarım: Kesmeler ile aynı kompakt arşiv ve sabit dışa aktarma rayı. */
+.quotes-page .page-heading{margin:0 0 10px!important;padding:0!important}
+.quotes-page .page-heading .eyebrow{margin:0 0 3px!important;font-size:9px!important;letter-spacing:.1em}
+.quotes-page .page-heading h1{margin:0!important;font-size:clamp(20px,4vw,25px)!important;line-height:1.2!important}
+.quotes-page .page-heading .lead{margin:4px 0 0!important;font-size:12px!important;line-height:1.4!important}
+.quotes-page #quoteNotice{margin:8px 0!important;padding:8px 10px!important;font-size:11px!important}
+.quotes-page .quote-export-rail{
+ position:fixed!important;right:10px!important;top:50%!important;left:auto!important;bottom:auto!important;
+ transform:translateY(-50%)!important;z-index:60!important;display:flex;flex-direction:column;
+ align-items:center;justify-content:center;gap:6px;width:max-content;margin:0!important;padding:7px 5px!important;
+ border:1px solid #cbdcde;border-radius:13px;background:rgba(255,255,255,.97);
+ box-shadow:0 5px 18px rgba(25,51,66,.16);backdrop-filter:blur(8px)
+}
+.quotes-page .quote-export-rail[hidden]{display:none!important}
+.quotes-page .quote-export-rail .clip-rail-button{width:38px!important;height:38px!important;border-radius:9px!important}
+.quotes-page .quote-export-rail .clip-rail-button svg{width:18px!important;height:18px!important}
+.quotes-page .toolbar{margin:9px 0 10px!important}
+.quotes-page .section-title{margin:10px 0 8px!important}
+.quotes-page .section-title h2{font-size:15px!important;margin:0}
+.quotes-page .section-title span{font-size:11px!important}
+.quotes-page .quote-list{display:block!important;border:1px solid #dce5e6;border-radius:11px;overflow:hidden;background:#fff}
+.quotes-page .quote-list-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;background:#f7faf9;border-bottom:1px solid #e7eeee;color:#718187;font-size:10px}
+.quotes-page .quote-select-all{display:flex;align-items:center;gap:7px;color:#52676e;font-size:10px}
+.quotes-page .quote-select-all input,.quotes-page .quote-row-check input{width:16px;height:16px;accent-color:#176b68}
+.quotes-page .quote-row{display:block;margin:0;padding:10px 11px;border:0;border-bottom:1px solid #e8eeee;border-radius:0;background:#fff;box-shadow:none;min-width:0}
+.quotes-page .quote-row:last-child{border-bottom:0}
+.quotes-page .quote-row.is-selected{background:#f4f9f7;box-shadow:inset 3px 0 #176b68}
+.quotes-page .quote-row-heading{display:grid;grid-template-columns:18px minmax(0,1fr) 34px;align-items:start;gap:8px;min-width:0}
+.quotes-page .quote-row-check{display:flex;align-items:flex-start;justify-content:center;padding-top:2px;margin:0;cursor:pointer}
+.quotes-page .quote-row-title{min-width:0}
+.quotes-page .quote-row-title h3{margin:0 0 3px;color:#203b46;font-size:12px;font-weight:720;line-height:1.35;overflow-wrap:anywhere}
+.quotes-page .quote-row-meta{margin:2px 0;color:#75858a;font-size:10px;line-height:1.35}
+.quotes-page .quote-delete-button{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;min-width:34px;padding:0;border:1px solid #e2cece;border-radius:8px;background:#fff;color:#985959;cursor:pointer}
+.quotes-page .quote-delete-button svg{width:16px;height:16px}
+.quotes-page .quote-delete-button:hover{background:#fbf2f2}
+.quotes-page .quote-text{margin:7px 0 0 26px;padding:8px 10px;border-left:3px solid #82aaa4;border-radius:0 7px 7px 0;background:#f6f9f8;color:#344d56;font-size:11px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.quotes-page .quote-personal-note{margin:6px 0 0 26px;padding:7px 9px;border:1px solid #e7eeee;border-radius:7px;background:#fff}
+.quotes-page .quote-personal-note strong{display:block;margin-bottom:3px;color:#52706f;font-size:9px}
+.quotes-page .quote-personal-note p{margin:0;color:#52676e;font-size:10px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.quotes-page .empty-state{padding:22px 12px!important}
+.quotes-page .empty-state h3{font-size:14px!important;margin:0 0 5px}
+.quotes-page .empty-state p{font-size:11px!important;margin:0;line-height:1.5}
+.quote-export-document{
+ position:fixed;left:-12000px;top:0;width:180mm;padding:0;background:#fff;color:#202f35;
+ font-family:Arial,"Noto Sans",sans-serif;font-size:11pt;line-height:1.55;box-sizing:border-box
+}
+.quote-export-document header{margin:0 0 9mm;padding:0 0 5mm;border-bottom:1px solid #cbd8d9}
+.quote-export-document header>p{margin:0 0 3mm;color:#176b68;font-size:8pt;font-weight:700;letter-spacing:1.2px}
+.quote-export-document header h1{margin:0 0 2mm;color:#203b46;font-size:22pt}
+.quote-export-document header span{color:#66777e;font-size:9pt}
+.quote-export-document .quote-export-item{margin:0 0 8mm;padding:0 0 6mm;border-bottom:1px solid #e1e8e8;break-inside:avoid;page-break-inside:avoid}
+.quote-export-document .quote-export-item h2{margin:0 0 2mm;color:#203b46;font-size:14pt}
+.quote-export-document .quote-export-meta{margin:0 0 4mm;color:#718187;font-size:9pt}
+.quote-export-document blockquote{margin:0;padding:3mm 4mm;border-left:3px solid #82aaa4;background:#f6f9f8;color:#344d56;white-space:pre-wrap;overflow-wrap:anywhere}
+.quote-export-document .quote-export-note{margin:4mm 0 0;padding:3mm 4mm;border:1px solid #e7eeee;border-radius:2mm}
+.quote-export-document .quote-export-note strong{display:block;margin:0 0 1mm;color:#52706f;font-size:9pt}
+.quote-export-document .quote-export-note p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:600px){
+ .quotes-page .page-heading h1{font-size:21px!important}
+ .quotes-page .page-heading .lead{font-size:11px!important}
+ .quotes-page .quote-export-rail{right:8px!important;top:50%!important;padding:6px 4px!important;gap:5px!important}
+ .quotes-page .quote-export-rail .clip-rail-button{width:36px!important;height:36px!important}
+ .quotes-page .quote-row{padding:9px!important}
+ .quotes-page .quote-row-heading{grid-template-columns:17px minmax(0,1fr) 32px;gap:6px}
+ .quotes-page .quote-row-title h3{font-size:11.5px}
+ .quotes-page .quote-delete-button{width:32px;height:32px;min-width:32px}
+ .quotes-page .quote-text,.quotes-page .quote-personal-note{margin-left:23px}
+ .quotes-page .quote-text{font-size:10px;padding:7px 8px}
+ .quotes-page .quote-personal-note p{font-size:9px}
+}
