@@ -114,6 +114,26 @@ async function api(request,env) {
     const invite=await env.DB.prepare("SELECT email,expires_at FROM user_invites WHERE token_hash=? AND used_at IS NULL AND revoked_at IS NULL AND datetime(expires_at)>CURRENT_TIMESTAMP").bind(await digest(token)).first();
     return invite?json({valid:true,email:invite.email,expiresAt:invite.expires_at}):json({valid:false,error:"Davet bağlantısının süresi dolmuş, iptal edilmiş veya daha önce kullanılmış."},410);
   }
+  if(p==="/api/auth/password-reset" && method==="GET"){
+    const token=String(url.searchParams.get("token")||"");
+    if(!token)return json({error:"Bağlantı geçersiz."},400);
+    const reset=await env.DB.prepare("SELECT u.email FROM user_password_resets r JOIN users u ON u.id=r.user_id WHERE r.token_hash=? AND r.used_at IS NULL AND datetime(r.expires_at)>CURRENT_TIMESTAMP AND u.is_active=1").bind(await digest(token)).first();
+    return reset?json({valid:true,email:reset.email}):json({valid:false,error:"Parola bağlantısının süresi dolmuş veya kullanılmış."},410);
+  }
+  if(p==="/api/auth/password-reset" && method==="POST"){
+    const data=await bodyJSON(request)||{},token=String(data.token||""),password=String(data.password||"");
+    if(password.length<10||password.length>256)return json({error:"Parola en az 10, en fazla 256 karakter olmalı."},400);
+    const tokenHash=await digest(token),reset=await env.DB.prepare("SELECT id,user_id FROM user_password_resets WHERE token_hash=? AND used_at IS NULL AND datetime(expires_at)>CURRENT_TIMESTAMP").bind(tokenHash).first();
+    if(!reset)return json({error:"Parola bağlantısının süresi dolmuş veya kullanılmış."},410);
+    const hash=await passwordHash(password);
+    const results=await env.DB.batch([
+      env.DB.prepare("UPDATE users SET password_hash=? WHERE id=? AND is_active=1").bind(hash,reset.user_id),
+      env.DB.prepare("UPDATE user_password_resets SET used_at=CURRENT_TIMESTAMP WHERE id=? AND used_at IS NULL AND datetime(expires_at)>CURRENT_TIMESTAMP").bind(reset.id),
+      env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(reset.user_id)
+    ]);
+    if(!Number(results?.[0]?.meta?.changes||0)||!Number(results?.[1]?.meta?.changes||0))return json({error:"Parola sıfırlama bağlantısı kullanılamadı."},409);
+    return json({ok:true,message:"Parolanız yenilendi. Yeni parolanızla giriş yapabilirsiniz."});
+  }
   if(p==="/api/auth/accept-invite" && method==="POST"){
     const data=await bodyJSON(request)||{},inviteToken=String(data.token||"").trim();
     const email=String(data.email||"").trim().toLowerCase(),password=String(data.password||""),fullName=String(data.fullName||"").trim().slice(0,160);
@@ -199,6 +219,17 @@ async function api(request,env) {
       const result=await env.DB.prepare("UPDATE user_invites SET revoked_at=CURRENT_TIMESTAMP WHERE id=? AND used_at IS NULL AND revoked_at IS NULL").bind(inviteId).run();
       if(!Number(result.meta?.changes||0))return json({error:"Bekleyen davet bulunamadı."},404);
       return json({ok:true});
+    }
+    const resetMatch=p.match(/^\/api\/admin\/users\/([^/]+)\/reset-link$/);
+    if(resetMatch&&method==="POST"){
+      const targetId=decodeURIComponent(resetMatch[1]);
+      const target=await env.DB.prepare("SELECT id,email,is_active FROM users WHERE id=?").bind(targetId).first();
+      if(!target)return json({error:"Kullanıcı bulunamadı."},404);
+      if(!Number(target.is_active))return json({error:"Pasif kullanıcı için parola bağlantısı oluşturulamaz."},400);
+      const token=b64(crypto.getRandomValues(new Uint8Array(32))),tokenHash=await digest(token),resetId=id(),expires=new Date(Date.now()+60*60*1000).toISOString();
+      await env.DB.prepare("UPDATE user_password_resets SET used_at=CURRENT_TIMESTAMP WHERE user_id=? AND used_at IS NULL").bind(targetId).run();
+      await env.DB.prepare("INSERT INTO user_password_resets(id,user_id,token_hash,expires_at) VALUES(?,?,?,?)").bind(resetId,targetId,tokenHash,expires).run();
+      return json({ok:true,email:target.email,expiresAt:expires,url:new URL("/reset-password.html?token="+encodeURIComponent(token),url.origin).toString()});
     }
     const statusMatch=p.match(/^\/api\/admin\/users\/([^/]+)\/status$/);
     if(statusMatch&&method==="PATCH"){
