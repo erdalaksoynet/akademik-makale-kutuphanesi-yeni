@@ -1230,3 +1230,27 @@ textarea:focus{
 .books-search input[type="search"],.toolbar input[type="search"]{
  background:#fff!important;
 }
+
+/* Project-wide form and action control standard: search fields stay white; all entry controls stay softly filled. */
+select {
+ background-color:#f0f5f4!important;
+ border-color:#c5d4d1!important;
+ color:#203b43;
+}
+select:focus {
+ background-color:#eaf2f0!important;
+ border-color:#6f9f99!important;
+ outline:2px solid rgba(23,99,106,.12);
+ outline-offset:1px;
+}
+.button {
+ min-height:40px;
+ padding:9px 13px;
+ font-size:13px;
+ gap:7px;
+}
+.button svg {
+ width:16px;
+ height:16px;
+ flex:0 0 auto;
+}
