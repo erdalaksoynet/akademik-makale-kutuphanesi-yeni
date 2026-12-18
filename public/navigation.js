@@ -46,6 +46,59 @@
  }
 })();
 
+/* Add a small contextual icon to buttons that do not already contain one. */
+(()=>{
+ const paths={
+  save:'<path d="M5 4h14v16H5zM8 4v5h8V4M8 20v-7h8v7"/>',
+  add:'<path d="M12 5v14M5 12h14"/>',
+  edit:'<path d="m4 16-.8 4.8L8 20l11-11-4-4zM13.5 6.5l4 4"/>',
+  delete:'<path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  search:'<circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/>',
+  download:'<path d="M12 4v11m0 0 4-4m-4 4-4-4M5 19h14"/>',
+  upload:'<path d="M12 15V4m0 0L8 8m4-4 4 4M5 15v4h14v-4"/>',
+  book:'<path d="M4 5.5A3.5 3.5 0 0 1 7.5 2H20v18H7.5A3.5 3.5 0 0 0 4 23zM4 5.5V23"/>',
+  close:'<path d="m6 6 12 12M18 6 6 18"/>',
+  back:'<path d="M19 12H5m7 7-7-7 7-7"/>',
+  next:'<path d="M5 12h14m-7-7 7 7-7 7"/>',
+  folder:'<path d="M3 6h7l2 2h9v11H3z"/>',
+  check:'<path d="m5 12 4 4L19 6"/>',
+  arrow:'<path d="M5 12h14m-7-7 7 7-7 7"/>'
+ };
+ function iconFor(button){
+  const label=(button.getAttribute("aria-label")||button.title||button.innerText||"").toLocaleLowerCase("tr-TR");
+  if(/sil|delete|kaldır|çöp/.test(label))return "delete";
+  if(/kaydet|save|gönder|submit/.test(label))return "save";
+  if(/ekle|oluştur|yeni|add/.test(label))return "add";
+  if(/düzenle|güncelle|edit/.test(label))return "edit";
+  if(/ara|search|filtre/.test(label))return "search";
+  if(/indir|download|dışa aktar|export/.test(label))return "download";
+  if(/yükle|upload|içe aktar|import/.test(label))return "upload";
+  if(/oku|kitap|read/.test(label))return "book";
+  if(/kapat|iptal|vazgeç|close|cancel/.test(label))return "close";
+  if(/önceki|geri|back|previous/.test(label))return "back";
+  if(/sonraki|ileri|next/.test(label))return "next";
+  if(/klasör|folder/.test(label))return "folder";
+  if(/tamam|onay|seç|bitir|confirm/.test(label))return "check";
+  return "arrow";
+ }
+ function enhance(root){
+  const list=[];
+  if(root instanceof Element&&root.matches("button"))list.push(root);
+  if(root.querySelectorAll)list.push(...root.querySelectorAll("button"));
+  for(const button of list){
+   if(button.dataset.contextIconDone==="1"||button.querySelector("svg,img"))continue;
+   const name=iconFor(button),svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+   svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");svg.classList.add("context-button-icon");
+   svg.innerHTML=paths[name];button.insertBefore(svg,button.firstChild);button.dataset.contextIconDone="1";button.classList.add("has-context-icon");
+  }
+ }
+ enhance(document);
+ if(document.body&&"MutationObserver"in window){
+  const observer=new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{if(node.nodeType===1)enhance(node);})));
+  observer.observe(document.body,{childList:true,subtree:true});
+ }
+})();
+
 /* Check for a new PWA build whenever any app page is opened. */
 if("serviceWorker" in navigator){
  navigator.serviceWorker.addEventListener("controllerchange",()=>{
