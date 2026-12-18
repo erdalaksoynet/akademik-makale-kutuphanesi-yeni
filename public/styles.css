@@ -2026,3 +2026,20 @@ body:not(.reader-body) .page-heading .lead{
  .quotes-page .quote-text{font-size:10px;padding:7px 8px}
  .quotes-page .quote-personal-note p{font-size:9px}
 }
+
+/* Dışa aktarma biçimini ikonun yanında açık metinle belirt. */
+.quotes-page .quote-export-rail .clip-rail-button#exportQuotesPdf,
+.quotes-page .quote-export-rail .clip-rail-button#exportQuotesWord{
+ width:46px!important;height:48px!important;min-width:46px!important;
+ display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+ gap:1px!important;padding:4px 2px!important
+}
+.quotes-page .quote-export-rail .clip-rail-button#exportQuotesPdf svg,
+.quotes-page .quote-export-rail .clip-rail-button#exportQuotesWord svg{width:17px!important;height:17px!important;flex:none}
+.quotes-page .quote-export-label{display:block!important;font-size:9px!important;line-height:1.1!important;font-weight:750!important;letter-spacing:.15px!important;color:inherit!important}
+.quotes-page .quote-export-rail .clip-rail-button#clearQuoteSelection{width:38px!important;height:36px!important}
+@media(max-width:600px){
+ .quotes-page .quote-export-rail .clip-rail-button#exportQuotesPdf,
+ .quotes-page .quote-export-rail .clip-rail-button#exportQuotesWord{width:44px!important;height:46px!important;min-width:44px!important}
+ .quotes-page .quote-export-label{font-size:9px!important}
+}
