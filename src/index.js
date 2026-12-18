@@ -144,6 +144,8 @@ async function api(request,env) {
     const invite=await env.DB.prepare("SELECT id,email FROM user_invites WHERE token_hash=? AND used_at IS NULL AND revoked_at IS NULL AND datetime(expires_at)>CURRENT_TIMESTAMP").bind(tokenHash).first();
     if(!invite)return json({error:"Davet bağlantısının süresi dolmuş, iptal edilmiş veya daha önce kullanılmış."},410);
     if(email!==String(invite.email).toLowerCase())return json({error:"E-posta adresi davet edilen adresle aynı olmalıdır."},403);
+    // Mevcut tek kullanıcının eski kayıtlarını ilk davetli eklenmeden önce ona bağla.
+    await ensureOwnershipSchema(env);
     const existing=await env.DB.prepare("SELECT id FROM users WHERE email=?").bind(email).first();
     if(existing)return json({error:"Bu e-posta adresiyle zaten bir hesap var."},409);
     const userId=id(),sessionId=id(),sessionToken=b64(crypto.getRandomValues(new Uint8Array(32))),expires=new Date(Date.now()+7*86400000).toISOString();
