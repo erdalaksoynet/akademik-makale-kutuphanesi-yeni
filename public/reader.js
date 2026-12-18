@@ -312,7 +312,7 @@ async function showEpub(blob,progress){
  const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error("EPUB açılması zaman aşımına uğradı. Dosyanın içindekiler yapısı okunamadı.")),45000));
  await Promise.race([epubBook.ready,timeout]);
  if(!epubBook.spine?.length)throw new Error("EPUB dosyasında okunabilir bölüm bulunamadı.");
- rendition=epubBook.renderTo("epubViewport",{width:"100%",height:"100%",spread:"none",flow:"paginated",manager:"default"});
+ rendition=epubBook.renderTo("epubViewport",{width:"100%",height:"100%",spread:"none",minSpreadWidth:99999,flow:"paginated",manager:"default"});
  rendition.themes.default({"body":{"font-family":"Georgia,serif","color":"#243b46","line-height":"1.75","padding":"0 8px"},"p":{"text-align":"justify"}});
  rendition.on("displayError",error=>message("Kitap sayfası oluşturulamadı: "+(error?.message||String(error||"EPUB içeriği okunamadı.")),true));
  rendition.on("relocated",location=>{
