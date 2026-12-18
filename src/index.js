@@ -24,7 +24,7 @@ function clearCookie() { return "aml_session=; Path=/; HttpOnly; Secure; SameSit
 async function auth(request,env) {
   const token=cookieToken(request); if(!token) return null;
   const tokenHash=await digest(token);
-  const row=await env.DB.prepare("SELECT s.user_id,u.email,u.full_name,u.role,u.is_active FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>CURRENT_TIMESTAMP AND u.is_active=1").bind(tokenHash).first();
+  const row=await env.DB.prepare("SELECT s.user_id,u.email,u.full_name,u.role,u.is_active FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.datetime(expires_at)>CURRENT_TIMESTAMP AND u.is_active=1").bind(tokenHash).first();
   return row||null;
 }
 async function ensureAuthSchema(env){
@@ -37,6 +37,11 @@ async function ensureAuthSchema(env){
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
   )`).run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_user_invites_email ON user_invites(email,created_at DESC)").run();
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS user_password_resets(
+    id TEXT PRIMARY KEY,user_id TEXT NOT NULL,token_hash TEXT NOT NULL UNIQUE,
+    expires_at TEXT NOT NULL,used_at TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  )`).run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_user_password_resets_user ON user_password_resets(user_id,created_at DESC)").run();
   const admin=await env.DB.prepare("SELECT id FROM users WHERE role='admin' LIMIT 1").first();
   if(!admin){
     const first=await env.DB.prepare("SELECT id FROM users ORDER BY created_at,rowid LIMIT 1").first();
@@ -106,7 +111,7 @@ async function api(request,env) {
   if(p==="/api/auth/invite" && method==="GET"){
     const token=String(url.searchParams.get("token")||"");
     if(!token)return json({error:"Davet bağlantısı geçersiz."},400);
-    const invite=await env.DB.prepare("SELECT email,expires_at FROM user_invites WHERE token_hash=? AND used_at IS NULL AND revoked_at IS NULL AND expires_at>CURRENT_TIMESTAMP").bind(await digest(token)).first();
+    const invite=await env.DB.prepare("SELECT email,expires_at FROM user_invites WHERE token_hash=? AND used_at IS NULL AND revoked_at IS NULL AND datetime(expires_at)>CURRENT_TIMESTAMP").bind(await digest(token)).first();
     return invite?json({valid:true,email:invite.email,expiresAt:invite.expires_at}):json({valid:false,error:"Davet bağlantısının süresi dolmuş, iptal edilmiş veya daha önce kullanılmış."},410);
   }
   if(p==="/api/auth/accept-invite" && method==="POST"){
@@ -116,7 +121,7 @@ async function api(request,env) {
     if(password.length<10||password.length>256)return json({error:"Parola en az 10, en fazla 256 karakter olmalı."},400);
     if(!fullName)return json({error:"Ad soyad alanı zorunludur."},400);
     const tokenHash=await digest(inviteToken);
-    const invite=await env.DB.prepare("SELECT id,email FROM user_invites WHERE token_hash=? AND used_at IS NULL AND revoked_at IS NULL AND expires_at>CURRENT_TIMESTAMP").bind(tokenHash).first();
+    const invite=await env.DB.prepare("SELECT id,email FROM user_invites WHERE token_hash=? AND used_at IS NULL AND revoked_at IS NULL AND datetime(expires_at)>CURRENT_TIMESTAMP").bind(tokenHash).first();
     if(!invite)return json({error:"Davet bağlantısının süresi dolmuş, iptal edilmiş veya daha önce kullanılmış."},410);
     if(email!==String(invite.email).toLowerCase())return json({error:"E-posta adresi davet edilen adresle aynı olmalıdır."},403);
     const existing=await env.DB.prepare("SELECT id FROM users WHERE email=?").bind(email).first();
@@ -124,8 +129,8 @@ async function api(request,env) {
     const userId=id(),sessionId=id(),sessionToken=b64(crypto.getRandomValues(new Uint8Array(32))),expires=new Date(Date.now()+7*86400000).toISOString();
     const hash=await passwordHash(password),sessionHash=await digest(sessionToken);
     const results=await env.DB.batch([
-      env.DB.prepare("INSERT INTO users(id,email,password_hash,full_name,role,is_active) SELECT ?,?,?,?,'user',1 WHERE EXISTS(SELECT 1 FROM user_invites WHERE id=? AND token_hash=? AND used_at IS NULL AND revoked_at IS NULL AND expires_at>CURRENT_TIMESTAMP) AND NOT EXISTS(SELECT 1 FROM users WHERE email=?)").bind(userId,email,hash,fullName,invite.id,tokenHash,email),
-      env.DB.prepare("UPDATE user_invites SET used_at=CURRENT_TIMESTAMP WHERE id=? AND token_hash=? AND used_at IS NULL AND revoked_at IS NULL AND expires_at>CURRENT_TIMESTAMP AND EXISTS(SELECT 1 FROM users WHERE id=?)").bind(invite.id,tokenHash,userId),
+      env.DB.prepare("INSERT INTO users(id,email,password_hash,full_name,role,is_active) SELECT ?,?,?,?,'user',1 WHERE EXISTS(SELECT 1 FROM user_invites WHERE id=? AND token_hash=? AND used_at IS NULL AND revoked_at IS NULL AND datetime(expires_at)>CURRENT_TIMESTAMP) AND NOT EXISTS(SELECT 1 FROM users WHERE email=?)").bind(userId,email,hash,fullName,invite.id,tokenHash,email),
+      env.DB.prepare("UPDATE user_invites SET used_at=CURRENT_TIMESTAMP WHERE id=? AND token_hash=? AND used_at IS NULL AND revoked_at IS NULL AND datetime(expires_at)>CURRENT_TIMESTAMP AND EXISTS(SELECT 1 FROM users WHERE id=?)").bind(invite.id,tokenHash,userId),
       env.DB.prepare("INSERT INTO sessions(id,user_id,token_hash,expires_at) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM users WHERE id=?)").bind(sessionId,userId,sessionHash,expires,userId)
     ]);
     if(Number(results?.[0]?.meta?.changes||0)!==1||Number(results?.[1]?.meta?.changes||0)!==1)return json({error:"Davet kullanılamadı. Bağlantıyı yenileyip tekrar deneyin."},409);
