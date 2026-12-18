@@ -58,13 +58,38 @@ async function loadScript(src,globalName){
 }
 async function exportPdf(){
  if(busy)return;const items=selectedQuotes();if(!items.length)return;
- busy=true;updateSelection();notice("PDF hazırlanıyor…");let root;
+ const printWindow=window.open("","_blank");
+ if(!printWindow){notice("PDF hazırlamak için açılır pencereye izin verin.",true);return;}
+ busy=true;updateSelection();notice("PDF belgesi hazırlanıyor…");let root;
  try{
-  const html2pdf=await loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js","html2pdf");
   root=buildExportRoot(items);
-  await html2pdf().set({margin:[13,14,13,14],filename:"Kitap_Alintilarim_"+stamp()+".pdf",image:{type:"jpeg",quality:.98},html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff",scrollX:0,scrollY:0,windowWidth:Math.max(document.documentElement.clientWidth,root.scrollWidth),windowHeight:Math.max(document.documentElement.clientHeight,root.scrollHeight),onclone:clonedDoc=>{const clonedRoot=clonedDoc.querySelector(".quote-export-document");if(clonedRoot){clonedRoot.style.position="static";clonedRoot.style.left="auto";clonedRoot.style.top="auto";clonedRoot.style.zIndex="auto";clonedRoot.style.transform="none";clonedRoot.style.display="block";}}},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"]}}).from(root).save();
-  notice(items.length+" alıntı PDF olarak dışa aktarıldı.");
- }catch(error){notice("PDF oluşturulamadı: "+error.message,true);}
+  const content=root.innerHTML;
+  const styles=`
+   @page{size:A4;margin:14mm}
+   *{box-sizing:border-box}
+   body{margin:0;background:#fff;color:#202f35;font-family:Arial,"Noto Sans",sans-serif;font-size:11pt;line-height:1.55}
+   .quote-export-document{display:block!important;position:static!important;left:auto!important;top:auto!important;width:100%!important;max-height:none!important;overflow:visible!important;padding:0!important;background:#fff!important;color:#202f35!important}
+   .quote-export-document header{margin:0 0 9mm;padding:0 0 5mm;border-bottom:1px solid #cbd8d9}
+   .quote-export-document header>p{margin:0 0 3mm;color:#176b68;font-size:8pt;font-weight:700;letter-spacing:1.2px}
+   .quote-export-document header h1{margin:0 0 2mm;color:#203b46;font-size:22pt}
+   .quote-export-document header span{color:#66777e;font-size:9pt}
+   .quote-export-document .quote-export-item{margin:0 0 8mm;padding:0 0 6mm;border-bottom:1px solid #e1e8e8;break-inside:avoid;page-break-inside:avoid}
+   .quote-export-document .quote-export-item h2{margin:0 0 2mm;color:#203b46;font-size:14pt}
+   .quote-export-document .quote-export-meta{margin:0 0 4mm;color:#718187;font-size:9pt}
+   .quote-export-document blockquote{margin:0;padding:3mm 4mm;border-left:3px solid #82aaa4;background:#f6f9f8;color:#344d56;white-space:pre-wrap;overflow-wrap:anywhere}
+   .quote-export-document .quote-export-note{margin:4mm 0 0;padding:3mm 4mm;border:1px solid #e7eeee;border-radius:2mm}
+   .quote-export-document .quote-export-note strong{display:block;margin:0 0 1mm;color:#52706f;font-size:9pt}
+   .quote-export-document .quote-export-note p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+   @media screen{body{max-width:180mm;margin:18px auto;padding:12mm;box-shadow:0 2px 16px #0002}}
+   @media print{body{max-width:none;margin:0;padding:0;box-shadow:none}}
+  `;
+  printWindow.document.open();
+  printWindow.document.write("<!doctype html><html lang='tr'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Kitap Alıntılarım</title><style>"+styles+"</style></head><body><main class='quote-export-document'>"+content+"</main></body></html>");
+  printWindow.document.close();
+  printWindow.focus();
+  setTimeout(()=>{try{printWindow.focus();printWindow.print();}catch(error){notice("Yazdırma penceresi açılamadı: "+error.message,true);}},500);
+  notice(items.length+" alıntı PDF yazdırma penceresinde hazır. Yazıcı hedefinden “PDF olarak kaydet” seçin.");
+ }catch(error){printWindow.close();notice("PDF oluşturulamadı: "+error.message,true);}
  finally{root?.remove();busy=false;updateSelection();}
 }
 async function exportWord(){
