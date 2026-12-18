@@ -3,7 +3,7 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="apple-touch-icon" href="/favicon.svg">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes"><link rel="stylesheet" href="/styles.css?v=compact-typography-20261218"><title>Makalelerim · Akademik Makale Kütüphanesi</title></head>
+<meta name="apple-mobile-web-app-capable" content="yes"><link rel="stylesheet" href="/styles.css?v=library-inline-upload-20261218"><title>Makalelerim · Akademik Makale Kütüphanesi</title></head>
 <body>
 <div class="site-menu-backdrop" id="siteMenuBackdrop" hidden></div>
 <button class="site-menu-toggle" id="siteMenuToggle" type="button" aria-expanded="false" aria-controls="siteSideMenu">Ana Menü</button>
@@ -22,6 +22,25 @@
 <script src="/navigation.js?v=ui-compact-2" defer></script>
 <main class="library-page"><div class="page-heading"><div><p class="eyebrow">KİŞİSEL ARŞİV</p><h1>Makalelerim</h1><p class="lead">Kayıtlı makalelerinizi açın ve doğrudan orijinal PDF üzerinde çalışın.</p></div></div>
 <div id="libraryNotice" class="notice" role="status">Kayıtlar yükleniyor…</div>
-<section class="toolbar"><div class="search-wrap"><label class="sr-only" for="librarySearch">Makalelerde ara</label><input id="librarySearch" type="search" placeholder="Makale adı, yazar veya dosya adı ara…"></div><select id="libraryFolder"><option value="">Tüm klasörler</option></select></section>
-<div class="section-title"><h2>Makale kayıtları</h2><span id="libraryCount">Yükleniyor…</span></div><div id="libraryRecords" class="article-list"><div class="empty-state"><h3>Kayıtlar getiriliyor</h3></div></div></main>
-<script src="/library.js?v=20261217-26" defer></script></body></html>
+<section class="library-collection-toolbar"><div><p class="eyebrow">KİŞİSEL ARŞİV</p><strong><span id="totalArticleCount">0</span> makale kayıtlı</strong></div><button id="openLibraryUpload" class="library-add-toggle" type="button" aria-expanded="false"><span aria-hidden="true">＋</span> Makale ekle</button></section>
+<section class="library-upload-panel" id="libraryUploadPanel" hidden>
+ <div class="library-upload-heading"><div><h2>Yeni makale ekle</h2><p>PDF dosyasını yükleyin ve bibliyografik bilgileri kaydedin.</p></div><button id="cancelLibraryUpload" class="library-form-cancel" type="button">Vazgeç</button></div>
+ <form id="libraryUploadForm">
+  <div class="library-file-row"><label class="library-file-pick" for="libraryPdfFile">PDF seç</label><input id="libraryPdfFile" type="file" accept="application/pdf,.pdf" hidden><span id="libraryPdfStatus">Henüz PDF seçilmedi.</span></div>
+  <div id="librarySelectedPdf" class="library-selected-file" hidden><strong>Seçilen PDF</strong><span id="librarySelectedPdfName"></span><small id="librarySelectedPdfSize"></small></div>
+  <div class="library-metadata-grid">
+   <label class="library-field-wide">Makale adı<input id="libraryMetaTitle" name="title" required maxlength="500" placeholder="Makalenin tam başlığı"></label>
+   <label>Yazarlar<input id="libraryMetaAuthors" name="authors" maxlength="1000" placeholder="Yazar adları"></label>
+   <label>Dergi / yayın adı<input id="libraryMetaJournal" name="journal" maxlength="300" placeholder="Dergi veya yayın adı"></label>
+   <label>Yayın yılı<input id="libraryMetaYear" name="publicationYear" type="number" min="1800" max="2200" placeholder="2026"></label>
+   <label>DOI<input id="libraryMetaDoi" name="doi" maxlength="200" placeholder="10.xxxx/..."></label>
+   <label class="library-field-wide">Anahtar kelimeler<input id="libraryMetaKeywords" name="keywords" maxlength="1000" placeholder="Virgülle ayırarak yaz"></label>
+   <label class="library-field-wide">Makale özeti<textarea id="libraryMetaAbstract" name="abstract" rows="3" maxlength="12000" placeholder="Makale özeti (isteğe bağlı)"></textarea></label>
+  </div>
+  <div class="library-upload-actions"><button id="clearLibraryUpload" class="library-form-cancel" type="button">Temizle</button><button id="saveLibraryUpload" class="library-save-button" type="submit" disabled>PDF ve makaleyi kaydet</button></div>
+  <p id="libraryUploadProgress" class="library-upload-progress" role="status"></p>
+ </form>
+</section>
+<section class="toolbar library-record-filters"><div class="search-wrap"><label class="sr-only" for="librarySearch">Makalelerde ara</label><input id="librarySearch" type="search" placeholder="Makale adı, yazar veya dosya adı ara…"></div><select id="libraryFolder"><option value="">Tüm klasörler</option></select></section>
+<div class="section-title"><h2>Kayıtlı makaleler</h2><span id="libraryCount">Yükleniyor…</span></div><div id="libraryRecords" class="article-list"><div class="empty-state"><h3>Kayıtlar getiriliyor</h3></div></div></main>
+<script src="/library.js?v=library-inline-upload-20261218" defer></script></body></html>
