@@ -62,7 +62,7 @@ async function ensureColumn(env,table,column,definition){
 async function ensureOwnershipSchema(env){
   const userCount=Number((await env.DB.prepare("SELECT COUNT(*) AS n FROM users").first())?.n||0);
   const owner=(await env.DB.prepare("SELECT id FROM users ORDER BY rowid LIMIT 1").first())?.id||null;
-  for(const table of ["articles","folders","file_objects","books","reading_plans","reading_sessions","reading_notes","reading_goals","article_clips","book_reading_progress","book_annotations","article_reading_progress","article_text_annotations","article_page_annotations","article_text_chunks","article_notes","processing_jobs"]){
+  for(const table of ["articles","folders","file_objects","books","reading_plans","reading_sessions","reading_notes","reading_goals","article_clips","book_reading_progress","book_annotations","article_reading_progress","article_text_annotations","article_page_annotations","article_text_chunks","article_text_legacy_translations","article_notes","processing_jobs"]){
     const exists=await env.DB.prepare("SELECT 1 AS ok FROM sqlite_master WHERE type='table' AND name=?").bind(table).first();
     if(!exists) continue;
     await ensureColumn(env,table,"user_id","TEXT");
