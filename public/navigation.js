@@ -5,7 +5,7 @@
  const close=document.getElementById("siteMenuClose");
  if(!toggle||!menu||!backdrop||!close)return;
  const path=location.pathname;
- const current=path.endsWith("library.html")?"library":path.endsWith("clips.html")?"clips":path.endsWith("books.html")?"books":path.endsWith("reading.html")?"reading":path.endsWith("reader.html")?"books":path.endsWith("original.html")?"original":"home";
+ const current=path.endsWith("library.html")?"library":path.endsWith("clips.html")?"clips":path.endsWith("books.html")?"books":path.endsWith("reading.html")?"reading":path.endsWith("reader.html")?"books":path.endsWith("original.html")?"original":path.endsWith("admin.html")?"admin":"home";
  const currentLink=menu.querySelector('[data-menu-page="'+current+'"]');
  if(currentLink)currentLink.setAttribute("aria-current","page");
  let previousFocus=null;
