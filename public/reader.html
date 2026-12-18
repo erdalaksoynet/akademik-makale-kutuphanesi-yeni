@@ -39,6 +39,7 @@
 <button id="readerSmaller" class="reader-icon-button" type="button" aria-label="Yazıyı küçült" title="Yazıyı küçült"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16"/></svg><span>Yazı küçült</span></button>
 <button id="readerLarger" class="reader-icon-button" type="button" aria-label="Yazıyı büyüt" title="Yazıyı büyüt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Yazı büyüt</span></button>
 <button id="readerUnderline" class="reader-icon-button" type="button" aria-label="Seçili metnin altını çiz" title="Altını çiz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v6a5 5 0 0 0 10 0V4M5 20h14"/></svg><span>Altını çiz</span></button>
+<button id="readerCaptureNote" class="reader-icon-button" type="button" title="Seçili metni not veya alıntı olarak kaydet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg><span>Not / Alıntı</span></button>
 <button id="readerBookMode" class="reader-icon-button" type="button" aria-pressed="false" title="Kitap modu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5c3.5-1.5 6.5-.8 9 1.2v13c-2.5-2-5.5-2.7-9-1.2zM21 5.5c-3.5-1.5-6.5-.8-9 1.2v13c2.5-2 5.5-2.7 9-1.2z"/></svg><span>Kitap modu</span></button>
 <label class="reader-voice-label" for="readerVoice">Ses</label>
 <select id="readerVoice" class="reader-voice-select" aria-label="Sesli okuma sesi"><option value="">Türkçe ses seçimi</option></select>
@@ -67,6 +68,17 @@
   <div id="pdfPageArea" class="pdf-page-area"><div id="pdfPageSurface" class="pdf-page-surface"><canvas id="pdfCanvas"></canvas><div id="pdfTextLayer" class="textLayer"></div></div></div>
 </div>
 </section>
+
+<dialog id="readerNoteDialog" class="reader-note-dialog" aria-labelledby="readerNoteTitle">
+ <form id="readerNoteForm" method="dialog">
+  <div class="reader-note-dialog-head"><div><p class="reader-note-kicker">KİŞİSEL ARŞİV</p><h2 id="readerNoteTitle">Kitaptan not veya alıntı</h2></div><button type="button" id="readerNoteClose" class="reader-note-close" aria-label="Kapat">×</button></div>
+  <p class="reader-note-book" id="readerNoteBook"></p>
+  <div class="reader-note-meta"><label>Tür<select id="readerNoteKind"><option value="quote">Alıntı</option><option value="note">Kişisel not</option></select></label><label>Sayfa<input id="readerNotePage" type="number" min="1" readonly></label></div>
+  <label class="reader-note-field">Seçilen metin<textarea id="readerNoteQuote" rows="4" readonly></textarea></label>
+  <label class="reader-note-field">Kişisel notunuz (isteğe bağlı)<textarea id="readerNoteComment" rows="3" maxlength="4000" placeholder="Bu alıntıyla ilgili düşüncenizi ekleyin…"></textarea></label>
+  <div class="reader-note-actions"><button type="button" id="readerNoteCancel" class="reader-note-secondary">Vazgeç</button><button type="submit" id="readerNoteSave" class="reader-note-primary">Kaydet</button></div>
+ </form>
+</dialog>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
