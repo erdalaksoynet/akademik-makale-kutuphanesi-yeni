@@ -479,12 +479,12 @@ async function api(request,env) {
       source_text TEXT NOT NULL, translated_text TEXT NOT NULL,
       source_variant TEXT NOT NULL DEFAULT 'original',
       page_number INTEGER, chunk_index INTEGER,
-      crop_x REAL, crop_y REAL, crop_width REAL, crop_height REAL,
+      crop_x REAL, crop_y REAL, crop_width REAL, crop_height REAL, personal_note TEXT,
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     )`).run();
     const columns=await env.DB.prepare("PRAGMA table_info(article_clips)").all();
     const names=new Set((columns.results||[]).map(column=>column.name));
-    for(const [name,type] of [["crop_x","REAL"],["crop_y","REAL"],["crop_width","REAL"],["crop_height","REAL"]]){
+    for(const [name,type] of [["crop_x","REAL"],["crop_y","REAL"],["crop_width","REAL"],["crop_height","REAL"],["personal_note","TEXT"]]){
       if(!names.has(name))await env.DB.prepare("ALTER TABLE article_clips ADD COLUMN "+name+" "+type).run();
     }
     await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_article_clips_user_created ON article_clips(user_id,created_at DESC)").run();
@@ -493,22 +493,22 @@ async function api(request,env) {
     await ensureClipsTable();
     const q=String(url.searchParams.get("q")||"").trim().slice(0,200);
     const like="%"+q+"%";
-    const {results}=await env.DB.prepare(`SELECT c.id,c.article_id,c.article_title,c.authors,c.journal,c.publication_year,c.doi,c.source_text,c.translated_text,c.source_variant,c.page_number,c.chunk_index,c.crop_x,c.crop_y,c.crop_width,c.crop_height,c.created_at,a.original_file_id
+    const {results}=await env.DB.prepare(`SELECT c.id,c.article_id,c.article_title,c.authors,c.journal,c.publication_year,c.doi,c.source_text,c.translated_text,c.source_variant,c.page_number,c.chunk_index,c.crop_x,c.crop_y,c.crop_width,c.crop_height,c.personal_note,c.created_at,a.original_file_id
       FROM article_clips c LEFT JOIN articles a ON a.id=c.article_id AND a.user_id=c.user_id
-      WHERE c.user_id=? AND (?='' OR c.article_title LIKE ? OR c.source_text LIKE ? OR c.translated_text LIKE ? OR c.authors LIKE ? OR c.journal LIKE ?)
-      ORDER BY c.created_at DESC`).bind(user.user_id,q,like,like,like,like,like).all();
+      WHERE c.user_id=? AND (?='' OR c.article_title LIKE ? OR c.source_text LIKE ? OR c.translated_text LIKE ? OR c.personal_note LIKE ? OR c.authors LIKE ? OR c.journal LIKE ?)
+      ORDER BY c.created_at DESC`).bind(user.user_id,q,like,like,like,like,like,like).all();
     return json({clips:results});
   }
   if(p==="/api/clips" && method==="POST"){
     await ensureClipsTable();
-    const data=await bodyJSON(request),articleId=String(data?.articleId||"");    const source=String(data?.sourceText||"").trim(),translated=String(data?.translatedText||"").trim();
-    if(!articleId||!source||!translated||source.length>40000||translated.length>80000)return json({error:"Kesme için kaynak ve Türkçe metin gerekli; kaynak metin en fazla 40.000, çeviri en fazla 80.000 karakter olabilir."},400);
+    const data=await bodyJSON(request),articleId=String(data?.articleId||"");    const source=String(data?.sourceText||"").trim(),translated=String(data?.translatedText||"").trim(),personalNote=String(data?.personalNote||"").trim();
+    if(!articleId||!source||!translated||source.length>40000||translated.length>80000||personalNote.length>12000)return json({error:"Kesme için kaynak ve Türkçe metin gerekli. Kişisel not en fazla 12.000 karakter olabilir."},400);
     const article=await env.DB.prepare("SELECT id,title,authors,journal,publication_year,doi FROM articles WHERE id=? AND user_id=?").bind(articleId,user.user_id).first();
     if(!article)return json({error:"Makale bulunamadı veya erişim izniniz yok."},404);
     const clipId=id(),page=Number(data.pageNumber),chunk=Number(data.chunkIndex),rawCrop=data.cropRect;
     const crop=rawCrop&&["x","y","width","height"].every(k=>Number.isFinite(Number(rawCrop[k])))&&Number(rawCrop.x)>=0&&Number(rawCrop.y)>=0&&Number(rawCrop.width)>0&&Number(rawCrop.height)>0&&Number(rawCrop.x)+Number(rawCrop.width)<=1.0001&&Number(rawCrop.y)+Number(rawCrop.height)<=1.0001?rawCrop:null;
-    await env.DB.prepare("INSERT INTO article_clips(id,user_id,article_id,article_title,authors,journal,publication_year,doi,source_text,translated_text,source_variant,page_number,chunk_index,crop_x,crop_y,crop_width,crop_height) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
-      .bind(clipId,user.user_id,article.id,article.title||"Başlıksız makale",article.authors||null,article.journal||null,article.publication_year||null,article.doi||null,source,translated,data.sourceVariant==="translated"?"translated":"original",Number.isInteger(page)&&page>0?page:null,Number.isInteger(chunk)&&chunk>=0?chunk:null,crop?Number(crop.x):null,crop?Number(crop.y):null,crop?Number(crop.width):null,crop?Number(crop.height):null).run();
+    await env.DB.prepare("INSERT INTO article_clips(id,user_id,article_id,article_title,authors,journal,publication_year,doi,source_text,translated_text,source_variant,page_number,chunk_index,crop_x,crop_y,crop_width,crop_height,personal_note) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+      .bind(clipId,user.user_id,article.id,article.title||"Başlıksız makale",article.authors||null,article.journal||null,article.publication_year||null,article.doi||null,source,translated,data.sourceVariant==="translated"?"translated":"original",Number.isInteger(page)&&page>0?page:null,Number.isInteger(chunk)&&chunk>=0?chunk:null,crop?Number(crop.x):null,crop?Number(crop.y):null,crop?Number(crop.width):null,crop?Number(crop.height):null,personalNote||null).run();
     return json({ok:true,id:clipId},201);
   }
   const clipMatch=p.match(/^\/api\/clips\/([^/]+)$/);
