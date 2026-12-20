@@ -114,6 +114,8 @@ button,input,select{font:inherit}.topbar{height:68px;background:#fff;border-bott
 .clip-dialog-card label{display:block;margin:14px 0 7px;font-weight:750;color:var(--ink)}
 .clip-source,.clip-translation{padding:13px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;color:#263f4b}
 .clip-translation{background:#f5f8f8;text-align:justify}
+.clip-dialog-card .clip-personal-note{display:block;width:100%;min-height:92px;max-height:180px;resize:vertical;box-sizing:border-box;padding:11px 12px;border:1px solid #cbd6d9;border-radius:9px;background:#f8faf9;color:#263f4b;font:inherit;line-height:1.55}
+.clip-dialog-card .clip-personal-note:focus{outline:2px solid #8eb8b5;outline-offset:1px;border-color:#5e9691}
 .clip-status{color:#8b4a36;min-height:1.3em}.clip-dialog-card .dialog-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:16px}
 @media(max-width:560px){.clip-dialog{width:calc(100vw - 20px);height:84vh;min-width:calc(100vw - 20px);min-height:280px;left:10px;top:8vh;transform:none}.clip-dialog-card{padding:16px}.library-nav .button{font-size:.82rem;padding:8px 10px}}
 
