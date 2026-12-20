@@ -1,4 +1,4 @@
-const CACHE_NAME = "akademik-kutuphane-v47-deploy-retry";
+const CACHE_NAME = "akademik-kutuphane-v48-personal-clip-notes";
 const APP_FILES = ["/", "/index.html", "/styles.css", "/app.js", "/pdf-text.js", "/library.html", "/library.js", "/manifest.webmanifest", "/favicon.svg", "/clips.html", "/clips.js", "/navigation.js", "/original.html", "/original.js", "/books.html", "/books.js", "/reader.html", "/reader.js", "/reading.html", "/reading.css", "/reading.js", "/quotes.html", "/quotes.js", "/admin.html", "/admin.js", "/register.html", "/register.js", "/reset-password.html", "/reset-password.js"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_FILES)));
