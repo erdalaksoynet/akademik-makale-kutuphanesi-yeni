@@ -29,7 +29,7 @@ async function renderCropDataUrl(cropRect,cropPage){const page=await pdf.getPage
 async function clipDialog(source,translation,cropRect,cropPage){
  const d=document.createElement("dialog");
  d.className="clip-dialog";
- d.innerHTML='<form method="dialog" class="clip-dialog-card"><div class="section-title clip-dialog-drag-handle"><div><p class="eyebrow">AKADEMİK NOT</p><h2>Kesme önizlemesi</h2></div><button class="button secondary" value="cancel">Kapat</button></div><section class="clip-original-preview"><h3>Orijinal PDF’den kesilen alan · Sayfa '+cropPage+'</h3><img class="clip-original-image" alt="Orijinal PDF üzerinde seçilen kırpılmış alan"><p class="clip-crop-status" role="status">Orijinal görüntü hazırlanıyor…</p></section><label>İngilizce orijinal metin</label><div class="clip-source"></div><label>Türkçe çevirisi</label><div class="clip-translation"></div><p class="clip-status" role="status"></p><div class="dialog-actions"><button class="button secondary" value="cancel">Vazgeç</button><button class="button primary" id="saveOriginalClip" type="button">Kesmeler’e kaydet</button></div></form>';
+ d.innerHTML='<form method="dialog" class="clip-dialog-card"><div class="section-title clip-dialog-drag-handle"><div><p class="eyebrow">AKADEMİK NOT</p><h2>Kesme önizlemesi</h2></div><button class="button secondary" value="cancel">Kapat</button></div><section class="clip-original-preview"><h3>Orijinal PDF’den kesilen alan · Sayfa '+cropPage+'</h3><img class="clip-original-image" alt="Orijinal PDF üzerinde seçilen kırpılmış alan"><p class="clip-crop-status" role="status">Orijinal görüntü hazırlanıyor…</p></section><label>İngilizce orijinal metin</label><div class="clip-source"></div><label>Türkçe çevirisi</label><div class="clip-translation"></div><label for="clipPersonalNote">Kendi notum (isteğe bağlı)</label><textarea id="clipPersonalNote" class="clip-personal-note" maxlength="12000" rows="4" placeholder="Bu kesitle ilgili düşüncenizi, yorumunuzu veya hatırlatmanızı yazın…"></textarea><p class="clip-status" role="status"></p><div class="dialog-actions"><button class="button secondary" value="cancel">Vazgeç</button><button class="button primary" id="saveOriginalClip" type="button">Kesmeler’e kaydet</button></div></form>';
  d.querySelector(".clip-source").textContent=source;
  d.querySelector(".clip-translation").textContent=translation;
  document.body.append(d);
@@ -64,7 +64,7 @@ async function clipDialog(source,translation,cropRect,cropPage){
   const b=e.currentTarget,status=d.querySelector(".clip-status");
   b.disabled=true;b.textContent="Kaydediliyor…";
   try{
-   await api("/api/clips",{method:"POST",body:JSON.stringify({articleId,sourceText:source,translatedText:translation,sourceVariant:"original",pageNumber:cropPage,chunkIndex:0,cropRect})});
+   await api("/api/clips",{method:"POST",body:JSON.stringify({articleId,sourceText:source,translatedText:translation,personalNote:d.querySelector("#clipPersonalNote").value.trim(),sourceVariant:"original",pageNumber:cropPage,chunkIndex:0,cropRect})});
    status.textContent="Kesme Kesmeler’e kaydedildi. Bu çalışma alanında kalabilirsiniz.";
    b.textContent="Kaydedildi – çalışma alanına dön";b.disabled=false;
    b.addEventListener("click",async()=>{d.close();await clear();note("Kesme kaydedildi. Orijinal PDF üzerinde çalışmaya devam edebilirsiniz.");},{once:true});
